@@ -4,7 +4,9 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import socket
+import subprocess
 import time
 import urllib.request
 
@@ -101,6 +103,118 @@ def month_key():
     return time.strftime("%Y-%m", time.gmtime(time.time() + 8 * 3600))
 
 
+def period_start(reset_day, now=None):
+    """Start date (Asia/Shanghai) of the current traffic period."""
+    reset_day = max(1, min(28, int(reset_day or 1)))
+    t = time.gmtime((now if now is not None else time.time()) + 8 * 3600)
+    y, m = t.tm_year, t.tm_mon
+    if t.tm_mday < reset_day:
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    return "%04d-%02d-%02d" % (y, m, reset_day)
+
+
+def limit_used(rx, tx, mode):
+    if mode == "max":
+        return max(rx, tx)
+    if mode == "tx":
+        return tx
+    return rx + tx
+
+
+def default_iface():
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                cols = line.split()
+                if len(cols) > 1 and cols[1] == "00000000":
+                    return cols[0]
+    except OSError:
+        pass
+    try:
+        with open("/proc/net/dev") as f:
+            for line in f.readlines()[2:]:
+                name = line.partition(":")[0].strip()
+                if name and not name.startswith(SKIP_IFACE):
+                    return name
+    except OSError:
+        pass
+    return ""
+
+
+def _run(cmd):
+    if os.environ.get("MXPROBE_DRY_RUN"):
+        print("dry-run:", " ".join(cmd), flush=True)
+        return ""
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or "command failed").strip()[:200])
+    return r.stdout
+
+
+def throttle_cmds(iface, mbps):
+    rate = "%dmbit" % max(1, int(mbps))
+    burst = "%dkb" % max(32, int(mbps) * 4)
+    return [
+        ["tc", "qdisc", "replace", "dev", iface, "root", "tbf",
+         "rate", rate, "burst", burst, "latency", "50ms"],
+        ["tc", "qdisc", "replace", "dev", iface, "handle", "ffff:", "ingress"],
+        ["tc", "filter", "replace", "dev", iface, "parent", "ffff:", "protocol", "ip",
+         "prio", "1", "u32", "match", "ip", "src", "0.0.0.0/0",
+         "police", "rate", rate, "burst", burst, "drop", "flowid", ":1"],
+    ]
+
+
+def ensure_tc():
+    if shutil.which("tc") or os.environ.get("MXPROBE_DRY_RUN"):
+        return
+    for cmd in (["apk", "add", "--no-cache", "iproute2"],
+                ["apt-get", "install", "-y", "-qq", "iproute2"],
+                ["yum", "install", "-y", "iproute"]):
+        if shutil.which(cmd[0]):
+            try:
+                _run(cmd)
+            except Exception:
+                pass
+            break
+    if not shutil.which("tc"):
+        raise RuntimeError("tc not installed (iproute2)")
+
+
+def apply_throttle(mbps):
+    iface = default_iface()
+    if not iface:
+        raise RuntimeError("no network interface")
+    ensure_tc()
+    for cmd in throttle_cmds(iface, mbps):
+        _run(cmd)
+    return iface
+
+
+def remove_throttle():
+    iface = default_iface()
+    if not iface or (not shutil.which("tc") and not os.environ.get("MXPROBE_DRY_RUN")):
+        return
+    for cmd in (["tc", "qdisc", "del", "dev", iface, "root"],
+                ["tc", "qdisc", "del", "dev", iface, "ingress"]):
+        try:
+            _run(cmd)
+        except Exception:
+            pass  # nothing to remove
+
+
+def do_shutdown():
+    if os.environ.get("MXPROBE_DRY_RUN"):
+        print("dry-run: poweroff", flush=True)
+        return
+    for cmd in (["poweroff"], ["shutdown", "-h", "now"]):
+        if shutil.which(cmd[0]):
+            subprocess.Popen(cmd)
+            return
+    raise RuntimeError("no poweroff command")
+
+
 def load_state():
     try:
         with open(STATE) as f:
@@ -120,6 +234,51 @@ def save_state(state):
         pass
 
 
+def enforce_limit(state, directive):
+    """Apply panel directive (or local config when panel is unreachable).
+
+    directive: {enabled, gb, mode, resetDay, action, throttleMbps, over}
+    Shutdown needs two consecutive over-limit checks, once per period.
+    """
+    lim = directive if isinstance(directive, dict) else (state.get("limit") or {})
+    if directive:
+        state["limit"] = {k: lim.get(k) for k in
+                          ("enabled", "gb", "mode", "resetDay", "warn", "action", "throttleMbps")}
+    over = lim.get("over")
+    if over is None:
+        used = limit_used(int(state.get("periodRx", 0)), int(state.get("periodTx", 0)),
+                          lim.get("mode", "both"))
+        over = bool(lim.get("enabled")) and used >= float(lim.get("gb") or 0) * 1024 ** 3
+    action = lim.get("action") or "remind"
+    try:
+        if not lim.get("enabled") or not over or action == "remind":
+            if state.get("throttled"):
+                remove_throttle()
+                state["throttled"] = False
+            state["overStreak"] = 0
+        elif action == "throttle":
+            mbps = int(lim.get("throttleMbps") or 10)
+            if not state.get("throttled") or state.get("throttledMbps") != mbps:
+                apply_throttle(mbps)
+                state["throttled"] = True
+                state["throttledMbps"] = mbps
+            state["overStreak"] = 0
+        elif action == "shutdown":
+            if state.get("throttled"):
+                remove_throttle()
+                state["throttled"] = False
+            state["overStreak"] = int(state.get("overStreak", 0)) + 1
+            if state["overStreak"] >= 2 and state.get("shutdownDone") != state.get("periodStart"):
+                state["shutdownDone"] = state.get("periodStart")
+                save_state(state)
+                do_shutdown()
+        state["limitError"] = ""
+    except Exception as e:
+        state["limitError"] = str(e)[:200]
+        print("limit error:", e, flush=True)
+    save_state(state)
+
+
 def main():
     conf = load_conf()
     panel, token = conf["PANEL"].rstrip("/"), conf["TOKEN"]
@@ -128,7 +287,7 @@ def main():
     aid = agent_id()
     state = load_state()
     if state.get("month") != month_key():
-        state = {"month": month_key(), "rx": 0, "tx": 0}
+        state.update({"month": month_key(), "rx": 0, "tx": 0})
     prev_cpu = cpu_times()
     prev_net = net_bytes()
     prev_t = time.time()
@@ -147,9 +306,26 @@ def main():
         prev_net = cur_net
         prev_t = now
         if state.get("month") != month_key():
-            state = {"month": month_key(), "rx": 0, "tx": 0}
+            state.update({"month": month_key(), "rx": 0, "tx": 0})
         state["rx"] = int(state.get("rx", 0)) + drx
         state["tx"] = int(state.get("tx", 0)) + dtx
+        # Traffic-limit period (reset day from panel config, default 1st).
+        lim = state.get("limit") or {}
+        pstart = period_start(lim.get("resetDay", 1), now)
+        old_start = state.get("periodStart") or ""
+        if not old_start:
+            state["periodStart"] = pstart
+            state.setdefault("periodRx", state["rx"])
+            state.setdefault("periodTx", state["tx"])
+        elif pstart > old_start:
+            # New period: reset counters and undo last period's action.
+            state.update({"periodStart": pstart, "periodRx": 0, "periodTx": 0,
+                          "throttled": False, "overStreak": 0, "shutdownDone": ""})
+            remove_throttle()
+        elif pstart < old_start:
+            state["periodStart"] = pstart  # reset day changed; keep counters
+        state["periodRx"] = int(state.get("periodRx", 0)) + drx
+        state["periodTx"] = int(state.get("periodTx", 0)) + dtx
         save_state(state)
         mem_total, mem_used = mem_info()
         disk_total, disk_used = disk_info()
@@ -177,6 +353,13 @@ def main():
             "txRate": int(dtx / dt),
             "monthRx": state["rx"],
             "monthTx": state["tx"],
+            "periodRx": state["periodRx"],
+            "periodTx": state["periodTx"],
+            "periodStart": state["periodStart"],
+            "limitState": {
+                "throttled": bool(state.get("throttled")),
+                "error": str(state.get("limitError") or "")[:200],
+            },
             "uptime": uptime,
         }
         req = urllib.request.Request(
@@ -193,9 +376,11 @@ def main():
         )
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
-                r.read()
-        except Exception as e:  # keep reporting; panel shows offline meanwhile
+                resp = json.loads(r.read() or b"{}")
+            enforce_limit(state, resp.get("limit"))
+        except Exception as e:  # keep reporting; enforce locally meanwhile
             print("report error:", e, flush=True)
+            enforce_limit(state, None)
 
 
 if __name__ == "__main__":

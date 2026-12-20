@@ -28,7 +28,7 @@ new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 // Regression: 5s polling must not redraw the lock screen and wipe a
 // password being typed. lock() is idempotent and load() stops while locked.
 assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
-assert.match(page, /async function load\(\)\{if\(LOCKED\)return;/);
+assert.match(page, /async function load\(\)\{if\(LOCKED\|\|LIMIT_ID\)return;/);
 assert.match(page, /closeLock\(\);load\(\)/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
 assert.match(page, /ADMIN=!!S\.admin/);
@@ -38,6 +38,16 @@ assert.match(page, /退出管理/);
 assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
 assert.match(page, /flagcdn\.com\/w80\//);
 assert.doesNotMatch(page, /s\.ip/);
+// Top stats: centered, colored, rate on one line.
+assert.match(page, /\.stat\{[^}]*text-align:center/);
+assert.match(page, /c-green/); assert.match(page, /c-cyan/); assert.match(page, /c-purple/);
+assert.match(page, /\.stat b\{[^}]*white-space:nowrap/);
+assert.match(page, /class="rate"/);
+// Traffic limit UI: progress on card, settings modal, polling paused while open.
+assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
+assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
+assert.match(page, /单向取大/); assert.match(page, /openLimit/);
+assert.match(page, /if\(LOCKED\|\|LIMIT_ID\)return/);
 assert.match(page, /\(ADMIN\?'<div class="srv-ops">/);
 assert.match(page, /\(ADMIN\?'<div class="card add">/);
 r = await call("/install.sh");
@@ -85,6 +95,39 @@ assert.equal(data.servers[0].name, "香港");
 assert.equal(data.servers[0].ip, undefined);
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
+
+// Traffic limit: admin-only save, sanitized, directive returned to agent.
+assert.equal((await call("/api/servers", { method: "POST", body: JSON.stringify({ op: "limit", id: "abc123", limit: { enabled: true } }) })).status, 401);
+r = await call("/api/servers", { method: "POST", headers: { cookie }, body: JSON.stringify({ op: "limit", id: "abc123", limit: { enabled: true, gb: 0.0000001, mode: "max", resetDay: 99, warn: "80,90", action: "throttle", throttleMbps: 10 } }) });
+assert.equal(r.status, 200);
+r = await call("/api/state");
+pub = await r.json();
+assert.equal(pub.servers[0].limit.enabled, true);
+assert.equal(pub.servers[0].limit.mode, "max");
+assert.equal(pub.servers[0].limit.resetDay, 28);
+assert.equal(pub.servers[0].limit.action, "throttle");
+assert.equal(pub.servers[0].ip, undefined);
+// Report over the (tiny) limit -> directive says over + throttle.
+r = await call("/api/report", {
+  method: "POST", headers: { authorization: "Bearer test-token" },
+  body: JSON.stringify({ ...report, periodRx: 200 * 1024 * 1024, periodTx: 10, periodStart: "2026-12-01" }),
+});
+assert.equal(r.status, 200);
+let directive = (await r.json()).limit;
+assert.equal(directive.over, true);
+assert.equal(directive.action, "throttle");
+assert.equal(directive.throttleMbps, 10);
+assert.equal(directive.used, 200 * 1024 * 1024);
+// Under limit with both-mode -> not over; limit survives reports.
+await call("/api/servers", { method: "POST", headers: { cookie }, body: JSON.stringify({ op: "limit", id: "abc123", limit: { enabled: true, gb: 180, mode: "both", resetDay: 1, warn: "80", action: "shutdown", throttleMbps: 5 } }) });
+r = await call("/api/report", {
+  method: "POST", headers: { authorization: "Bearer test-token" },
+  body: JSON.stringify({ ...report, periodRx: 100, periodTx: 28 }),
+});
+directive = (await r.json()).limit;
+assert.equal(directive.over, false);
+assert.equal(directive.action, "shutdown");
+assert.equal(directive.used, 128);
 
 // Rename sticks across later reports; delete removes.
 r = await call("/api/servers", { method: "POST", headers: { cookie }, body: JSON.stringify({ op: "rename", id: "abc123", name: "阿里云香港" }) });

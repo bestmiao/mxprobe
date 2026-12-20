@@ -21,6 +21,26 @@ function agentAuthed(req, env) {
 }
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 const num = v => Math.max(0, Number(v) || 0);
+const clamp = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+function sanitizeLimit(b) {
+  b = b && typeof b === "object" ? b : {};
+  return {
+    enabled: !!b.enabled,
+    gb: clamp(b.gb, 0.1, 100000, 180),
+    mode: ["both", "max", "tx"].includes(b.mode) ? b.mode : "both",
+    resetDay: Math.round(clamp(b.resetDay, 1, 28, 1)),
+    warn: ["80", "90", "80,90"].includes(b.warn) ? b.warn : "80,90",
+    action: ["remind", "throttle", "shutdown"].includes(b.action) ? b.action : "remind",
+    throttleMbps: Math.round(clamp(b.throttleMbps, 1, 10000, 10)),
+  };
+}
+function limitDirective(s) {
+  const limit = sanitizeLimit(s.limit);
+  const rx = s.periodRx ?? s.monthRx ?? 0, tx = s.periodTx ?? s.monthTx ?? 0;
+  const used = limit.mode === "max" ? Math.max(rx, tx) : limit.mode === "tx" ? tx : rx + tx;
+  const limitBytes = limit.gb * 1024 ** 3;
+  return { ...limit, used, limitBytes, over: limit.enabled && used >= limitBytes };
+}
 
 export class Store {
   constructor(state) { this.state = state; }
@@ -52,12 +72,20 @@ export class Store {
         diskTotal: num(b.diskTotal), diskUsed: num(b.diskUsed),
         rxRate: num(b.rxRate), txRate: num(b.txRate),
         monthRx: num(b.monthRx), monthTx: num(b.monthTx),
+        periodRx: b.periodRx == null ? num(b.monthRx) : num(b.periodRx),
+        periodTx: b.periodTx == null ? num(b.monthTx) : num(b.periodTx),
+        periodStart: String(b.periodStart || "").slice(0, 10),
+        limit: old.limit ? sanitizeLimit(old.limit) : sanitizeLimit(null),
+        limitState: {
+          throttled: !!(b.limitState && b.limitState.throttled),
+          error: String((b.limitState && b.limitState.error) || "").slice(0, 200),
+        },
         uptime: num(b.uptime),
         at: Date.now(),
       };
       const keep = Object.entries(servers).sort((a, b2) => b2[1].at - a[1].at).slice(0, 50);
       await this.state.storage.put("servers", Object.fromEntries(keep));
-      return json({ ok: true });
+      return json({ ok: true, limit: limitDirective(servers[id]) });
     }
     if (url.pathname === "/servers" && req.method === "POST") {
       const b = await req.json();
@@ -65,6 +93,7 @@ export class Store {
       const s = servers[String(b.id || "")];
       if (!s) return json({ error: "not found" }, 404);
       if (b.op === "delete") delete servers[s.id];
+      else if (b.op === "limit") s.limit = sanitizeLimit(b.limit);
       else if (b.op === "rename") {
         s.customName = String(b.name || "").trim().slice(0, 64);
         if (s.customName) s.name = s.customName;
@@ -91,8 +120,14 @@ h1{font-size:24px;margin:0}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}
 .pill{margin-left:auto;background:rgba(10,46,38,.85);border:1px solid #14532d;color:#2ee6a8;border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap}
 .pill.warn{background:rgba(58,42,10,.85);border-color:#7a5a12;color:#f5c542}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
-.stat{background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:14px;min-width:0}
-.stat span{color:#8fb3c7;font-size:13px}.stat b{font-size:26px;display:block;margin-top:4px;overflow-wrap:anywhere}
+.stat{position:relative;background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:18px 10px 14px;min-width:0;text-align:center;overflow:hidden}
+.stat:before{content:"";position:absolute;top:0;left:22%;right:22%;height:4px;border-radius:0 0 6px 6px;background:var(--c,#2ee6a8)}
+.stat span{color:#a9c6d8;font-size:14px;display:block;text-align:center}
+.stat b{font-size:28px;display:block;margin-top:10px;color:var(--c,#2ee6a8);white-space:nowrap;text-align:center}
+.stat b.rate{font-size:clamp(15px,2.1vw,22px);line-height:34px}
+.stat b.rate .down{color:#2ee6a8}.stat b.rate .up{color:#5fd4f2}
+.stat i.dot2{display:block;width:7px;height:7px;border-radius:50%;background:var(--c,#2ee6a8);margin:12px auto 0}
+.c-green{--c:#2ee6a8}.c-cyan{--c:#5fd4f2}.c-purple{--c:#c99aff}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card{background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:16px;margin-bottom:14px}
 .grid .card{margin-bottom:0}
@@ -126,17 +161,46 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 #lock{width:100%;max-width:360px;text-align:center;margin:0}
 #lock .row{display:flex;gap:8px}#lock .row button{flex:1}
 #lock button{width:100%}
+.traffic{margin-top:14px}
+.traffic-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#c7dbe8;flex-wrap:wrap}
+.traffic-head b{color:#c99aff;font-size:16px}
+.traffic-head b.warn{color:#f5c542}.traffic-head b.over{color:#ff7a8a}
+.tbar{height:12px;border-radius:999px;background:#1b3049;overflow:hidden;margin-top:8px}
+.tbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#c99aff)}
+.tbar i.warn{background:linear-gradient(90deg,#f5c542,#fbbf24)}
+.tbar i.over{background:linear-gradient(90deg,#f43f5e,#ff7a8a)}
+.traffic-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:#8fb3c7;flex-wrap:wrap}
+.traffic-foot .used{color:#c99aff;font-weight:600}
+.traffic-foot .used.warn{color:#f5c542}.traffic-foot .used.over{color:#ff7a8a}
+.modalwrap{position:fixed;inset:0;background:rgba(4,12,22,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:10;overflow-y:auto}
+.modal{width:100%;max-width:560px;margin:auto}
+.modal h2{margin:0;font-size:22px}
+.modal .close{float:right;background:none;border:0;color:#8fb3c7;font-size:24px;min-height:36px;padding:0 6px}
+.f-label{color:#8fb3c7;font-size:13px;margin:16px 0 8px}
+.f-row{display:flex;gap:10px}.f-row>*{flex:1;min-width:0}
+select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:10px;padding:10px 12px;width:100%;min-height:44px;font-size:16px}
+.seg{display:flex;gap:10px}.seg button{flex:1;background:#16324a;color:#c7dbe8;min-height:48px}
+.seg button.on{background:linear-gradient(90deg,#0e7490,#1d6fb8);color:#fff}
+.seg button.on.red{background:#5a2430;color:#ff9aa8;box-shadow:inset 0 0 0 1px #ff7a8a}
+.switch-row{display:flex;align-items:center;justify-content:space-between;background:rgba(10,26,43,.7);border:1px solid #27506e;border-radius:12px;padding:14px 16px;margin-top:14px;font-size:17px;font-weight:600}
+.switch{width:58px;height:32px;border-radius:999px;background:#33475c;position:relative;flex:0 0 auto;cursor:pointer;border:0;min-height:32px;padding:0}
+.switch i{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#dbeafe;transition:left .15s}
+.switch.on{background:#10b981}.switch.on i{left:30px}
+.modal .note{color:#ff9aa8;font-size:13px;margin-top:12px}
+.modal .save{width:100%;margin-top:16px}
 @media(max-width:760px){
  .wrap{padding:14px max(12px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .stat b{font-size:21px}
+ .stat b.rate{font-size:15px}
+ .seg{flex-wrap:wrap}.seg button{flex:1 1 30%;padding:10px 6px;font-size:14px}
  .grid{grid-template-columns:minmax(0,1fr)}
  .pill{margin-left:0}
  .add button{width:100%}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">正在加载…</div></div></div></div>
 <script>
-var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;
+var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -149,15 +213,28 @@ function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var 
 function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w)w.remove()}
 async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok){closeLock();load()}else alert('密码不对')}
 async function logout(){await fetch('/api/logout',{method:'POST'});load()}
-async function load(){if(LOCKED)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">加载失败，正在重试…</div></div></div>'}}
+async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">加载失败，正在重试…</div></div></div>'}}
 function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
+function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
+function traffic(s){
+ var l=s.limit;if(!l||!l.enabled)return '';
+ var used=limitUsed(s),total=l.gb*1024*1024*1024,p=total>0?used/total*100:0;
+ var cls=p>=100?'over':p>=80?'warn':'';
+ var status=p>=100?'已超限':p>=80?'接近上限':'正常';
+ var act=l.action==='throttle'?(s.limitState&&s.limitState.throttled?' · 已限速 '+l.throttleMbps+' Mbps':' · 超限限速 '+l.throttleMbps+' Mbps'):l.action==='shutdown'?' · 超限自动关机':'';
+ var err=s.limitState&&s.limitState.error?' · '+esc(s.limitState.error):'';
+ return '<div class="traffic"><div class="traffic-head"><span>本月流量</span><b class="'+cls+'">'+fmt(used)+' / '+l.gb+' GB</b></div>'
+ +'<div class="tbar"><i class="'+cls+'" style="width:'+Math.min(100,p)+'%"></i></div>'
+ +'<div class="traffic-foot"><span class="used '+cls+'">已用 '+Math.round(p)+'% · '+status+act+err+'</span><span>剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置</span></div></div>';
+}
 function card(s){
  var on=online(s);
  var meta=[s.os].filter(Boolean).join(' · ');
  return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
  +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
  +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
- +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="renameSrv(\\''+s.id+'\\')">改名</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
+ +traffic(s)
+ +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="renameSrv(\\''+s.id+'\\')">改名</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
 }
 function render(){
  var list=S.servers||[];var on=list.filter(online);
@@ -166,9 +243,39 @@ function render(){
  var rx=on.reduce(function(a,s){return a+s.rxRate},0),tx=on.reduce(function(a,s){return a+s.txRate},0);
  var pill=list.length===0?'暂无服务器':(on.length===list.length?on.length+' 台在线 · 全部正常':on.length+'/'+list.length+' 台在线');
  app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">服务器状态监控 · Cloudflare 面板</div></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
- +'<div class="stats"><div class="stat"><span>服务器</span><b>'+on.length+' 台在线</b></div><div class="stat"><span>平均 CPU</span><b>'+avg+'%</b></div><div class="stat"><span>总流量（本月）</span><b>'+fmt(month)+'</b></div><div class="stat"><span>当前总速率</span><b>↓ '+rate(rx)+' ↑ '+rate(tx)+'</b></div></div>'
+ +'<div class="stats"><div class="stat c-green"><span>服务器</span><b>'+on.length+' 台在线</b><i class="dot2"></i></div><div class="stat c-cyan"><span>平均 CPU</span><b>'+avg+'%</b><i class="dot2"></i></div><div class="stat c-purple"><span>总流量（本月）</span><b>'+fmt(month)+'</b><i class="dot2"></i></div><div class="stat c-green"><span>当前总速率</span><b class="rate"><span class="down">↓ '+rate(rx)+'</span> <span class="up">↑ '+rate(tx)+'</span></b><i class="dot2"></i></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="sub">在 VPS 运行一条命令即可接入探针，每 5 秒上报 CPU / 内存 / 硬盘 / 流量。命令后面可加服务器名称。</div><code>'+esc(S.install)+' 服务器名称</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>':'');
+}
+function segHtml(name,opts,val){return '<div class="seg" id="seg-'+name+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(val===o[0]?'on':'')+(o[0]==='shutdown'?' red':'')+'" onclick="pickSeg(\\''+name+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'}
+function pickSeg(name,v){LIM[name]=v;var el=document.getElementById('seg-'+name);if(el)[].forEach.call(el.children,function(b){b.className=(b.dataset.v===v?'on':'')+(b.dataset.v==='shutdown'?' red':'')});var tr=document.getElementById('throttle-row');if(tr)tr.style.display=LIM.action==='throttle'?'':'none'}
+function toggleLimit(){LIM.enabled=!LIM.enabled;document.getElementById('lim-switch').className='switch'+(LIM.enabled?' on':'')}
+function openLimit(id){
+ var s=(S.servers||[]).find(function(x){return x.id===id});if(!s)return;
+ LIMIT_ID=id;var l=s.limit||{};
+ LIM={enabled:!!l.enabled,gb:l.gb||180,mode:l.mode||'both',resetDay:l.resetDay||1,warn:l.warn||'80,90',action:l.action||'remind',throttleMbps:l.throttleMbps||10};
+ var days='';for(var d=1;d<=28;d++)days+='<option value="'+d+'"'+(d===LIM.resetDay?' selected':'')+'>每月 '+d+' 日</option>';
+ var w=document.createElement('div');w.id='limitwrap';w.className='modalwrap';
+ w.innerHTML='<div class="card modal"><button class="close" onclick="closeLimit()">×</button><h2>流量限制设置</h2><div class="sub">'+esc(s.name)+' · 每月流量上限</div>'
+ +'<div class="switch-row"><span>开启流量限制</span><button type="button" id="lim-switch" class="switch'+(LIM.enabled?' on':'')+'" onclick="toggleLimit()"><i></i></button></div>'
+ +'<div class="f-label">每月上限</div><div class="f-row"><input id="lim-gb" type="number" min="0.1" step="any" value="'+LIM.gb+'"><select disabled><option>GB</option></select></div>'
+ +'<div class="f-label">计量方式</div>'+segHtml('mode',[['both','双向合计'],['max','单向取大'],['tx','只算上传']],LIM.mode)
+ +'<div class="f-row"><div><div class="f-label">重置日</div><select id="lim-reset">'+days+'</select></div><div><div class="f-label">提醒阈值</div><select id="lim-warn"><option value="80,90"'+(LIM.warn==='80,90'?' selected':'')+'>80% 和 90%</option><option value="80"'+(LIM.warn==='80'?' selected':'')+'>80%</option><option value="90"'+(LIM.warn==='90'?' selected':'')+'>90%</option></select></div></div>'
+ +'<div class="f-label">流量用完以后</div>'+segHtml('action',[['remind','○ 只提醒'],['throttle','◉ 限速'],['shutdown','○ 关机']],LIM.action)
+ +'<div id="throttle-row" style="display:'+(LIM.action==='throttle'?'':'none')+'"><div class="f-label">限速到</div><div class="f-row"><input id="lim-mbps" type="number" min="1" step="1" value="'+LIM.throttleMbps+'"><select disabled><option>Mbps</option></select></div><div class="sub" style="margin-top:8px">重置后自动恢复</div></div>'
+ +'<div class="note">选「关机」超限自动关机，关机后需要手动开机。保存后在机器上重跑一次安装命令更新探针，限速/关机才生效。</div>'
+ +'<button class="save" onclick="saveLimit()">保存设置</button></div>';
+ document.body.appendChild(w);
+}
+function closeLimit(){LIMIT_ID=null;LIM=null;var w=document.getElementById('limitwrap');if(w)w.remove();load()}
+async function saveLimit(){
+ LIM.gb=parseFloat(document.getElementById('lim-gb').value)||180;
+ LIM.resetDay=parseInt(document.getElementById('lim-reset').value,10)||1;
+ LIM.warn=document.getElementById('lim-warn').value;
+ LIM.throttleMbps=parseInt(document.getElementById('lim-mbps').value,10)||10;
+ if(LIM.enabled&&LIM.action==='shutdown'&&!confirm('流量用完后自动关机，关机后需要手动开机，确定？'))return;
+ await api('/api/servers','POST',{op:'limit',id:LIMIT_ID,limit:LIM});
+ closeLimit();
 }
 async function copyInstall(btn){var t=S.install+' 服务器名称';try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent='复制安装命令'},1500)}
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}

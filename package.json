@@ -1,1 +1,1 @@
-{"name":"mxprobe","private":true,"scripts":{"check":"node tools/embed.mjs && node --check src/index.js && python3 -m py_compile agent/agent.py && node test/panel.test.js"},"type":"module"}
+{"name": "mxprobe", "private": true, "scripts": {"check": "node tools/embed.mjs && node --check src/index.js && python3 -m py_compile agent/agent.py && python3 test/agent_test.py && node test/panel.test.js"}, "type": "module"}
