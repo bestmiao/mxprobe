@@ -1,0 +1,1 @@
+{"compatibility_date":"2025-01-01","durable_objects":{"bindings":[{"class_name":"Store","name":"STORE"}]},"keep_vars":true,"main":"src/index.js","migrations":[{"new_sqlite_classes":["Store"],"tag":"v1"}],"name":"mxprobe","observability":{"enabled":true},"secrets":{"required":["SITE_PASSWORD","AGENT_TOKEN"]},"workers_dev":true}
