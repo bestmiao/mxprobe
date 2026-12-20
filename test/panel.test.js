@@ -33,9 +33,11 @@ assert.match(page, /closeLock\(\);load\(\)/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
 assert.match(page, /ADMIN=!!S\.admin/);
 assert.match(page, /退出管理/);
-// Region shows flag only, no city/country text.
-assert.match(page, /flag\(s\.region\)/);
-assert.doesNotMatch(page, /\[s\.ip,s\.region,s\.os\]/);
+// Region shows flag image only (flag emoji does not render on Windows),
+// no city/country text, and the IP is hidden from the page.
+assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
+assert.match(page, /flagcdn\.com\/w80\//);
+assert.doesNotMatch(page, /s\.ip/);
 assert.match(page, /\(ADMIN\?'<div class="srv-ops">/);
 assert.match(page, /\(ADMIN\?'<div class="card add">/);
 r = await call("/install.sh");
@@ -72,12 +74,15 @@ r = await call("/api/report", {
 });
 assert.equal(r.status, 200);
 
-// State lists the server with IP and install command.
+// State lists the server and install command; IP is never exposed.
+r = await call("/api/state");
+pub = await r.json();
+assert.equal(pub.servers[0].ip, undefined);
 r = await call("/api/state", { headers: { cookie } });
 let data = await r.json();
 assert.equal(data.servers.length, 1);
 assert.equal(data.servers[0].name, "香港");
-assert.equal(data.servers[0].ip, "203.0.113.7");
+assert.equal(data.servers[0].ip, undefined);
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
 

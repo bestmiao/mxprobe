@@ -100,6 +100,7 @@ h1{font-size:24px;margin:0}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}
 .dot{width:12px;height:12px;border-radius:50%;background:#2ee6a8;margin-top:7px;flex:0 0 auto}
 .dot.off{background:#5b7183}
 .srv-name{font-size:19px;font-weight:600;overflow-wrap:anywhere}
+.flag{width:26px;height:19px;object-fit:cover;border-radius:4px;vertical-align:-3px;margin-right:8px;border:1px solid rgba(255,255,255,.18)}
 .srv-meta{color:#8fb3c7;font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .badge{margin-left:auto;background:rgba(10,46,38,.9);color:#2ee6a8;border-radius:999px;padding:4px 14px;font-size:13px;white-space:nowrap}
 .badge.off{background:rgba(40,52,64,.9);color:#8fb3c7}
@@ -142,7 +143,7 @@ function rate(n){return fmt(n)+'/s'}
 function pct(used,total){return total>0?Math.min(100,Math.round(used/total*100)):0}
 function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'天 '+h+'时';if(h)return '运行 '+h+'时 '+m+'分';return '运行 '+m+'分'}
 function online(s){return Date.now()-s.at<20000}
-function flag(r){var m=String(r||'').trim().match(/(?:^|·\s*)([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toUpperCase();if(c==='XX'||c==='T1')return '';return String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65,0x1F1E6+c.charCodeAt(1)-65)}
+function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toLowerCase();if(c==='xx'||c==='t1')return '';return '<img class="flag" src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.remove()">'}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
 function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<div id="lock" class="card"><h1>管理</h1><p class="sub">输入管理密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><br><br><div class="row"><button class="ghost" onclick="closeLock()">取消</button><button onclick="login()">进入管理</button></div></div>';document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
 function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w)w.remove()}
@@ -152,8 +153,8 @@ async function load(){if(LOCKED)return;try{S=await api('/api/state');ADMIN=!!S.a
 function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
 function card(s){
  var on=online(s);
- var meta=[s.ip,flag(s.region),s.os].filter(Boolean).join(' · ');
- return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
+ var meta=[s.os].filter(Boolean).join(' · ');
+ return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
  +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
  +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
  +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="renameSrv(\\''+s.id+'\\')">改名</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
@@ -211,6 +212,7 @@ export default {
       if (p === "/api/state" && req.method === "GET") {
         const r = await store(env).fetch(new Request("https://do/servers"));
         const data = await r.json();
+        for (const s of data.servers || []) delete s.ip;
         data.admin = await authed(req, env);
         if (data.admin) data.install = `bash <(curl -fsSL ${url.origin}/install.sh) ${env.AGENT_TOKEN}`;
         return json(data);
