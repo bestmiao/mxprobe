@@ -28,6 +28,9 @@ assert.match(page, /closeLock\(\);load\(\)/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
 assert.match(page, /ADMIN=!!S\.admin/);
 assert.match(page, /退出管理/);
+// Region shows flag only, no city/country text.
+assert.match(page, /flag\(s\.region\)/);
+assert.doesNotMatch(page, /\[s\.ip,s\.region,s\.os\]/);
 assert.match(page, /\(ADMIN\?'<div class="srv-ops">/);
 assert.match(page, /\(ADMIN\?'<div class="card add">/);
 r = await call("/install.sh");
