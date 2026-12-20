@@ -24,14 +24,24 @@ assert.match(page, /MX 探针/);
 // password being typed. lock() is idempotent and load() stops while locked.
 assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
 assert.match(page, /async function load\(\)\{if\(LOCKED\)return;/);
-assert.match(page, /LOCKED=false;load\(\)/);
+assert.match(page, /closeLock\(\);load\(\)/);
+// Default view is the public probe; management (rename/delete/install) is admin-only.
+assert.match(page, /ADMIN=!!S\.admin/);
+assert.match(page, /退出管理/);
+assert.match(page, /\(ADMIN\?'<div class="srv-ops">/);
+assert.match(page, /\(ADMIN\?'<div class="card add">/);
 r = await call("/install.sh");
 assert.match(await r.text(), /https:\/\/probe\.example/);
 r = await call("/agent.py");
 assert.match(await r.text(), /MX probe agent/);
 
-// State requires login; wrong password rejected.
-assert.equal((await call("/api/state")).status, 401);
+// State is public (no install command / token); management requires login.
+r = await call("/api/state");
+assert.equal(r.status, 200);
+let pub = await r.json();
+assert.equal(pub.admin, false);
+assert.equal(pub.install, undefined);
+assert.equal((await call("/api/servers", { method: "POST", body: JSON.stringify({ op: "delete", id: "x" }) })).status, 401);
 r = await call("/api/login", { method: "POST", body: JSON.stringify({ pw: "no" }) });
 assert.equal(r.status, 401);
 r = await call("/api/login", { method: "POST", body: JSON.stringify({ pw: "test-pw" }) });
@@ -60,6 +70,7 @@ let data = await r.json();
 assert.equal(data.servers.length, 1);
 assert.equal(data.servers[0].name, "香港");
 assert.equal(data.servers[0].ip, "203.0.113.7");
+assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
 
 // Rename sticks across later reports; delete removes.
@@ -77,5 +88,9 @@ r = await call("/api/servers", { method: "POST", headers: { cookie }, body: JSON
 assert.equal(r.status, 200);
 r = await call("/api/state", { headers: { cookie } });
 assert.equal((await r.json()).servers.length, 0);
+
+r = await call("/api/logout", { method: "POST", headers: { cookie } });
+assert.equal(r.status, 200);
+assert.match(r.headers.get("set-cookie"), /Max-Age=0/);
 
 console.log("panel tests passed");

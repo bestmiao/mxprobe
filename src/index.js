@@ -121,7 +121,9 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .add{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .add .grow{flex:1;min-width:220px}
 .empty{color:#8fb3c7;text-align:center;padding:28px 0}
-#lock{max-width:360px;margin:18vh auto;text-align:center}
+#lockwrap{position:fixed;inset:0;background:rgba(4,12,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#lock{width:100%;max-width:360px;text-align:center;margin:0}
+#lock .row{display:flex;gap:8px}#lock .row button{flex:1}
 #lock button{width:100%}
 @media(max-width:760px){
  .wrap{padding:14px max(12px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
@@ -130,11 +132,10 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
  .grid{grid-template-columns:minmax(0,1fr)}
  .pill{margin-left:0}
  .add button{width:100%}
- #lock{margin:12vh auto 0}
 }
 </style></head><body><div class="wrap" id="app"></div>
 <script>
-var app=document.getElementById('app');var S=null;var LOCKED=false;
+var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -142,9 +143,11 @@ function pct(used,total){return total>0?Math.min(100,Math.round(used/total*100))
 function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'天 '+h+'时';if(h)return '运行 '+h+'时 '+m+'分';return '运行 '+m+'分'}
 function online(s){return Date.now()-s.at<20000}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
-function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;app.innerHTML='<div id="lock" class="card"><h1>MX 探针</h1><p class="sub">输入访问密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><br><br><button onclick="login()">进入</button></div>';var el=document.getElementById('pw');if(el)el.focus()}
-async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok){LOCKED=false;load()}else alert('密码不对')}
-async function load(){if(LOCKED)return;try{S=await api('/api/state');render()}catch(e){}}
+function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<div id="lock" class="card"><h1>管理</h1><p class="sub">输入管理密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')login()"><br><br><div class="row"><button class="ghost" onclick="closeLock()">取消</button><button onclick="login()">进入管理</button></div></div>';document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
+function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w)w.remove()}
+async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok){closeLock();load()}else alert('密码不对')}
+async function logout(){await fetch('/api/logout',{method:'POST'});load()}
+async function load(){if(LOCKED)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){}}
 function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
 function card(s){
  var on=online(s);
@@ -152,7 +155,7 @@ function card(s){
  return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
  +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
  +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
- +'<div class="srv-ops"><button class="ghost" onclick="renameSrv(\\''+s.id+'\\')">改名</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div></div>';
+ +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="renameSrv(\\''+s.id+'\\')">改名</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
 }
 function render(){
  var list=S.servers||[];var on=list.filter(online);
@@ -160,10 +163,10 @@ function render(){
  var month=list.reduce(function(a,s){return a+s.monthRx+s.monthTx},0);
  var rx=on.reduce(function(a,s){return a+s.rxRate},0),tx=on.reduce(function(a,s){return a+s.txRate},0);
  var pill=list.length===0?'暂无服务器':(on.length===list.length?on.length+' 台在线 · 全部正常':on.length+'/'+list.length+' 台在线');
- app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">服务器状态监控 · Cloudflare 面板</div></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div></div>'
+ app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">服务器状态监控 · Cloudflare 面板</div></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
  +'<div class="stats"><div class="stat"><span>服务器</span><b>'+on.length+' 台在线</b></div><div class="stat"><span>平均 CPU</span><b>'+avg+'%</b></div><div class="stat"><span>总流量（本月）</span><b>'+fmt(month)+'</b></div><div class="stat"><span>当前总速率</span><b>↓ '+rate(rx)+' ↑ '+rate(tx)+'</b></div></div>'
- +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">还没有服务器，在 VPS 运行下面一条命令即可接入</div>')
- +'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="sub">在 VPS 运行一条命令即可接入探针，每 5 秒上报 CPU / 内存 / 硬盘 / 流量。命令后面可加服务器名称。</div><code>'+esc(S.install)+' 服务器名称</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>';
+ +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
+ +(ADMIN?'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="sub">在 VPS 运行一条命令即可接入探针，每 5 秒上报 CPU / 内存 / 硬盘 / 流量。命令后面可加服务器名称。</div><code>'+esc(S.install)+' 服务器名称</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>'':'');
 }
 async function copyInstall(btn){var t=S.install+' 服务器名称';try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent='复制安装命令'},1500)}
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}
@@ -197,14 +200,21 @@ export default {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b),
       }));
     }
+    if (p === "/api/logout" && req.method === "POST") {
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { "content-type": "application/json",
+                   "set-cookie": "mxprobe_auth=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" },
+      });
+    }
     if (p.startsWith("/api/")) {
-      if (!(await authed(req, env))) return json({ error: "unauthorized" }, 401);
       if (p === "/api/state" && req.method === "GET") {
         const r = await store(env).fetch(new Request("https://do/servers"));
         const data = await r.json();
-        data.install = `bash <(curl -fsSL ${url.origin}/install.sh) ${env.AGENT_TOKEN}`;
+        data.admin = await authed(req, env);
+        if (data.admin) data.install = `bash <(curl -fsSL ${url.origin}/install.sh) ${env.AGENT_TOKEN}`;
         return json(data);
       }
+      if (!(await authed(req, env))) return json({ error: "unauthorized" }, 401);
       if (p === "/api/servers" && req.method === "POST") {
         return store(env).fetch(new Request("https://do/servers", {
           method: "POST", headers: { "content-type": "application/json" }, body: await req.text(),
