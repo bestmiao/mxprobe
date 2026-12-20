@@ -134,7 +134,7 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 }
 </style></head><body><div class="wrap" id="app"></div>
 <script>
-var app=document.getElementById('app');var S=null;
+var app=document.getElementById('app');var S=null;var LOCKED=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -142,9 +142,9 @@ function pct(used,total){return total>0?Math.min(100,Math.round(used/total*100))
 function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'天 '+h+'时';if(h)return '运行 '+h+'时 '+m+'分';return '运行 '+m+'分'}
 function online(s){return Date.now()-s.at<20000}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
-function lock(){app.innerHTML='<div id="lock" class="card"><h1>MX 探针</h1><p class="sub">输入访问密码</p><input id="pw" type="password" placeholder="密码"><br><br><button onclick="login()">进入</button></div>'}
-async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok)load();else alert('密码不对')}
-async function load(){try{S=await api('/api/state');render()}catch(e){}}
+function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;app.innerHTML='<div id="lock" class="card"><h1>MX 探针</h1><p class="sub">输入访问密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><br><br><button onclick="login()">进入</button></div>';var el=document.getElementById('pw');if(el)el.focus()}
+async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok){LOCKED=false;load()}else alert('密码不对')}
+async function load(){if(LOCKED)return;try{S=await api('/api/state');render()}catch(e){}}
 function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
 function card(s){
  var on=online(s);

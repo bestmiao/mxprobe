@@ -18,7 +18,13 @@ const call = (path, opts = {}) => worker.fetch(new Request("https://probe.exampl
 // Page + agent + install script served, panel origin substituted.
 let r = await call("/");
 assert.equal(r.status, 200);
-assert.match(await r.text(), /MX 探针/);
+const page = await r.text();
+assert.match(page, /MX 探针/);
+// Regression: 5s polling must not redraw the lock screen and wipe a
+// password being typed. lock() is idempotent and load() stops while locked.
+assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
+assert.match(page, /async function load\(\)\{if\(LOCKED\)return;/);
+assert.match(page, /LOCKED=false;load\(\)/);
 r = await call("/install.sh");
 assert.match(await r.text(), /https:\/\/probe\.example/);
 r = await call("/agent.py");
