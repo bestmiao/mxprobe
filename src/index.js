@@ -133,7 +133,7 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
  .pill{margin-left:0}
  .add button{width:100%}
 }
-</style></head><body><div class="wrap" id="app"></div>
+</style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">正在加载…</div></div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -144,11 +144,11 @@ function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),
 function online(s){return Date.now()-s.at<20000}
 function flag(r){var m=String(r||'').trim().match(/(?:^|·\s*)([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toUpperCase();if(c==='XX'||c==='T1')return '';return String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65,0x1F1E6+c.charCodeAt(1)-65)}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
-function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<div id="lock" class="card"><h1>管理</h1><p class="sub">输入管理密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')login()"><br><br><div class="row"><button class="ghost" onclick="closeLock()">取消</button><button onclick="login()">进入管理</button></div></div>';document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
+function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<div id="lock" class="card"><h1>管理</h1><p class="sub">输入管理密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><br><br><div class="row"><button class="ghost" onclick="closeLock()">取消</button><button onclick="login()">进入管理</button></div></div>';document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
 function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w)w.remove()}
 async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok){closeLock();load()}else alert('密码不对')}
 async function logout(){await fetch('/api/logout',{method:'POST'});load()}
-async function load(){if(LOCKED)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){}}
+async function load(){if(LOCKED)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">加载失败，正在重试…</div></div></div>'}}
 function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
 function card(s){
  var on=online(s);
@@ -167,7 +167,7 @@ function render(){
  app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">服务器状态监控 · Cloudflare 面板</div></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
  +'<div class="stats"><div class="stat"><span>服务器</span><b>'+on.length+' 台在线</b></div><div class="stat"><span>平均 CPU</span><b>'+avg+'%</b></div><div class="stat"><span>总流量（本月）</span><b>'+fmt(month)+'</b></div><div class="stat"><span>当前总速率</span><b>↓ '+rate(rx)+' ↑ '+rate(tx)+'</b></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
- +(ADMIN?'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="sub">在 VPS 运行一条命令即可接入探针，每 5 秒上报 CPU / 内存 / 硬盘 / 流量。命令后面可加服务器名称。</div><code>'+esc(S.install)+' 服务器名称</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>'':'');
+ +(ADMIN?'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="sub">在 VPS 运行一条命令即可接入探针，每 5 秒上报 CPU / 内存 / 硬盘 / 流量。命令后面可加服务器名称。</div><code>'+esc(S.install)+' 服务器名称</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>':'');
 }
 async function copyInstall(btn){var t=S.install+' 服务器名称';try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent='复制安装命令'},1500)}
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}
@@ -223,6 +223,6 @@ export default {
       }
       return json({ error: "not found" }, 404);
     }
-    return new Response(PAGE, { headers: { "content-type": "text/html;charset=utf-8" } });
+    return new Response(PAGE, { headers: { "content-type": "text/html;charset=utf-8", "cache-control": "no-store" } });
   },
 };

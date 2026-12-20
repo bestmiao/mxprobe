@@ -20,6 +20,11 @@ let r = await call("/");
 assert.equal(r.status, 200);
 const page = await r.text();
 assert.match(page, /MX 探针/);
+assert.equal(r.headers.get("cache-control"), "no-store");
+assert.match(page, /正在加载/);
+// Regression: inline page script must parse (a bad \' escape once killed
+// the whole UI and left a blank page).
+new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 // Regression: 5s polling must not redraw the lock screen and wipe a
 // password being typed. lock() is idempotent and load() stops while locked.
 assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
