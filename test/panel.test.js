@@ -43,6 +43,10 @@ assert.match(page, /\.stat\{[^}]*text-align:center/);
 assert.match(page, /c-green/); assert.match(page, /c-cyan/); assert.match(page, /c-purple/);
 assert.match(page, /\.stat b\{[^}]*white-space:nowrap/);
 assert.match(page, /class="rate"/);
+// No full-width parentheses in the stat label: their side bearing made
+// "总流量（本月）" render visibly left of center on the phone.
+assert.match(page, /<span>本月总流量<\/span>/);
+assert.doesNotMatch(page, /总流量（本月）/);
 // Traffic limit UI: progress on card, settings modal, polling paused while open.
 assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
 assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
