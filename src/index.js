@@ -120,11 +120,12 @@ h1{font-size:24px;margin:0}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}
 .pill{margin-left:auto;background:rgba(10,46,38,.85);border:1px solid #14532d;color:#2ee6a8;border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap}
 .pill.warn{background:rgba(58,42,10,.85);border-color:#7a5a12;color:#f5c542}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
-.stat{position:relative;background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:18px 10px 14px;min-width:0;text-align:center;overflow:hidden}
+.stat{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:18px 10px 14px;min-width:0;text-align:center;overflow:hidden}
 .stat:before{content:"";position:absolute;top:0;left:22%;right:22%;height:4px;border-radius:0 0 6px 6px;background:var(--c,#2ee6a8)}
-.stat span{color:#a9c6d8;font-size:14px;display:block;text-align:center}
-.stat b{font-size:28px;display:block;margin-top:10px;color:var(--c,#2ee6a8);white-space:nowrap;text-align:center}
+.stat>span{color:#a9c6d8;font-size:14px;display:block;width:100%;text-align:center}
+.stat b{font-size:28px;display:block;width:max-content;max-width:100%;margin:10px auto 0;color:var(--c,#2ee6a8);white-space:nowrap;text-align:center}
 .stat b.rate{font-size:clamp(15px,2.1vw,22px);line-height:34px}
+.stat b.rate span{display:inline}
 .stat b.rate .down{color:#2ee6a8}.stat b.rate .up{color:#5fd4f2}
 .stat i.dot2{display:block;width:7px;height:7px;border-radius:50%;background:var(--c,#2ee6a8);margin:12px auto 0}
 .c-green{--c:#2ee6a8}.c-cyan{--c:#5fd4f2}.c-purple{--c:#c99aff}
@@ -192,7 +193,7 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
  .wrap{padding:14px max(12px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .stat b{font-size:21px}
- .stat b.rate{font-size:15px}
+ .stat b.rate{font-size:clamp(12px,3.5vw,15px)}
  .seg{flex-wrap:wrap}.seg button{flex:1 1 30%;padding:10px 6px;font-size:14px}
  .grid{grid-template-columns:minmax(0,1fr)}
  .pill{margin-left:0}

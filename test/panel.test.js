@@ -38,8 +38,14 @@ assert.match(page, /退出管理/);
 assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
 assert.match(page, /flagcdn\.com\/w80\//);
 assert.doesNotMatch(page, /s\.ip/);
-// Top stats: centered, colored, rate on one line.
-assert.match(page, /\.stat\{[^}]*text-align:center/);
+// Top stats: centered, colored, rate on one line. Flex column centers
+// title/value/dot as boxes; only the title span is block, the rate
+// down/up spans stay inline so the rate cannot stack into two lines.
+assert.match(page, /\.stat\{[^}]*display:flex;flex-direction:column;align-items:center/);
+assert.match(page, /\.stat>span\{[^}]*width:100%;text-align:center/);
+assert.match(page, /\.stat b\{[^}]*width:max-content;max-width:100%;margin:10px auto 0/);
+assert.match(page, /\.stat b\.rate span\{display:inline\}/);
+assert.doesNotMatch(page, /\.stat span\{/);
 assert.match(page, /c-green/); assert.match(page, /c-cyan/); assert.match(page, /c-purple/);
 assert.match(page, /\.stat b\{[^}]*white-space:nowrap/);
 assert.match(page, /class="rate"/);
