@@ -33,6 +33,8 @@ assert.match(page, /closeLock\(\);load\(\)/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
 assert.match(page, /ADMIN=!!S\.admin/);
 assert.match(page, /退出管理/);
+// Unified SSH-style login card.
+assert.match(page, /loginCard/);assert.match(page, /输入密码/);assert.match(page, /访问密码/);assert.match(page, /loginBtn/);assert.doesNotMatch(page, /进入管理/);assert.doesNotMatch(page, /alert\('密码不对'\)/);
 // Region shows flag image only (flag emoji does not render on Windows),
 // no city/country text, and the IP is hidden from the page.
 assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);

@@ -158,10 +158,14 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .add{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .add .grow{flex:1;min-width:220px}
 .empty{color:#8fb3c7;text-align:center;padding:28px 0}
-#lockwrap{position:fixed;inset:0;background:rgba(4,12,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-#lock{width:100%;max-width:360px;text-align:center;margin:0}
-#lock .row{display:flex;gap:8px}#lock .row button{flex:1}
-#lock button{width:100%}
+#lockwrap{position:fixed;inset:0;background:rgba(2,10,20,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:grid;place-items:center;padding:18px;z-index:50}
+.loginCard{position:relative;width:100%;max-width:420px;background:rgba(16,38,60,.96);border:1px solid #1f425f;border-radius:16px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.45);margin:0}
+.loginHead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.loginHead h2{margin:0;font-size:24px}
+.loginCard h3{margin:0 0 12px}
+.loginBtn{width:100%;margin-top:14px;padding:13px 18px;min-height:48px;font-weight:700;font-size:16px}
+.loginMsg{color:#ff9aa5;min-height:20px;margin:10px 2px 0;font-size:14px}
+.loginClose{position:absolute;top:10px;right:10px;width:38px;height:38px;min-height:38px;padding:0;background:transparent;color:#9fc3e2;font-size:18px}
 .traffic{margin-top:14px}
 .traffic-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#c7dbe8;flex-wrap:wrap}
 .traffic-head b{color:#c99aff;font-size:16px}
@@ -210,9 +214,10 @@ function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),
 function online(s){return Date.now()-s.at<20000}
 function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toLowerCase();if(c==='xx'||c==='t1')return '';return '<img class="flag" src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.remove()">'}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
-function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<div id="lock" class="card"><h1>管理</h1><p class="sub">输入管理密码</p><input id="pw" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><br><br><div class="row"><button class="ghost" onclick="closeLock()">取消</button><button onclick="login()">进入管理</button></div></div>';document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
+function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<section class="loginCard"><button class="loginClose" onclick="closeLock()" aria-label="关闭">✕</button><div class="loginHead"><div class="logo">MX</div><h2>MX 探针</h2></div><h3>输入密码</h3><input id="pw" type="password" placeholder="访问密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><button class="loginBtn" onclick="login()">进入</button><p class="loginMsg" id="loginMsg"></p></section>';w.onclick=function(e){if(e.target===w)closeLock()};document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
 function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w)w.remove()}
-async function login(){var pw=document.getElementById('pw').value;var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw})});if(r.ok){closeLock();load()}else alert('密码不对')}
+async function login(){var pw=document.getElementById('pw'),msg=document.getElementById('loginMsg');if(!pw.value){msg.textContent='请输入密码';pw.focus();return}var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw.value})});if(r.ok){closeLock();load()}else{msg.textContent='密码不对';pw.select()}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&LOCKED)closeLock()});
 async function logout(){await fetch('/api/logout',{method:'POST'});load()}
 async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">加载失败，正在重试…</div></div></div>'}}
 function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
