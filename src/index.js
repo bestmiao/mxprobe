@@ -211,7 +211,7 @@ function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i
 function rate(n){return fmt(n)+'/s'}
 function pct(used,total){return total>0?Math.min(100,Math.round(used/total*100)):0}
 function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'天 '+h+'时';if(h)return '运行 '+h+'时 '+m+'分';return '运行 '+m+'分'}
-function online(s){return Date.now()-s.at<20000}
+function online(s){return Date.now()-s.at<150000}
 function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toLowerCase();if(c==='xx'||c==='t1')return '';return '<img class="flag" src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.remove()">'}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
 function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<section class="loginCard"><button class="loginClose" onclick="closeLock()" aria-label="关闭">✕</button><div class="loginHead"><div class="logo">MX</div><h2>MX 探针</h2></div><h3>输入密码</h3><input id="pw" type="password" placeholder="访问密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><button class="loginBtn" onclick="login()">进入</button><p class="loginMsg" id="loginMsg"></p></section>';w.onclick=function(e){if(e.target===w)closeLock()};document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
@@ -286,7 +286,7 @@ async function saveLimit(){
 async function copyInstall(btn){var t=S.install;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent='复制安装命令'},1500)}
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}
 async function delSrv(id){if(!confirm('删除这台服务器？探针还在上报的话会重新出现。'))return;await api('/api/servers','POST',{op:'delete',id:id});load()}
-load();setInterval(load,5000);
+load();setInterval(load,60000);
 </script></body></html>`;
 
 export default {

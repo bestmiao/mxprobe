@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MX probe agent: report CPU / memory / disk / traffic every 5 seconds."""
+"""MX probe agent: report CPU / memory / disk / traffic every 60 seconds."""
 import hashlib
 import json
 import os
@@ -12,7 +12,7 @@ import urllib.request
 
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
-INTERVAL = 5
+INTERVAL = 60
 
 
 def load_conf():
