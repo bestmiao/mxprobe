@@ -248,10 +248,10 @@ function render(){
  var month=list.reduce(function(a,s){return a+s.monthRx+s.monthTx},0);
  var rx=on.reduce(function(a,s){return a+s.rxRate},0),tx=on.reduce(function(a,s){return a+s.txRate},0);
  var pill=list.length===0?'暂无服务器':(on.length===list.length?on.length+' 台在线 · 全部正常':on.length+'/'+list.length+' 台在线');
- app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">服务器状态监控 · Cloudflare 面板</div></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
+ app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
  +'<div class="stats"><div class="stat c-green"><span>服务器</span><b>'+on.length+' 台在线</b><i class="dot2"></i></div><div class="stat c-cyan"><span>平均 CPU</span><b>'+avg+'%</b><i class="dot2"></i></div><div class="stat c-purple"><span>本月总流量</span><b>'+fmt(month)+'</b><i class="dot2"></i></div><div class="stat c-green"><span>当前总速率</span><b class="rate"><span class="down">↓ '+rate(rx)+'</span> <span class="up">↑ '+rate(tx)+'</span></b><i class="dot2"></i></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
- +(ADMIN?'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="sub">在 VPS 运行一条命令即可接入探针，每 5 秒上报 CPU / 内存 / 硬盘 / 流量。命令后面可加服务器名称。</div><code>'+esc(S.install)+' 服务器名称</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>':'');
+ +(ADMIN?'<div class="card add"><div class="grow"><div style="font-size:17px;font-weight:600">添加服务器</div><code>'+esc(S.install)+'</code></div><button onclick="copyInstall(this)">复制安装命令</button></div>':'');
 }
 function segHtml(name,opts,val){return '<div class="seg" id="seg-'+name+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(val===o[0]?'on':'')+(o[0]==='shutdown'?' red':'')+'" onclick="pickSeg(\\''+name+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'}
 function pickSeg(name,v){LIM[name]=v;var el=document.getElementById('seg-'+name);if(el)[].forEach.call(el.children,function(b){b.className=(b.dataset.v===v?'on':'')+(b.dataset.v==='shutdown'?' red':'')});var tr=document.getElementById('throttle-row');if(tr)tr.style.display=LIM.action==='throttle'?'':'none'}
@@ -283,7 +283,7 @@ async function saveLimit(){
  await api('/api/servers','POST',{op:'limit',id:LIMIT_ID,limit:LIM});
  closeLimit();
 }
-async function copyInstall(btn){var t=S.install+' 服务器名称';try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent='复制安装命令'},1500)}
+async function copyInstall(btn){var t=S.install;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent='复制安装命令'},1500)}
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}
 async function delSrv(id){if(!confirm('删除这台服务器？探针还在上报的话会重新出现。'))return;await api('/api/servers','POST',{op:'delete',id:id});load()}
 load();setInterval(load,5000);

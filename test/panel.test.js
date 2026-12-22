@@ -62,6 +62,13 @@ assert.match(page, /单向取大/); assert.match(page, /openLimit/);
 assert.match(page, /if\(LOCKED\|\|LIMIT_ID\)return/);
 assert.match(page, /\(ADMIN\?'<div class="srv-ops">/);
 assert.match(page, /\(ADMIN\?'<div class="card add">/);
+// No subtitle under the title; add-server card has no explanation text
+// and the install command carries no server name (rename in the panel).
+assert.doesNotMatch(page, /服务器状态监控/);
+assert.doesNotMatch(page, /命令后面可加服务器名称/);
+assert.doesNotMatch(page, /S\.install\+' 服务器名称'/);
+assert.match(page, /esc\(S\.install\)/);
+assert.match(page, /var t=S\.install;/);
 r = await call("/install.sh");
 assert.match(await r.text(), /https:\/\/probe\.example/);
 r = await call("/agent.py");
