@@ -25,15 +25,15 @@ assert.match(page, /正在加载/);
 // Regression: inline page script must parse (a bad \' escape once killed
 // the whole UI and left a blank page).
 new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
-// Regression: 60s polling must not redraw the lock screen and wipe a
+// Regression: 5s polling must not redraw the lock screen and wipe a
 // password being typed. lock() is idempotent and load() stops while locked.
 assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
 assert.match(page, /async function load\(\)\{if\(LOCKED\|\|LIMIT_ID\)return;/);
 assert.match(page, /closeLock\(\);load\(\)/);
-// 1-minute cadence (DO duration quota): page polls every 60s and a server
-// stays "online" for 150s so it does not flap offline between reports.
-assert.match(page, /setInterval\(load,60000\)/);
-assert.match(page, /Date\.now\(\)-s\.at<150000/);
+// 5-second cadence: page polls every 5s and a server stays "online"
+// for 20s so it does not flap offline between reports.
+assert.match(page, /setInterval\(load,5000\)/);
+assert.match(page, /Date\.now\(\)-s\.at<20000/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
 assert.match(page, /ADMIN=!!S\.admin/);
 assert.match(page, /退出管理/);
@@ -78,7 +78,7 @@ assert.match(await r.text(), /https:\/\/probe\.example/);
 r = await call("/agent.py");
 const agentPy = await r.text();
 assert.match(agentPy, /MX probe agent/);
-assert.match(agentPy, /INTERVAL = 60/);
+assert.match(agentPy, /INTERVAL = 5/);
 
 // State is public (no install command / token); management requires login.
 r = await call("/api/state");
