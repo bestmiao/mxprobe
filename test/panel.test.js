@@ -72,7 +72,9 @@ assert.doesNotMatch(page, /服务器状态监控/);
 assert.doesNotMatch(page, /命令后面可加服务器名称/);
 assert.doesNotMatch(page, /S\.install\+' 服务器名称'/);
 assert.match(page, /esc\(S\.install\)/);
-assert.match(page, /var t=S\.install;/);
+assert.match(page, /esc\(S\.uninstall\)/);
+assert.match(page, /复制卸载命令/);
+assert.match(page, /copyCmd\(this,\\'uninstall\\'\)/);
 r = await call("/install.sh");
 assert.match(await r.text(), /https:\/\/probe\.example/);
 r = await call("/agent.py");
@@ -86,6 +88,7 @@ assert.equal(r.status, 200);
 let pub = await r.json();
 assert.equal(pub.admin, false);
 assert.equal(pub.install, undefined);
+assert.equal(pub.uninstall, undefined);
 assert.equal((await call("/api/servers", { method: "POST", body: JSON.stringify({ op: "delete", id: "x" }) })).status, 401);
 r = await call("/api/login", { method: "POST", body: JSON.stringify({ pw: "no" }) });
 assert.equal(r.status, 401);
@@ -120,6 +123,7 @@ assert.equal(data.servers[0].name, "香港");
 assert.equal(data.servers[0].ip, "203.0.113.7");
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
+assert.equal(data.uninstall, "bash <(curl -fsSL https://probe.example/install.sh) uninstall");
 
 // Traffic limit: admin-only save, sanitized, directive returned to agent.
 assert.equal((await call("/api/servers", { method: "POST", body: JSON.stringify({ op: "limit", id: "abc123", limit: { enabled: true } }) })).status, 401);
