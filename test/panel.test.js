@@ -40,10 +40,10 @@ assert.match(page, /退出管理/);
 // Unified SSH-style login card.
 assert.match(page, /loginCard/);assert.match(page, /输入密码/);assert.match(page, /访问密码/);assert.match(page, /loginBtn/);assert.doesNotMatch(page, /进入管理/);assert.doesNotMatch(page, /alert\('密码不对'\)/);
 // Region shows flag image only (flag emoji does not render on Windows),
-// no city/country text, and the IP is hidden from the page.
+// no city/country text. IP shows only in admin mode.
 assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
 assert.match(page, /flagcdn\.com\/w80\//);
-assert.doesNotMatch(page, /s\.ip/);
+assert.match(page, /ADMIN\?s\.ip:''/);
 // Top stats: centered, colored, rate on one line. Flex column centers
 // title/value/dot as boxes; only the title span is block, the rate
 // down/up spans stay inline so the rate cannot stack into two lines.
@@ -109,7 +109,7 @@ r = await call("/api/report", {
 });
 assert.equal(r.status, 200);
 
-// State lists the server and install command; IP is never exposed.
+// State lists the server and install command; IP is admin-only.
 r = await call("/api/state");
 pub = await r.json();
 assert.equal(pub.servers[0].ip, undefined);
@@ -117,7 +117,7 @@ r = await call("/api/state", { headers: { cookie } });
 let data = await r.json();
 assert.equal(data.servers.length, 1);
 assert.equal(data.servers[0].name, "香港");
-assert.equal(data.servers[0].ip, undefined);
+assert.equal(data.servers[0].ip, "203.0.113.7");
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
 

@@ -235,7 +235,7 @@ function traffic(s){
 }
 function card(s){
  var on=online(s);
- var meta=[s.os].filter(Boolean).join(' · ');
+ var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
  return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
  +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
  +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
@@ -325,8 +325,8 @@ export default {
       if (p === "/api/state" && req.method === "GET") {
         const r = await store(env).fetch(new Request("https://do/servers"));
         const data = await r.json();
-        for (const s of data.servers || []) delete s.ip;
         data.admin = await authed(req, env);
+        if (!data.admin) for (const s of data.servers || []) delete s.ip;
         if (data.admin) data.install = `bash <(curl -fsSL ${url.origin}/install.sh) ${env.AGENT_TOKEN}`;
         return json(data);
       }
