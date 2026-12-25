@@ -22,14 +22,24 @@ fi
 [ "$(id -u)" = "0" ] || { echo "请用 root 运行"; exit 1; }
 
 if ! command -v python3 >/dev/null 2>&1; then
-  if command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y -qq python3 curl
-  elif command -v apk >/dev/null 2>&1; then apk add --no-cache python3 curl
-  elif command -v yum >/dev/null 2>&1; then yum install -y python3 curl
+  if command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y -qq python3 curl iputils-ping
+  elif command -v apk >/dev/null 2>&1; then apk add --no-cache python3 curl iputils
+  elif command -v yum >/dev/null 2>&1; then yum install -y python3 curl iputils
   else echo "找不到包管理器，请先装 python3"; exit 1; fi
+fi
+if ! command -v ping >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq iputils-ping || true
+  elif command -v apk >/dev/null 2>&1; then apk add --no-cache iputils || true
+  elif command -v yum >/dev/null 2>&1; then yum install -y iputils || true; fi
 fi
 command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || { echo "需要 curl 或 wget"; exit 1; }
 
-dl() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi; }
+dl() { if if ! command -v ping >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq iputils-ping || true
+  elif command -v apk >/dev/null 2>&1; then apk add --no-cache iputils || true
+  elif command -v yum >/dev/null 2>&1; then yum install -y iputils || true; fi
+fi
+command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi; }
 dl "$PANEL/agent.py" /usr/local/bin/mxprobe-agent.py
 chmod +x /usr/local/bin/mxprobe-agent.py
 printf 'PANEL=%s\nTOKEN=%s\nNAME=%s\n' "$PANEL" "$TOKEN" "$NAME" > /etc/mxprobe.conf

@@ -34,6 +34,24 @@ function sanitizeLimit(b) {
     throttleMbps: Math.round(clamp(b.throttleMbps, 1, 10000, 10)),
   };
 }
+function sanitizePing(b) {
+  const out = {};
+  if (!b || typeof b !== "object") return out;
+  for (const k of ["ct", "cu", "cm"]) {
+    const e = b[k]; if (!e || typeof e !== "object") continue;
+    out[k] = {};
+    for (const v of ["v4", "v6"]) {
+      const x = e[v]; if (!x || typeof x !== "object") continue;
+      out[k][v] = {
+        ms: x.ms == null ? null : Math.round(clamp(x.ms, 0, 10000, 0)),
+        loss: Math.round(clamp(x.loss, 0, 100, 100)),
+      };
+    }
+  }
+  out.at = num(b.at);
+  return out;
+}
+const validExpiry = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
 function limitDirective(s) {
   const limit = sanitizeLimit(s.limit);
   const rx = s.periodRx ?? s.monthRx ?? 0, tx = s.periodTx ?? s.monthTx ?? 0;
@@ -81,6 +99,8 @@ export class Store {
           error: String((b.limitState && b.limitState.error) || "").slice(0, 200),
         },
         uptime: num(b.uptime),
+        ping: b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {}),
+        expiry: validExpiry(old.expiry),
         at: Date.now(),
       };
       const keep = Object.entries(servers).sort((a, b2) => b2[1].at - a[1].at).slice(0, 50);
@@ -94,6 +114,12 @@ export class Store {
       if (!s) return json({ error: "not found" }, 404);
       if (b.op === "delete") delete servers[s.id];
       else if (b.op === "limit") s.limit = sanitizeLimit(b.limit);
+      else if (b.op === "expiry") s.expiry = validExpiry(b.expiry);
+      else if (b.op === "settings") {
+        s.customName = String(b.name || "").trim().slice(0, 64);
+        if (s.customName) s.name = s.customName;
+        s.expiry = validExpiry(b.expiry);
+      }
       else if (b.op === "rename") {
         s.customName = String(b.name || "").trim().slice(0, 64);
         if (s.customName) s.name = s.customName;
@@ -110,7 +136,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-1 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 40px}
@@ -167,6 +193,17 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .loginBtn{width:100%;margin-top:14px;padding:13px 18px;min-height:48px;font-weight:700;font-size:16px}
 .loginMsg{color:#ff9aa5;min-height:20px;margin:10px 2px 0;font-size:14px}
 .loginClose{position:absolute;top:10px;right:10px;width:38px;height:38px;min-height:38px;padding:0;background:transparent;color:#9fc3e2;font-size:18px}
+.pingrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.pingbox{background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:10px 6px;text-align:center;min-width:0}
+.pingbox .pn{color:#a9c6d8;font-size:14px}
+.pingbox .pv{font-size:15px;font-weight:700;margin-top:4px;white-space:nowrap}
+.pingbox .pv small{font-size:12px;font-weight:600}
+.pingbox .pv .tag{color:#8fb3c7;font-size:11px;font-weight:600}
+.g{color:#2ee6a8}.y{color:#f5c542}.r{color:#ff7a8a}.gray{color:#8fb3c7}
+.expiry{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px;color:#c7dbe8;flex-wrap:wrap}
+.expiry .left{margin-left:auto;border-radius:999px;padding:4px 14px;font-weight:700;background:rgba(10,46,38,.9)}
+.expiry .left.y{background:rgba(58,42,10,.9)}.expiry .left.r{background:rgba(90,36,48,.9)}
+.srv-ops button{flex:1}
 .traffic{margin-top:14px}
 .traffic-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#c7dbe8;flex-wrap:wrap}
 .traffic-head b{color:#c99aff;font-size:16px}
@@ -234,14 +271,32 @@ function traffic(s){
  +'<div class="tbar"><i class="'+cls+'" style="width:'+Math.min(100,p)+'%"></i></div>'
  +'<div class="traffic-foot"><span class="used '+cls+'">已用 '+Math.round(p)+'% · '+status+act+err+'</span><span>剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置</span></div></div>';
 }
+function pingCls(ms,loss){if(ms==null)return 'r';if(loss>10||ms>=150)return 'r';if(loss>0||ms>=80)return 'y';return 'g'}
+function pingLine(tag,x){if(!x)return '';if(x.ms==null)return '<div class="pv r"><span class="tag">'+tag+'</span> 不通 <small>丢100%</small></div>';return '<div class="pv '+pingCls(x.ms,x.loss)+'"><span class="tag">'+tag+'</span> '+x.ms+' ms <small>丢'+x.loss+'%</small></div>'}
+function pingRow(s){
+ var p=s.ping||{};var names=[['ct','电信'],['cu','联通'],['cm','移动']];
+ var any=names.some(function(n){return p[n[0]]&&(p[n[0]].v4||p[n[0]].v6)});
+ if(!any)return '<div class="pingrow">'+names.map(function(n){return '<div class="pingbox"><div class="pn">山西'+n[1]+'</div><div class="pv gray">—</div></div>'}).join('')+'</div>';
+ return '<div class="pingrow">'+names.map(function(n){var e=p[n[0]]||{};return '<div class="pingbox"><div class="pn">山西'+n[1]+'</div>'+pingLine('v4',e.v4)+pingLine('v6',e.v6)+'</div>'}).join('')+'</div>';
+}
+function expiryRow(s){
+ if(!s.expiry)return '';
+ var today=new Date();today.setHours(0,0,0,0);
+ var end=new Date(s.expiry+'T00:00:00');
+ var days=Math.round((end-today)/86400000);
+ var cls=days<=7?'r':days<=30?'y':'g';
+ var txt=days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'剩 '+days+' 天';
+ return '<div class="expiry"><span class="gray">到期</span><span>'+esc(s.expiry)+'</span><span class="left '+cls+'">'+txt+'</span></div>';
+}
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
  return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
  +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
  +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
+ +pingRow(s)+expiryRow(s)
  +traffic(s)
- +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="renameSrv(\\''+s.id+'\\')">改名</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
+ +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
 }
 function render(){
  var list=S.servers||[];var on=list.filter(online);
@@ -285,6 +340,23 @@ async function saveLimit(){
  closeLimit();
 }
 async function copyCmd(btn,kind){var t=kind==='uninstall'?S.uninstall:S.install;var label=btn.textContent;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent=label},1500)}
+function openSettings(id){
+ var s=(S.servers||[]).find(function(x){return x.id===id});if(!s)return;
+ LIMIT_ID=id;
+ var w=document.createElement('div');w.id='limitwrap';w.className='modalwrap';
+ w.innerHTML='<div class="card modal"><button class="close" onclick="closeLimit()">×</button><h2>服务器设置</h2>'
+ +'<div class="f-label">名称</div><input id="set-name" value="'+esc(s.name)+'">'
+ +'<div class="f-label">到期日期</div><input id="set-expiry" type="date" value="'+esc(s.expiry||'')+'">'
+ +'<div class="sub" style="margin-top:12px">三网延迟和丢包自动测，不用填。到期日期留空就是不显示。</div>'
+ +'<div class="f-row" style="margin-top:16px"><button class="ghost" style="flex:1;min-height:48px" onclick="closeLimit()">取消</button><button style="flex:1" onclick="saveSettings()">保存</button></div></div>';
+ document.body.appendChild(w);
+}
+async function saveSettings(){
+ var name=document.getElementById('set-name').value.trim();
+ var expiry=document.getElementById('set-expiry').value;
+ await api('/api/servers','POST',{op:'settings',id:LIMIT_ID,name:name,expiry:expiry});
+ closeLimit();
+}
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}
 async function delSrv(id){if(!confirm('删除这台服务器？探针还在上报的话会重新出现。'))return;await api('/api/servers','POST',{op:'delete',id:id});load()}
 load();setInterval(load,5000);

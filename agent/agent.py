@@ -6,13 +6,24 @@ import os
 import platform
 import shutil
 import socket
+import re
 import subprocess
+import threading
 import time
 import urllib.request
 
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
+PING_INTERVAL = 60  # Shanxi three-carrier ping once a minute; rides the 5s report, no extra CF requests
+# Shanxi carrier nodes: v4 = Shanxi provincial DNS, v6 = carrier anycast DNS (no public Shanxi v6 DNS)
+PING_TARGETS = {
+    "ct": {"v4": "219.149.135.188", "v6": "240e:4c:4008::1"},   # 山西电信 / 电信 v6
+    "cu": {"v4": "202.99.192.66", "v6": "2408:8899::8"},        # 山西联通 / 联通 v6
+    "cm": {"v4": "211.138.106.2", "v6": "2409:8088::a"},        # 山西移动 / 移动 v6
+}
+_ping_cache = {}
+_ping_lock = threading.Lock()
 
 
 def load_conf():
@@ -279,6 +290,80 @@ def enforce_limit(state, directive):
     save_state(state)
 
 
+def _has_v4():
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                cols = line.split()
+                if len(cols) > 1 and cols[1] == "00000000":
+                    return True
+    except OSError:
+        pass
+    return False
+
+
+def _has_v6():
+    try:
+        with open("/proc/net/if_inet6") as f:
+            for line in f:
+                cols = line.split()
+                # scope 00 = global; skip loopback
+                if len(cols) >= 6 and cols[3] == "00" and cols[5] != "lo":
+                    return True
+    except OSError:
+        pass
+    return False
+
+
+def parse_ping(out):
+    """Return (avg_ms or None, loss_pct) from ping output."""
+    m = re.search(r"(\d+(?:\.\d+)?)% packet loss", out)
+    loss = round(float(m.group(1))) if m else 100
+    m = re.search(r"(?:rtt|round-trip)[^=]*= [\d.]+/([\d.]+)/", out)
+    ms = round(float(m.group(1))) if m else None
+    if ms is None:
+        loss = 100
+    return ms, loss
+
+
+def ping_one(host, v6):
+    ping = shutil.which("ping")
+    if not ping:
+        return None
+    cmd = [ping, "-6" if v6 else "-4", "-c", "10", "-i", "0.2", "-W", "2", "-q", host]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        ms, loss = parse_ping(r.stdout + r.stderr)
+    except Exception:
+        ms, loss = None, 100
+    return {"ms": ms, "loss": loss}
+
+
+def ping_loop():
+    while True:
+        try:
+            result = {"at": int(time.time())}
+            v4, v6 = _has_v4(), _has_v6()
+            for key, targets in PING_TARGETS.items():
+                entry = {}
+                if v4:
+                    entry["v4"] = ping_one(targets["v4"], False)
+                if v6:
+                    entry["v6"] = ping_one(targets["v6"], True)
+                result[key] = entry
+            with _ping_lock:
+                _ping_cache.clear()
+                _ping_cache.update(result)
+        except Exception as e:
+            print("ping error:", e, flush=True)
+        time.sleep(PING_INTERVAL)
+
+
+def ping_snapshot():
+    with _ping_lock:
+        return dict(_ping_cache)
+
+
 def main():
     conf = load_conf()
     panel, token = conf["PANEL"].rstrip("/"), conf["TOKEN"]
@@ -288,6 +373,7 @@ def main():
     state = load_state()
     if state.get("month") != month_key():
         state.update({"month": month_key(), "rx": 0, "tx": 0})
+    threading.Thread(target=ping_loop, daemon=True).start()
     prev_cpu = cpu_times()
     prev_net = net_bytes()
     prev_t = time.time()
@@ -361,6 +447,7 @@ def main():
                 "error": str(state.get("limitError") or "")[:200],
             },
             "uptime": uptime,
+            "ping": ping_snapshot(),
         }
         req = urllib.request.Request(
             panel + "/api/report",
