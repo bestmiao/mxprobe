@@ -136,7 +136,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-1 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-2 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 40px}
@@ -193,14 +193,17 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .loginBtn{width:100%;margin-top:14px;padding:13px 18px;min-height:48px;font-weight:700;font-size:16px}
 .loginMsg{color:#ff9aa5;min-height:20px;margin:10px 2px 0;font-size:14px}
 .loginClose{position:absolute;top:10px;right:10px;width:38px;height:38px;min-height:38px;padding:0;background:transparent;color:#9fc3e2;font-size:18px}
+.pingtitle{color:#a9c6d8;font-size:14px;font-weight:600;margin-top:14px}
 .pingrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .pingbox{background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:10px 6px;text-align:center;min-width:0}
 .pingbox .pn{color:#a9c6d8;font-size:14px}
-.pingbox .pv{font-size:15px;font-weight:700;margin-top:4px;white-space:nowrap}
+.pingbox .pv{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:16px;font-weight:700;margin-top:6px;padding:0 8px;white-space:nowrap}
+.pingbox .pv+.pv{border-top:1px solid #1f425f;padding-top:6px}
+.pingbox .pl{color:#8fb3c7;font-size:12px;font-weight:600}
 .pingbox .pv small{font-size:12px;font-weight:600}
 .pingbox .pv .tag{color:#8fb3c7;font-size:11px;font-weight:600}
 .g{color:#2ee6a8}.y{color:#f5c542}.r{color:#ff7a8a}.gray{color:#8fb3c7}
-.expiry{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px;color:#c7dbe8;flex-wrap:wrap}
+.expiry{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:15px;color:#e8f2f8;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:10px 14px;flex-wrap:wrap}
 .expiry .left{margin-left:auto;border-radius:999px;padding:4px 14px;font-weight:700;background:rgba(10,46,38,.9)}
 .expiry .left.y{background:rgba(58,42,10,.9)}.expiry .left.r{background:rgba(90,36,48,.9)}
 .srv-ops button{flex:1}
@@ -272,12 +275,17 @@ function traffic(s){
  +'<div class="traffic-foot"><span class="used '+cls+'">已用 '+Math.round(p)+'% · '+status+act+err+'</span><span>剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置</span></div></div>';
 }
 function pingCls(ms,loss){if(ms==null)return 'r';if(loss>10||ms>=150)return 'r';if(loss>0||ms>=80)return 'y';return 'g'}
-function pingLine(tag,x){if(!x)return '';if(x.ms==null)return '<div class="pv r"><span class="tag">'+tag+'</span> 不通 <small>丢100%</small></div>';return '<div class="pv '+pingCls(x.ms,x.loss)+'"><span class="tag">'+tag+'</span> '+x.ms+' ms <small>丢'+x.loss+'%</small></div>'}
+function pingLine(tag,x){
+ if(!x)return '<div class="pv gray"><span class="pl">'+tag+'</span><span>—</span></div><div class="pv gray"><span class="pl">丢包</span><span>—</span></div>';
+ if(x.ms==null)return '<div class="pv r"><span class="pl">'+tag+'</span><span>不通</span></div><div class="pv r"><span class="pl">丢包</span><span>100%</span></div>';
+ var c=pingCls(x.ms,x.loss);
+ return '<div class="pv '+c+'"><span class="pl">'+tag+'</span><span>'+x.ms+' ms</span></div><div class="pv '+c+'"><span class="pl">丢包</span><span>'+x.loss+'%</span></div>';
+}
 function pingRow(s){
- var p=s.ping||{};var names=[['ct','电信'],['cu','联通'],['cm','移动']];
- var any=names.some(function(n){return p[n[0]]&&(p[n[0]].v4||p[n[0]].v6)});
- if(!any)return '<div class="pingrow">'+names.map(function(n){return '<div class="pingbox"><div class="pn">山西'+n[1]+'</div><div class="pv gray">—</div></div>'}).join('')+'</div>';
- return '<div class="pingrow">'+names.map(function(n){var e=p[n[0]]||{};return '<div class="pingbox"><div class="pn">山西'+n[1]+'</div>'+pingLine('v4',e.v4)+pingLine('v6',e.v6)+'</div>'}).join('')+'</div>';
+ var p=s.ping||{};var names=[['cu','联通'],['ct','电信'],['cm','移动']];
+ return '<div class="pingtitle">山西三网延迟 · 丢包</div><div class="pingrow" style="margin-top:10px">'
+ +names.map(function(n){var e=p[n[0]]||{};return '<div class="pingbox"><div class="pn">'+n[1]+'</div>'+pingLine('IPv4',e.v4)+pingLine('IPv6',e.v6)+'</div>'}).join('')
+ +'</div>';
 }
 function expiryRow(s){
  if(!s.expiry)return '';
@@ -286,15 +294,16 @@ function expiryRow(s){
  var days=Math.round((end-today)/86400000);
  var cls=days<=7?'r':days<=30?'y':'g';
  var txt=days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'剩 '+days+' 天';
- return '<div class="expiry"><span class="gray">到期</span><span>'+esc(s.expiry)+'</span><span class="left '+cls+'">'+txt+'</span></div>';
+ return '<div class="expiry"><span>到期 '+esc(s.expiry)+'</span><span class="left '+cls+'">'+txt+'</span></div>';
 }
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
  return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
+ +expiryRow(s)
  +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
  +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
- +pingRow(s)+expiryRow(s)
+ +pingRow(s)
  +traffic(s)
  +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
 }

@@ -330,7 +330,7 @@ def ping_one(host, v6):
     ping = shutil.which("ping")
     if not ping:
         return None
-    cmd = [ping, "-6" if v6 else "-4", "-c", "10", "-i", "0.2", "-W", "2", "-q", host]
+    cmd = [ping, "-6" if v6 else "-4", "-c", "50", "-i", "0.1", "-W", "2", "-q", host]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
         ms, loss = parse_ping(r.stdout + r.stderr)
@@ -344,13 +344,19 @@ def ping_loop():
         try:
             result = {"at": int(time.time())}
             v4, v6 = _has_v4(), _has_v6()
+            jobs = []
             for key, targets in PING_TARGETS.items():
-                entry = {}
+                result[key] = {}
                 if v4:
-                    entry["v4"] = ping_one(targets["v4"], False)
+                    jobs.append((key, "v4", targets["v4"], False))
                 if v6:
-                    entry["v6"] = ping_one(targets["v6"], True)
-                result[key] = entry
+                    jobs.append((key, "v6", targets["v6"], True))
+            def run(job):
+                key, ver, host, is6 = job
+                result[key][ver] = ping_one(host, is6)
+            threads = [threading.Thread(target=run, args=(j,)) for j in jobs]
+            for t in threads: t.start()
+            for t in threads: t.join(20)
             with _ping_lock:
                 _ping_cache.clear()
                 _ping_cache.update(result)
