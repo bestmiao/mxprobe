@@ -52,6 +52,23 @@ function sanitizePing(b) {
   return out;
 }
 const validExpiry = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+// Visitor info from Cloudflare's own request data (cf object + headers),
+// piggybacked on /api/state so it costs no extra requests/quota.
+function visitorInfo(req) {
+  const cf = req.cf || {};
+  const ip = String(req.headers.get("cf-connecting-ip") || "").slice(0, 64);
+  const org = String(cf.asOrganization || "").slice(0, 128);
+  const isp = /unicom/i.test(org) ? "联通" : /telecom|chinanet/i.test(org) ? "电信"
+    : /mobile|cmcc/i.test(org) ? "移动" : org;
+  return {
+    ip,
+    version: ip.includes(":") ? "IPv6" : ip ? "IPv4" : "",
+    country: String(cf.country || req.headers.get("cf-ipcountry") || "").slice(0, 8),
+    region: String(cf.region || "").slice(0, 64),
+    city: String(cf.city || "").slice(0, 64),
+    isp,
+  };
+}
 function limitDirective(s) {
   const limit = sanitizeLimit(s.limit);
   const rx = s.periodRx ?? s.monthRx ?? 0, tx = s.periodTx ?? s.monthTx ?? 0;
@@ -136,7 +153,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-2 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-3 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 40px}
@@ -145,6 +162,13 @@ const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
 h1{font-size:24px;margin:0}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}
 .pill{margin-left:auto;background:rgba(10,46,38,.85);border:1px solid #14532d;color:#2ee6a8;border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap}
 .pill.warn{background:rgba(58,42,10,.85);border-color:#7a5a12;color:#f5c542}
+.visitor{background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:14px 18px;margin-bottom:14px}
+.visitor .vlabel{color:#8fb3c7;font-size:14px}
+.visitor .vrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px}
+.visitor .vip{font-size:26px;font-weight:700;overflow-wrap:anywhere}
+.visitor .flag{width:38px;height:27px;margin-right:0}
+.visitor .vbadge{background:rgba(10,46,38,.9);color:#2ee6a8;border-radius:999px;padding:4px 16px;font-size:14px;font-weight:700;white-space:nowrap}
+.visitor .vmeta{color:#a9c6d8;font-size:15px;margin-top:6px;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .stat{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:18px 10px 14px;min-width:0;text-align:center;overflow:hidden}
 .stat:before{content:"";position:absolute;top:0;left:22%;right:22%;height:4px;border-radius:0 0 6px 6px;background:var(--c,#2ee6a8)}
@@ -307,6 +331,12 @@ function card(s){
  +traffic(s)
  +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
 }
+function countryName(c){if(!c)return '';try{return new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(c.toUpperCase())||c}catch(e){return c}}
+function visitorRow(){
+ var v=S.visitor;if(!v||!v.ip)return '';
+ var place=[countryName(v.country),[v.region,v.city].filter(Boolean).join(' '),v.isp].filter(Boolean).join(' · ');
+ return '<div class="visitor"><div class="vlabel">你的 IP</div><div class="vrow">'+flag(v.country)+'<span class="vip">'+esc(v.ip)+'</span>'+(v.version?'<span class="vbadge">'+esc(v.version)+'</span>':'')+'</div>'+(place?'<div class="vmeta">'+esc(place)+'</div>':'')+'</div>';
+}
 function render(){
  var list=S.servers||[];var on=list.filter(online);
  var avg=on.length?Math.round(on.reduce(function(a,s){return a+s.cpu},0)/on.length):0;
@@ -314,6 +344,7 @@ function render(){
  var rx=on.reduce(function(a,s){return a+s.rxRate},0),tx=on.reduce(function(a,s){return a+s.txRate},0);
  var pill=list.length===0?'暂无服务器':(on.length===list.length?on.length+' 台在线 · 全部正常':on.length+'/'+list.length+' 台在线');
  app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
+ +visitorRow()
  +'<div class="stats"><div class="stat c-green"><span>服务器</span><b>'+on.length+' 台在线</b><i class="dot2"></i></div><div class="stat c-cyan"><span>平均 CPU</span><b>'+avg+'%</b><i class="dot2"></i></div><div class="stat c-purple"><span>本月总流量</span><b>'+fmt(month)+'</b><i class="dot2"></i></div><div class="stat c-green"><span>当前总速率</span><b class="rate"><span class="down">↓ '+rate(rx)+'</span> <span class="up">↑ '+rate(tx)+'</span></b><i class="dot2"></i></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
@@ -407,6 +438,7 @@ export default {
       if (p === "/api/state" && req.method === "GET") {
         const r = await store(env).fetch(new Request("https://do/servers"));
         const data = await r.json();
+        data.visitor = visitorInfo(req);
         data.admin = await authed(req, env);
         if (!data.admin) for (const s of data.servers || []) delete s.ip;
         if (data.admin) {

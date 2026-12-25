@@ -82,6 +82,16 @@ const agentPy = await r.text();
 assert.match(agentPy, /MX probe agent/);
 assert.match(agentPy, /INTERVAL = 5/);
 
+// Visitor IP bar: info piggybacks on /api/state (no extra requests),
+// from CF headers/cf object; page renders flag + IP + version badge.
+assert.match(page, /你的 IP/); assert.match(page, /visitorRow\(\)/); assert.match(page, /vbadge/);
+r = await call("/api/state", { headers: { "cf-connecting-ip": "123.45.67.89", "cf-ipcountry": "CN" } });
+let vis = (await r.json()).visitor;
+assert.equal(vis.ip, "123.45.67.89"); assert.equal(vis.version, "IPv4"); assert.equal(vis.country, "CN");
+r = await call("/api/state", { headers: { "cf-connecting-ip": "2408:8207::1", "cf-ipcountry": "CN" } });
+vis = (await r.json()).visitor;
+assert.equal(vis.version, "IPv6");
+
 // State is public (no install command / token); management requires login.
 r = await call("/api/state");
 assert.equal(r.status, 200);
