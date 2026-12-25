@@ -15,20 +15,22 @@ import urllib.request
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
-PING_INTERVAL = 60  # Shanxi three-carrier TCP probe once a minute; rides the 5s report
-# TCP connect probe (not ICMP: carrier DNS rate-limits ping, loss reads high).
-# Nodes are carrier provincial sites on 443, verified reachable from a real VPS:
-#   ct shanxi.189.cn (Shanxi CT v4) / www.189.cn (CT v6)
-#   cu www.10010.com (CU; Shanxi CU has no provincial hostname, /sx/ path only)
-#   cm sx.10086.cn (Shanxi CM, v4+v6)
+PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the 5s report
+# ICMP ping to Shanxi provincial carrier DNS IPs (real in-province nodes).
+# Carrier websites sit on CDN anycast, so TCP to them reads near-node latency
+# (HK CU 3ms / LA CU 56ms) -- not Shanxi. DNS UDP queries from overseas get
+# no reply, so ICMP it is; slow rate (0.5s) keeps DNS ping rate-limiting low.
+#   ct 219.149.135.188 (Shanxi CT DNS) / 240e:4c:4008::1 (CT v6 anycast)
+#   cu 202.99.192.66   (Shanxi CU DNS) / 2408:8899::8    (CU v6 anycast)
+#   cm 211.138.106.2   (Shanxi CM DNS) / 2409:8088::a    (CM v6 anycast)
+# No public Shanxi provincial v6 DNS exists, so v6 uses carrier anycast.
 PING_TARGETS = {
-    "ct": {"v4": "shanxi.189.cn", "v6": "www.189.cn"},
-    "cu": {"v4": "www.10010.com", "v6": "www.10010.com"},
-    "cm": {"v4": "sx.10086.cn", "v6": "sx.10086.cn"},
+    "ct": {"v4": "219.149.135.188", "v6": "240e:4c:4008::1"},
+    "cu": {"v4": "202.99.192.66", "v6": "2408:8899::8"},
+    "cm": {"v4": "211.138.106.2", "v6": "2409:8088::a"},
 }
-TCP_PORT = 443
-TCP_TRIES = 20      # connects per round; loss = failure rate, 5% steps
-TCP_TIMEOUT = 2.0
+PING_COUNT = 20     # packets per round; loss in 5% steps
+PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
 _ping_cache = {}
 _ping_lock = threading.Lock()
 
@@ -322,36 +324,28 @@ def _has_v6():
     return False
 
 
-def tcp_probe(host, v6, tries=TCP_TRIES, timeout=TCP_TIMEOUT, port=TCP_PORT):
-    """TCP connect latency + failure rate. Returns {ms, loss} or None if no addr."""
-    fam = socket.AF_INET6 if v6 else socket.AF_INET
-    try:
-        infos = socket.getaddrinfo(host, port, fam, socket.SOCK_STREAM)
-    except OSError:
-        return {"ms": None, "loss": 100}
-    if not infos:
-        return None
-    addr = infos[0][4]
-    times = []
-    for _ in range(tries):
-        sock = socket.socket(fam, socket.SOCK_STREAM)
-        sock.settimeout(timeout)
-        start = time.monotonic()
-        try:
-            sock.connect(addr)
-            times.append((time.monotonic() - start) * 1000)
-        except OSError:
-            pass
-        finally:
-            sock.close()
-        time.sleep(0.1)
-    loss = round(100 * (tries - len(times)) / tries)
-    ms = round(sum(times) / len(times)) if times else None
+def parse_ping(out):
+    """Parse ping summary: {ms avg or None, loss %}."""
+    m = re.search(r"(\d+(?:\.\d+)?)% packet loss", out)
+    loss = round(float(m.group(1))) if m else 100
+    m = re.search(r"rtt min/avg/max/mdev = [\d.]+/([\d.]+)/", out)
+    if not m:
+        m = re.search(r"round-trip min/avg/max = [\d.]+/([\d.]+)/", out)
+    ms = round(float(m.group(1))) if m else None
+    if ms is None:
+        loss = 100
     return {"ms": ms, "loss": loss}
 
 
 def ping_one(host, v6):
-    return tcp_probe(host, v6)
+    cmd = ["ping", "-6" if v6 else "-4", "-c", str(PING_COUNT),
+           "-i", PING_GAP, "-W", "2", host]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True,
+                             timeout=PING_COUNT + 15).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return {"ms": None, "loss": 100}
+    return parse_ping(out)
 
 
 def ping_loop():
