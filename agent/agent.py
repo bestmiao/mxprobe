@@ -15,13 +15,20 @@ import urllib.request
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
-PING_INTERVAL = 60  # Shanxi three-carrier ping once a minute; rides the 5s report, no extra CF requests
-# Shanxi carrier nodes: v4 = Shanxi provincial DNS, v6 = carrier anycast DNS (no public Shanxi v6 DNS)
+PING_INTERVAL = 60  # Shanxi three-carrier TCP probe once a minute; rides the 5s report
+# TCP connect probe (not ICMP: carrier DNS rate-limits ping, loss reads high).
+# Nodes are carrier provincial sites on 443, verified reachable from a real VPS:
+#   ct shanxi.189.cn (Shanxi CT v4) / www.189.cn (CT v6)
+#   cu www.10010.com (CU; Shanxi CU has no provincial hostname, /sx/ path only)
+#   cm sx.10086.cn (Shanxi CM, v4+v6)
 PING_TARGETS = {
-    "ct": {"v4": "219.149.135.188", "v6": "240e:4c:4008::1"},   # 山西电信 / 电信 v6
-    "cu": {"v4": "202.99.192.66", "v6": "2408:8899::8"},        # 山西联通 / 联通 v6
-    "cm": {"v4": "211.138.106.2", "v6": "2409:8088::a"},        # 山西移动 / 移动 v6
+    "ct": {"v4": "shanxi.189.cn", "v6": "www.189.cn"},
+    "cu": {"v4": "www.10010.com", "v6": "www.10010.com"},
+    "cm": {"v4": "sx.10086.cn", "v6": "sx.10086.cn"},
 }
+TCP_PORT = 443
+TCP_TRIES = 20      # connects per round; loss = failure rate, 5% steps
+TCP_TIMEOUT = 2.0
 _ping_cache = {}
 _ping_lock = threading.Lock()
 
@@ -315,28 +322,36 @@ def _has_v6():
     return False
 
 
-def parse_ping(out):
-    """Return (avg_ms or None, loss_pct) from ping output."""
-    m = re.search(r"(\d+(?:\.\d+)?)% packet loss", out)
-    loss = round(float(m.group(1))) if m else 100
-    m = re.search(r"(?:rtt|round-trip)[^=]*= [\d.]+/([\d.]+)/", out)
-    ms = round(float(m.group(1))) if m else None
-    if ms is None:
-        loss = 100
-    return ms, loss
+def tcp_probe(host, v6, tries=TCP_TRIES, timeout=TCP_TIMEOUT, port=TCP_PORT):
+    """TCP connect latency + failure rate. Returns {ms, loss} or None if no addr."""
+    fam = socket.AF_INET6 if v6 else socket.AF_INET
+    try:
+        infos = socket.getaddrinfo(host, port, fam, socket.SOCK_STREAM)
+    except OSError:
+        return {"ms": None, "loss": 100}
+    if not infos:
+        return None
+    addr = infos[0][4]
+    times = []
+    for _ in range(tries):
+        sock = socket.socket(fam, socket.SOCK_STREAM)
+        sock.settimeout(timeout)
+        start = time.monotonic()
+        try:
+            sock.connect(addr)
+            times.append((time.monotonic() - start) * 1000)
+        except OSError:
+            pass
+        finally:
+            sock.close()
+        time.sleep(0.1)
+    loss = round(100 * (tries - len(times)) / tries)
+    ms = round(sum(times) / len(times)) if times else None
+    return {"ms": ms, "loss": loss}
 
 
 def ping_one(host, v6):
-    ping = shutil.which("ping")
-    if not ping:
-        return None
-    cmd = [ping, "-6" if v6 else "-4", "-c", "50", "-i", "0.1", "-W", "2", "-q", host]
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
-        ms, loss = parse_ping(r.stdout + r.stderr)
-    except Exception:
-        ms, loss = None, 100
-    return {"ms": ms, "loss": loss}
+    return tcp_probe(host, v6)
 
 
 def ping_loop():

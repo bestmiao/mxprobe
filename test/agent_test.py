@@ -49,4 +49,22 @@ state = {"periodStart": "2026-12-01", "periodRx": 2 * 1024 ** 3, "periodTx": 0,
 agent.enforce_limit(state, None)
 assert state["throttled"] is True
 
+# tcp_probe: local listener = 0% loss; closed port = 100% loss.
+import socket as _s, threading as _t
+srv = _s.socket(); srv.setsockopt(_s.SOL_SOCKET, _s.SO_REUSEADDR, 1)
+srv.bind(("127.0.0.1", 0)); srv.listen(50)
+port = srv.getsockname()[1]
+def _accept():
+    while True:
+        try:
+            c, _ = srv.accept(); c.close()
+        except OSError:
+            return
+_t.Thread(target=_accept, daemon=True).start()
+r = agent.tcp_probe("127.0.0.1", False, tries=5, timeout=1, port=port)
+assert r["loss"] == 0 and r["ms"] is not None, r
+srv.close()
+r = agent.tcp_probe("10.255.255.1", False, tries=3, timeout=0.3, port=port)
+assert r == {"ms": None, "loss": 100}, r
+
 print("agent tests passed")
