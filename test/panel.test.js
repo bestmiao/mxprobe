@@ -88,7 +88,7 @@ assert.match(page, /你的 IP/); assert.match(page, /visitorRow\(\)/); assert.ma
 // Title drops 山西; latency+loss share one compact line, numbers shrink
 // instead of overflowing; long IPv6 stays on one line.
 assert.doesNotMatch(page, /三网延迟 · 丢包/); assert.doesNotMatch(page, /山西三网/); assert.match(page, /pms/);
-assert.match(page, /ploss/); assert.match(page, /pingbox .pms/);
+assert.match(page, /ploss/); assert.match(page, /pingwrap/); assert.match(page, /pingtabs/); assert.match(page, /dots/);
 assert.match(page, /\.visitor \.vip\{[^}]*white-space:nowrap/);
 r = await call("/api/state", { headers: { "cf-connecting-ip": "123.45.67.89", "cf-ipcountry": "CN" } });
 let vis = (await r.json()).visitor;

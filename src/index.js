@@ -153,7 +153,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-5 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-6 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 40px}
@@ -217,15 +217,20 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .loginBtn{width:100%;margin-top:14px;padding:13px 18px;min-height:48px;font-weight:700;font-size:16px}
 .loginMsg{color:#ff9aa5;min-height:20px;margin:10px 2px 0;font-size:14px}
 .loginClose{position:absolute;top:10px;right:10px;width:38px;height:38px;min-height:38px;padding:0;background:transparent;color:#9fc3e2;font-size:18px}
-.pingrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.pingbox{background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:10px 2px;text-align:center;min-width:0}
-.pingbox .pn{color:#a9c6d8;font-size:14px;font-weight:600;margin-bottom:4px}
-.pingbox .pv{margin-top:6px;min-width:0}
-.pingbox .pv+.pv{border-top:1px solid #1f425f;padding-top:6px}
-.pingbox .pl{display:block;color:#8fb3c7;font-size:11px;font-weight:600;line-height:1.2}
-.pingbox .pms{display:block;font-size:19px;font-weight:800;line-height:1.25;white-space:nowrap}
-.pingbox .pms small{font-size:12px;font-weight:600}
-.pingbox .ploss{display:block;font-size:12px;font-weight:600;opacity:.9;line-height:1.3;white-space:nowrap}
+.pingwrap{margin-top:14px;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:12px 14px}
+.pingtabs{display:flex;gap:8px;margin-bottom:6px}
+.pingtabs button{flex:1;min-height:34px;padding:6px 0;font-size:13px;background:#16324a;color:#8fb3c7;border-radius:8px}
+.pingtabs button.on{background:linear-gradient(90deg,#0e7490,#1d6fb8);color:#fff}
+.prow{padding:8px 0}
+.prow+.prow{border-top:1px solid #1f425f}
+.prow-head{display:flex;align-items:baseline}
+.prow-head .pn{color:#c7dbe8;font-size:15px;font-weight:600;width:64px;flex:0 0 auto}
+.prow-head .pms{flex:1;text-align:center;font-size:18px;font-weight:800;white-space:nowrap}
+.prow-head .pms small{font-size:12px;font-weight:600}
+.prow-head .ploss{width:76px;flex:0 0 auto;text-align:right;font-size:15px;font-weight:700;white-space:nowrap}
+.dots{display:flex;gap:3px;margin-top:6px}
+.dots i{flex:1;height:7px;border-radius:50%;background:#22384d;max-width:9px}
+.dots i.y{background:#f5c542}.dots i.g{background:#2ee6a8}.dots i.r{background:#ff7a8a}
 .g{color:#2ee6a8}.y{color:#f5c542}.r{color:#ff7a8a}.gray{color:#8fb3c7}
 .expiry{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:15px;color:#e8f2f8;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:10px 14px;flex-wrap:wrap}
 .expiry .left{margin-left:auto;border-radius:999px;padding:4px 14px;font-weight:700;background:rgba(10,46,38,.9)}
@@ -270,7 +275,7 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">正在加载…</div></div></div></div>
 <script>
-var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;
+var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';function setPingV(v){PINGV=v;render()}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -299,17 +304,28 @@ function traffic(s){
  +'<div class="traffic-foot"><span class="used '+cls+'">已用 '+Math.round(p)+'% · '+status+act+err+'</span><span>剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置</span></div></div>';
 }
 function pingCls(ms,loss){if(ms==null)return 'r';if(loss>10||ms>=150)return 'r';if(loss>0||ms>=80)return 'y';return 'g'}
-function pingLine(tag,x){
- if(!x)return '<div class="pv gray"><span class="pl">'+tag+'</span><span class="pms">—</span><span class="ploss">&nbsp;</span></div>';
- if(x.ms==null)return '<div class="pv r"><span class="pl">'+tag+'</span><span class="pms">不通</span><span class="ploss">丢100%</span></div>';
- var c=pingCls(x.ms,x.loss);
- return '<div class="pv '+c+'"><span class="pl">'+tag+'</span><span class="pms">'+x.ms+'<small> ms</small></span><span class="ploss">丢'+x.loss+'%</span></div>';
+function dots(kind,x){
+ var n=24,out='';
+ for(var i=0;i<n;i++){
+  var c='';
+  if(x&&x.ms!=null){
+   if(kind==='ms'){var f=Math.max(1,Math.min(n,Math.round(x.ms/12.5)));if(i<f)c=x.ms>=150?'r':'y'}
+   else{var g=Math.round((100-x.loss)/100*n);c=i<g?'g':'r'}
+  }else if(x&&kind==='loss'){c='r'}
+  out+='<i class="'+c+'"></i>';
+ }
+ return '<div class="dots">'+out+'</div>';
 }
 function pingRow(s){
  var p=s.ping||{};var names=[['cu','联通'],['ct','电信'],['cm','移动']];
- return '<div class="pingrow" style="margin-top:14px">'
- +names.map(function(n){var e=p[n[0]]||{};return '<div class="pingbox"><div class="pn">'+n[1]+'</div>'+pingLine('IPv4',e.v4)+pingLine('IPv6',e.v6)+'</div>'}).join('')
- +'</div>';
+ var tabs='<div class="pingtabs"><button class="'+(PINGV==='v4'?'on':'')+'" onclick="setPingV(\\'v4\\')">IPv4</button><button class="'+(PINGV==='v6'?'on':'')+'" onclick="setPingV(\\'v6\\')">IPv6</button></div>';
+ return '<div class="pingwrap">'+tabs+names.map(function(n){
+  var e=(p[n[0]]||{})[PINGV];
+  var ms=!e?'—':e.ms==null?'不通':e.ms+'<small> ms</small>';
+  var loss=!e?'—':'丢 '+e.loss+'%';
+  var c=!e?'gray':pingCls(e.ms,e.loss);
+  return '<div class="prow"><div class="prow-head"><span class="pn">'+n[1]+'</span><span class="pms '+c+'">'+ms+'</span><span class="ploss '+c+'">'+loss+'</span></div>'+dots('ms',e)+dots('loss',e)+'</div>';
+ }).join('')+'</div>';
 }
 function expiryRow(s){
  if(!s.expiry)return '';
