@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """MX probe agent: report CPU / memory / disk / traffic every 5 seconds."""
 import hashlib
+import ipaddress
 import json
 import os
 import platform
 import shutil
 import socket
 import re
+import struct
 import subprocess
 import threading
 import time
@@ -33,6 +35,23 @@ PING_COUNT = 20     # packets per round; loss in 5% steps
 PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
 _ping_cache = {}
 _ping_lock = threading.Lock()
+ROUTE_INTERVAL = 3600  # host -> China route check hourly; rides the 5s report
+# Backbone ASNs seen on the path from this host toward the China targets
+# above. This is the host -> China direction (the return path to a user in
+# China), not China -> host. Premium first.
+ROUTE_ASNS = [
+    (4809, "电信 CN2 GIA", "gia"),
+    (9929, "联通 9929", "cu9929"),
+    (58453, "移动 CMI", "cmi"),
+    (4847, "电信 CN2 GT", "cngt"),
+    (4837, "普通 4837", "normal"),
+    (4134, "电信 163", "normal"),
+    (9808, "移动普通", "normal"),
+    (17621, "联通普通", "normal"),
+]
+_route_cache = {}
+_route_lock = threading.Lock()
+_asn_cache = {}
 
 
 def load_conf():
@@ -379,6 +398,212 @@ def ping_snapshot():
         return dict(_ping_cache)
 
 
+def _icmp_checksum(data):
+    if len(data) % 2:
+        data += b"\0"
+    total = sum(struct.unpack("!%dH" % (len(data) // 2), data))
+    total = (total >> 16) + (total & 0xFFFF)
+    total += total >> 16
+    return ~total & 0xFFFF
+
+
+def _parse_icmp_reply(packet):
+    """Return (src_ip, icmp_type) from a raw IPv4 packet, or (None, None)."""
+    if len(packet) < 28 or packet[0] >> 4 != 4:
+        return None, None
+    ihl = (packet[0] & 0x0F) * 4
+    if ihl < 20 or len(packet) < ihl + 8 or packet[9] != 1:
+        return None, None
+    src = socket.inet_ntoa(packet[12:16])
+    return src, packet[ihl]
+
+
+def trace_hops_icmp(target, max_hops=30, wait=1.0):
+    """ICMP traceroute without external tools (agent runs as root)."""
+    hops = []
+    ident = os.getpid() & 0xFFFF
+    with socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP) as s:
+        for ttl in range(1, max_hops + 1):
+            payload = b"mxprobe-route" + struct.pack("!I", ttl)
+            header = struct.pack("!BBHHH", 8, 0, 0, ident, ttl)
+            checksum = _icmp_checksum(header + payload)
+            packet = struct.pack("!BBHHH", 8, 0, checksum, ident, ttl) + payload
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
+            s.settimeout(wait)
+            try:
+                s.sendto(packet, (target, 0))
+                deadline = time.time() + wait
+                while time.time() < deadline:
+                    s.settimeout(max(0.05, deadline - time.time()))
+                    src, itype = _parse_icmp_reply(s.recv(2048))
+                    if src and itype in (0, 11):
+                        hops.append(src)
+                        if itype == 0 or src == target:
+                            return hops
+                        break
+            except (OSError, socket.timeout):
+                continue  # hidden hop; keep going
+    return hops
+
+
+def parse_traceroute(out):
+    hops = []
+    for line in out.splitlines():
+        m = re.match(r"\s*\d+\s+.*?(\d+\.\d+\.\d+\.\d+)", line)
+        if m:
+            hops.append(m.group(1))
+    return hops
+
+
+def trace_hops(target):
+    try:
+        hops = trace_hops_icmp(target)
+        if hops:
+            return hops
+    except OSError:
+        pass  # no raw socket (not root / blocked); try the binary
+    exe = shutil.which("traceroute")
+    if not exe:
+        return []
+    for extra in (["-I"], []):
+        try:
+            out = subprocess.run(
+                [exe, "-n", "-q", "1", "-w", "1", "-m", "30"] + extra + [target],
+                capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        hops = parse_traceroute(out)
+        if hops:
+            return hops
+    return []
+
+
+def _dns_txt_query(name, server, timeout=2.0):
+    """Minimal DNS TXT lookup (stdlib has no TXT resolver)."""
+    txid = struct.unpack("!H", os.urandom(2))[0]
+    qname = b"".join(struct.pack("B", len(p)) + p.encode()
+                     for p in name.split(".")) + b"\0"
+    query = struct.pack("!HHHHHH", txid, 0x0100, 1, 0, 0, 0) + qname + struct.pack("!HH", 16, 1)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(timeout)
+        s.sendto(query, (server, 53))
+        data = s.recv(4096)
+    if len(data) < 12 or struct.unpack("!H", data[:2])[0] != txid:
+        return []
+    qd, an = struct.unpack("!HH", data[4:8])
+    pos = 12
+
+    def skip_name(p):
+        while p < len(data):
+            ln = data[p]
+            if ln == 0:
+                return p + 1
+            if ln & 0xC0 == 0xC0:
+                return p + 2
+            p += ln + 1
+        return p
+
+    for _ in range(qd):
+        pos = skip_name(pos) + 4
+    texts = []
+    for _ in range(an):
+        pos = skip_name(pos)
+        if pos + 10 > len(data):
+            break
+        rtype, _cls, _ttl, rdlen = struct.unpack("!HHIH", data[pos:pos + 10])
+        pos += 10
+        rdata = data[pos:pos + rdlen]
+        pos += rdlen
+        if rtype == 16 and rdata:
+            out, i = b"", 0
+            while i < len(rdata):
+                ln = rdata[i]
+                out += rdata[i + 1:i + 1 + ln]
+                i += ln + 1
+            texts.append(out.decode("utf-8", "replace"))
+    return texts
+
+
+def _nameservers():
+    servers = []
+    try:
+        with open("/etc/resolv.conf") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 2 and parts[0] == "nameserver" and ":" not in parts[1]:
+                    servers.append(parts[1])
+    except OSError:
+        pass
+    return servers + ["223.5.5.5", "1.1.1.1"]
+
+
+def asn_of(ip):
+    """Origin ASN of a hop IP via Team Cymru DNS (no API key, hourly only)."""
+    if ip in _asn_cache:
+        return _asn_cache[ip]
+    asn = None
+    try:
+        addr = ipaddress.ip_address(ip)
+        if addr.is_global:
+            name = ".".join(reversed(ip.split("."))) + ".origin.asn.cymru.com"
+            for server in _nameservers()[:3]:
+                try:
+                    texts = _dns_txt_query(name, server)
+                except OSError:
+                    continue
+                if texts:
+                    first = texts[0].split("|")[0].strip().split()
+                    if first and first[0].isdigit():
+                        asn = int(first[0])
+                    break
+    except ValueError:
+        pass
+    _asn_cache[ip] = asn
+    return asn
+
+
+def classify_route(asns):
+    """Best (label, kind, asn) from ASNs seen toward China; premium first."""
+    seen = set(a for a in asns if a)
+    for asn, label, kind in ROUTE_ASNS:
+        if asn in seen:
+            return {"label": label, "kind": kind, "asn": asn}
+    return {"label": "线路未知", "kind": "unknown", "asn": 0}
+
+
+def route_check():
+    """Traceroute to the three China targets; classify each + overall."""
+    if not _has_v4():
+        return {"label": "线路未知", "kind": "unknown", "asn": 0, "at": int(time.time())}
+    per, all_asns = {}, []
+    for key, targets in PING_TARGETS.items():
+        hops = trace_hops(targets["v4"])
+        asns = [asn_of(h) for h in dict.fromkeys(hops)]
+        all_asns += asns
+        per[key] = classify_route(asns)
+    best = classify_route(all_asns)
+    best.update({"ct": per.get("ct"), "cu": per.get("cu"), "cm": per.get("cm"),
+                 "at": int(time.time())})
+    return best
+
+
+def route_loop():
+    while True:
+        try:
+            result = route_check()
+            with _route_lock:
+                _route_cache.clear()
+                _route_cache.update(result)
+        except Exception as e:
+            print("route error:", e, flush=True)
+        time.sleep(ROUTE_INTERVAL)
+
+
+def route_snapshot():
+    with _route_lock:
+        return dict(_route_cache)
+
+
 def main():
     conf = load_conf()
     panel, token = conf["PANEL"].rstrip("/"), conf["TOKEN"]
@@ -389,6 +614,7 @@ def main():
     if state.get("month") != month_key():
         state.update({"month": month_key(), "rx": 0, "tx": 0})
     threading.Thread(target=ping_loop, daemon=True).start()
+    threading.Thread(target=route_loop, daemon=True).start()
     prev_cpu = cpu_times()
     prev_net = net_bytes()
     prev_t = time.time()
@@ -463,6 +689,7 @@ def main():
             },
             "uptime": uptime,
             "ping": ping_snapshot(),
+            "route": route_snapshot(),
         }
         req = urllib.request.Request(
             panel + "/api/report",

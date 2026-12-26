@@ -33,6 +33,11 @@ if ! command -v ping >/dev/null 2>&1; then
   elif command -v yum >/dev/null 2>&1; then yum install -y iputils || true; fi
 fi
 command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || { echo "需要 curl 或 wget"; exit 1; }
+if ! command -v traceroute >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq traceroute || true
+  elif command -v apk >/dev/null 2>&1; then apk add --no-cache traceroute || true
+  elif command -v yum >/dev/null 2>&1; then yum install -y traceroute || true; fi
+fi
 
 dl() { if if ! command -v ping >/dev/null 2>&1; then
   if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq iputils-ping || true

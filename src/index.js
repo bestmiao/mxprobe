@@ -51,6 +51,21 @@ function sanitizePing(b) {
   out.at = num(b.at);
   return out;
 }
+const ROUTE_KINDS = ["gia", "cu9929", "cmi", "cngt", "normal", "unknown"];
+function sanitizeRouteOne(b) {
+  if (!b || typeof b !== "object") return null;
+  return {
+    label: String(b.label || "线路未知").slice(0, 24),
+    kind: ROUTE_KINDS.includes(b.kind) ? b.kind : "unknown",
+    asn: Math.round(clamp(b.asn, 0, 4294967295, 0)),
+  };
+}
+function sanitizeRoute(b) {
+  const one = sanitizeRouteOne(b);
+  if (!one) return {};
+  return { ...one, ct: sanitizeRouteOne(b.ct), cu: sanitizeRouteOne(b.cu),
+           cm: sanitizeRouteOne(b.cm), at: num(b.at) };
+}
 const validExpiry = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
 // Visitor info from Cloudflare's own request data (cf object + headers),
 // piggybacked on /api/state so it costs no extra requests/quota.
@@ -117,6 +132,7 @@ export class Store {
         },
         uptime: num(b.uptime),
         ping: b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {}),
+        route: b.route && sanitizeRoute(b.route).label ? sanitizeRoute(b.route) : (old.route || {}),
         expiry: validExpiry(old.expiry),
         at: Date.now(),
       };
@@ -153,7 +169,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-4 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-5 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -190,6 +206,12 @@ const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
 .srv-meta{color:#8fb3c7;font-size:12px;margin-top:2px;overflow-wrap:anywhere}
 .badge{margin-left:auto;background:rgba(10,46,38,.9);border:1px solid #147a5c;color:#2ee6a8;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
 .badge.off{background:rgba(40,52,64,.9);color:#8fb3c7}
+.badge.route-gia{background:rgba(58,42,10,.92);border-color:#d9a521;color:#f5c542}
+.badge.route-cu9929{background:rgba(66,22,34,.92);border-color:#e04a63;color:#ff8fa0}
+.badge.route-cmi{background:rgba(13,42,80,.92);border-color:#3b82f6;color:#7db4ff}
+.badge.route-cngt{background:rgba(58,42,10,.75);border-color:#8a6d1f;color:#e3c878}
+.badge.route-normal{background:rgba(40,52,64,.92);border-color:#5b7183;color:#c7dbe8}
+.badge.route-unknown{background:rgba(40,52,64,.75);border-color:#44586a;color:#8fb3c7}
 .metric{margin-top:12px}
 .metric-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;line-height:1.25;color:#e8f2f8;min-width:0}
 .metric-head .detail{margin-left:auto;color:#8fb3c7;font-size:13px;white-space:nowrap}
@@ -361,12 +383,22 @@ function expiryRow(s){
  var txt=days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'剩 '+days+' 天';
  return '<div class="expiry"><span>到期 '+esc(s.expiry)+'</span><span class="left '+cls+'">'+txt+'</span></div>';
 }
+function routeBadge(s,on){
+ if(!on)return '<div class="badge off">离线</div>';
+ var r=s.route||{};
+ var label=r.label||'线路未知';
+ var parts=[['ct','电信'],['cu','联通'],['cm','移动']].map(function(n){
+  var e=r[n[0]];return e?n[1]+' '+(e.label||'未知')+(e.asn?' (AS'+e.asn+')':''):null;
+ }).filter(Boolean);
+ var tip='主机到中国线路'+(parts.length?'：'+parts.join(' · '):'')+(r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'');
+ return '<div class="badge route-'+esc(r.kind||'unknown')+'" title="'+esc(tip)+'">'+esc(label)+'</div>';
+}
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
  var pingVals=['cu','ct','cm'].map(function(k){var e=((s.ping||{})[k]||{})[PINGV];return e&&e.ms!=null?e.ms:null}).filter(function(v){return v!=null});
  var lat=pingVals.length?Math.min.apply(null,pingVals)+' ms':'— ms';
- return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'● 在线':'离线')+'</div></div>'
+ return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div>'+routeBadge(s,on)+'</div>'
  +bar('CPU'+(s.cpuCores?' · '+s.cpuCores+' 核':''),+s.cpu||0)
  +bar('内存',pct(s.memUsed,s.memTotal),gbText(s.memUsed)+' / '+gbText(s.memTotal))
  +bar('磁盘',pct(s.diskUsed,s.diskTotal),gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
