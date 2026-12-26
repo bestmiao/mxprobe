@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-7 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-8 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -231,7 +231,7 @@ const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
 .rate-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;background:rgba(7,20,35,.72);border:1px solid #1f425f;border-radius:12px;padding:10px 12px 8px}
 .rate-box{min-width:0}
 .rate-label{font-size:13px;color:#a9c6d8}
-.rate-value{font-size:clamp(19px,1.7vw,24px);line-height:1.25;font-weight:800;white-space:nowrap;margin-top:2px}
+.rate-value{font-size:clamp(16px,1.25vw,18px);line-height:22px;height:22px;font-weight:800;white-space:nowrap;margin-top:2px}
 .spark{display:block;width:100%;height:32px;margin-top:4px}
 .srv-foot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #1f425f;font-size:14px;color:#e8f2f8}
 .srv-foot .lat{white-space:nowrap}.srv-foot .run{text-align:center;white-space:nowrap}.srv-foot .month{text-align:right;white-space:nowrap}
@@ -318,7 +318,7 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
  .card{padding:12px 12px 10px;border-radius:13px}
  .srv-name{font-size:18px}.flag{width:26px;height:18px;margin-right:6px}.srv-meta{font-size:11px}.badge{font-size:12px;padding:2px 8px}.dot{width:9px;height:9px;margin-top:6px}
  .metric{margin-top:8px}.metric-head{font-size:13px}.metric-head .detail{font-size:12px}.metric-head b{font-size:14px}.bar{height:5px;margin-top:4px}
- .rate-panel{gap:10px;margin-top:9px;padding:8px 10px 6px}.rate-label{font-size:12px}.rate-value{font-size:20px}.spark{height:22px;margin-top:3px}
+ .rate-panel{gap:10px;margin-top:9px;padding:8px 10px 6px}.rate-label{font-size:12px}.rate-value{font-size:16px;line-height:20px;height:20px}.spark{height:22px;margin-top:3px}
  .srv-foot{font-size:13px;gap:5px;margin-top:8px;padding-top:7px}.pingwrap{margin-top:8px;padding:6px 10px}.ping-head .pingtabs{flex-basis:112px}.ping-head .expiry{font-size:12px}.pingtabs button{min-height:24px}.prow{padding:3px 0}.prow-head .pn{width:42px;font-size:13px}.prow-head .pms{font-size:15px}.prow-head .ploss{width:56px;font-size:13px}
  .srv-ops button{min-height:32px}
 }
