@@ -67,6 +67,15 @@ assert agent.classify_route([4837])["label"] == "普通 4837"
 assert agent.classify_route([4134])["label"] == "电信 163"
 assert agent.classify_route([12345, None])["label"] == "线路未知"
 assert agent.ROUTE_INTERVAL == 3600
+# 9929 premium often shows only AS10099 (CUG) overseas + ordinary hops in
+# China; it must still win over 4837/163 seen on other carriers' paths.
+assert agent.classify_route([10099, 4837, 4134])["label"] == "联通 9929"
+assert agent.classify_route([4134, 9929])["label"] == "联通 9929"
+# Backbone prefix fallback when origin-ASN lookup fails.
+assert agent.hop_asn("218.105.1.1") == 9929
+assert agent.hop_asn("210.51.1.1") == 9929
+assert agent.hop_asn("59.43.1.1") == 4809
+assert agent.hop_asn("219.158.1.1") == 4837
 
 # Traceroute output parsing (busybox / iputils style, hidden hops skipped).
 out = ("traceroute to 219.149.135.188, 30 hops max\n"
@@ -80,6 +89,16 @@ pkt = bytes([0x45, 0, 0, 56, 0, 0, 0, 0, 64, 1, 0, 0]) + _s.inet_aton("59.43.1.1
     + _s.inet_aton("203.0.113.7") + bytes([11, 0, 0, 0, 0, 0, 0, 0])
 assert agent._parse_icmp_reply(pkt) == ("59.43.1.1", 11)
 assert agent._parse_icmp_reply(b"short") == (None, None)
+# Replies to other probes (e.g. the ping loop) must not count as our hop.
+_inner = bytes([0x45, 0, 0, 40, 0, 0, 0, 0, 5, 1, 0, 0]) \
+    + _s.inet_aton("203.0.113.7") + _s.inet_aton("202.99.192.66") \
+    + _st.pack("!BBHHH", 8, 0, 0, 4242, 7)
+_te = bytes([0x45, 0, 0, 56, 0, 0, 0, 0, 64, 1, 0, 0]) \
+    + _s.inet_aton("218.105.1.1") + _s.inet_aton("203.0.113.7") \
+    + bytes([11, 0, 0, 0, 0, 0, 0, 0]) + _inner
+assert agent._parse_icmp_reply(_te, 4242, 7) == ("218.105.1.1", 11)
+assert agent._parse_icmp_reply(_te, 4242, 8) == (None, None)
+assert agent._parse_icmp_reply(_te, 9999, 7) == (None, None)
 
 # Private hops never hit the ASN lookup.
 assert agent.asn_of("10.0.0.1") is None

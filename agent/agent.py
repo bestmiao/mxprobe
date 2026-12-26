@@ -42,6 +42,10 @@ ROUTE_INTERVAL = 3600  # host -> China route check hourly; rides the 5s report
 ROUTE_ASNS = [
     (4809, "电信 CN2 GIA", "gia"),
     (9929, "联通 9929", "cu9929"),
+    # AS10099 (CUG) is Unicom's international premium egress; a 9929 route
+    # often shows 10099 hops overseas and the 9929 hops inside China may be
+    # hidden, so 10099 alone still means the 9929 premium product.
+    (10099, "联通 9929", "cu9929"),
     (58453, "移动 CMI", "cmi"),
     (4847, "电信 CN2 GT", "cngt"),
     (4837, "普通 4837", "normal"),
@@ -49,6 +53,26 @@ ROUTE_ASNS = [
     (9808, "移动普通", "normal"),
     (17621, "联通普通", "normal"),
 ]
+# Well-known backbone hop prefixes, used when the origin-ASN lookup fails or
+# a hop IP is originated by a different AS than the backbone carrying it
+# (peer/interface addresses). 218.105/210.51 = CU 9929, 59.43 = CN2,
+# 219.158 = CU 4837 (169), 202.97 = CT 163.
+ROUTE_PREFIXES = [
+    ("218.105.", 9929), ("210.51.", 9929),
+    ("59.43.", 4809),
+    ("219.158.", 4837),
+    ("202.97.", 4134),
+]
+# Extra route targets per carrier: routing is per destination prefix, so a
+# single provincial DNS IP can take an ordinary path (e.g. enter via 163)
+# while the carrier's premium backbone serves other destinations. A second
+# well-known carrier DNS in another region gives the premium path a chance
+# to show. Route check only; latency targets stay Shanxi.
+ROUTE_EXTRA_TARGETS = {
+    "ct": "202.96.209.133",   # Shanghai CT DNS
+    "cu": "202.106.0.20",     # Beijing CU DNS
+    "cm": "211.136.112.50",   # Guangdong CM DNS
+}
 _route_cache = {}
 _route_lock = threading.Lock()
 _asn_cache = {}
@@ -407,15 +431,35 @@ def _icmp_checksum(data):
     return ~total & 0xFFFF
 
 
-def _parse_icmp_reply(packet):
-    """Return (src_ip, icmp_type) from a raw IPv4 packet, or (None, None)."""
+def _parse_icmp_reply(packet, ident=None, seq=None):
+    """Return (src_ip, icmp_type) from a raw IPv4 packet, or (None, None).
+
+    When ident/seq are given, only replies to our own probe count: the raw
+    socket also sees the ping loop's echo replies to the same targets, and
+    accepting one would truncate the trace before the backbone hops.
+    """
     if len(packet) < 28 or packet[0] >> 4 != 4:
         return None, None
     ihl = (packet[0] & 0x0F) * 4
     if ihl < 20 or len(packet) < ihl + 8 or packet[9] != 1:
         return None, None
     src = socket.inet_ntoa(packet[12:16])
-    return src, packet[ihl]
+    itype = packet[ihl]
+    if ident is not None and itype in (0, 11):
+        if itype == 0:  # echo reply carries our id/seq directly
+            rid, rseq = struct.unpack("!HH", packet[ihl + 4:ihl + 8])
+        else:  # time exceeded embeds the original IP header + ICMP header
+            inner = ihl + 8
+            if len(packet) < inner + 28:
+                return None, None
+            inner_ihl = (packet[inner] & 0x0F) * 4
+            if inner_ihl < 20 or len(packet) < inner + inner_ihl + 8:
+                return None, None
+            rid, rseq = struct.unpack(
+                "!HH", packet[inner + inner_ihl + 4:inner + inner_ihl + 8])
+        if rid != ident or (seq is not None and rseq != seq):
+            return None, None
+    return src, itype
 
 
 def trace_hops_icmp(target, max_hops=30, wait=1.0):
@@ -424,25 +468,33 @@ def trace_hops_icmp(target, max_hops=30, wait=1.0):
     ident = os.getpid() & 0xFFFF
     with socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP) as s:
         for ttl in range(1, max_hops + 1):
-            payload = b"mxprobe-route" + struct.pack("!I", ttl)
-            header = struct.pack("!BBHHH", 8, 0, 0, ident, ttl)
-            checksum = _icmp_checksum(header + payload)
-            packet = struct.pack("!BBHHH", 8, 0, checksum, ident, ttl) + payload
-            s.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
-            s.settimeout(wait)
-            try:
-                s.sendto(packet, (target, 0))
-                deadline = time.time() + wait
-                while time.time() < deadline:
-                    s.settimeout(max(0.05, deadline - time.time()))
-                    src, itype = _parse_icmp_reply(s.recv(2048))
-                    if src and itype in (0, 11):
-                        hops.append(src)
-                        if itype == 0 or src == target:
-                            return hops
-                        break
-            except (OSError, socket.timeout):
-                continue  # hidden hop; keep going
+            found = None
+            # Two probes per TTL: one lost reply must not hide a backbone hop.
+            for attempt in range(2):
+                seq = ttl * 2 + attempt
+                payload = b"mxprobe-route" + struct.pack("!I", seq)
+                header = struct.pack("!BBHHH", 8, 0, 0, ident, seq)
+                checksum = _icmp_checksum(header + payload)
+                packet = struct.pack("!BBHHH", 8, 0, checksum, ident, seq) + payload
+                s.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, ttl)
+                s.settimeout(wait)
+                try:
+                    s.sendto(packet, (target, 0))
+                    deadline = time.time() + wait
+                    while time.time() < deadline:
+                        s.settimeout(max(0.05, deadline - time.time()))
+                        src, itype = _parse_icmp_reply(s.recv(2048), ident, seq)
+                        if src and itype in (0, 11):
+                            found = (src, itype)
+                            break
+                except (OSError, socket.timeout):
+                    pass  # hidden hop; retry, then keep going
+                if found:
+                    break
+            if found:
+                hops.append(found[0])
+                if found[1] == 0 or found[0] == target:
+                    return hops
     return hops
 
 
@@ -546,7 +598,7 @@ def asn_of(ip):
         addr = ipaddress.ip_address(ip)
         if addr.is_global:
             name = ".".join(reversed(ip.split("."))) + ".origin.asn.cymru.com"
-            for server in _nameservers()[:3]:
+            for server in list(dict.fromkeys(_nameservers()))[:6]:
                 try:
                     texts = _dns_txt_query(name, server)
                 except OSError:
@@ -558,8 +610,20 @@ def asn_of(ip):
                     break
     except ValueError:
         pass
-    _asn_cache[ip] = asn
+    if asn is not None:  # never cache a failed lookup for the process life
+        _asn_cache[ip] = asn
     return asn
+
+
+def hop_asn(ip):
+    """ASN for a hop: origin lookup, else known backbone prefix."""
+    asn = asn_of(ip)
+    if asn:
+        return asn
+    for prefix, pasn in ROUTE_PREFIXES:
+        if ip.startswith(prefix):
+            return pasn
+    return None
 
 
 def classify_route(asns):
@@ -577,8 +641,11 @@ def route_check():
         return {"label": "线路未知", "kind": "unknown", "asn": 0, "at": int(time.time())}
     per, all_asns = {}, []
     for key, targets in PING_TARGETS.items():
-        hops = trace_hops(targets["v4"])
-        asns = [asn_of(h) for h in dict.fromkeys(hops)]
+        asns = []
+        for target in (targets["v4"], ROUTE_EXTRA_TARGETS.get(key)):
+            if target:
+                hops = trace_hops(target)
+                asns += [hop_asn(h) for h in dict.fromkeys(hops)]
         all_asns += asns
         per[key] = classify_route(asns)
     best = classify_route(all_asns)
