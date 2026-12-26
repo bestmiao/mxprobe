@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261226-8/);
+assert.match(page, /mxprobe 20261226-9/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-value\{font-size:clamp\(16px,1\.25vw,18px\);line-height:22px;height:22px/);
 assert.match(page, /\.rate-value\{font-size:16px;line-height:20px;height:20px\}/);
@@ -169,7 +169,8 @@ assert.equal(data.servers[0].route.cm.kind, "cmin2");
 assert.equal(pub.servers[0].route.cu.label, "联通国际");
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
-assert.equal(data.uninstall, "bash <(curl -fsSL https://probe.example/install.sh) uninstall");
+assert.equal(data.uninstall, "bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) uninstall");
+assert.match(data.install, /raw\.githubusercontent\.com\/bestmiao\/mxprobe\/main\/install\.sh\) test-token/);
 
 // Traffic limit: admin-only save, sanitized, directive returned to agent.
 assert.equal((await call("/api/servers", { method: "POST", body: JSON.stringify({ op: "limit", id: "abc123", limit: { enabled: true } }) })).status, 401);

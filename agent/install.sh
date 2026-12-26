@@ -1,6 +1,6 @@
 #!/bin/sh
-# One-click install: bash <(curl -fsSL PANEL/install.sh) TOKEN [服务器名称]
-# Uninstall:       bash <(curl -fsSL PANEL/install.sh) uninstall
+# One-click install: bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) TOKEN
+# Uninstall:       bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) uninstall
 set -e
 PANEL="${MXPROBE_PANEL:-__PANEL__}"
 TOKEN="${1:-}"
@@ -18,7 +18,7 @@ if [ "$TOKEN" = "uninstall" ]; then
   exit 0
 fi
 
-[ -n "$TOKEN" ] || { echo "用法: bash <(curl -fsSL $PANEL/install.sh) 令牌 [服务器名称]"; exit 1; }
+[ -n "$TOKEN" ] || { echo "用法: bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) 令牌"; exit 1; }
 [ "$(id -u)" = "0" ] || { echo "请用 root 运行"; exit 1; }
 
 if ! command -v python3 >/dev/null 2>&1; then
@@ -39,12 +39,7 @@ if ! command -v traceroute >/dev/null 2>&1; then
   elif command -v yum >/dev/null 2>&1; then yum install -y traceroute || true; fi
 fi
 
-dl() { if if ! command -v ping >/dev/null 2>&1; then
-  if command -v apt-get >/dev/null 2>&1; then apt-get install -y -qq iputils-ping || true
-  elif command -v apk >/dev/null 2>&1; then apk add --no-cache iputils || true
-  elif command -v yum >/dev/null 2>&1; then yum install -y iputils || true; fi
-fi
-command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi; }
+dl() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi; }
 dl "$PANEL/agent.py" /usr/local/bin/mxprobe-agent.py
 chmod +x /usr/local/bin/mxprobe-agent.py
 printf 'PANEL=%s\nTOKEN=%s\nNAME=%s\n' "$PANEL" "$TOKEN" "$NAME" > /etc/mxprobe.conf
