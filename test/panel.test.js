@@ -22,9 +22,10 @@ const page = await r.text();
 assert.match(page, /MX 探针/);
 assert.equal(r.headers.get("cache-control"), "no-store");
 assert.match(page, /正在加载/);
+assert.match(page, /托管于 Cloudflare Workers/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261226-2/);
+assert.match(page, /mxprobe 20261226-3/);
 assert.match(page, /class="metric"/); assert.match(page, /rate-panel/);
 assert.match(page, /\.grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px\}/);
 assert.match(page, /@media\(max-width:1279px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
