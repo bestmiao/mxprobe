@@ -153,13 +153,13 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-3 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-4 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
-.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.head{position:relative;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding:6px 2px 12px}.head:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(95,212,242,.45),rgba(59,130,246,.25),transparent)}.head .logo{position:relative;width:54px;height:54px;border-radius:15px;background:linear-gradient(145deg,rgba(34,110,160,.95),rgba(10,44,74,.95));border:1px solid rgba(95,212,242,.75);box-shadow:0 8px 24px rgba(14,116,180,.35),inset 0 1px 0 rgba(255,255,255,.35);font-size:22px;letter-spacing:.02em}.head .logo:after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#f6821f;box-shadow:0 0 8px rgba(246,130,31,.9)}
 .logo{width:42px;height:42px;border-radius:12px;background:rgba(16,60,92,.8);border:1px solid #1f6f9e;color:#5fd4f2;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center}
-h1{font-size:21px;margin:0;line-height:1.15}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}.hosted{display:flex;align-items:center;gap:5px;color:#7fa6bd;font-size:12px;line-height:1.3;margin-top:2px;white-space:nowrap}.hosted i{width:6px;height:6px;border-radius:50%;background:#f6821f;flex:0 0 auto}
+.sub{color:#8fb3c7;font-size:13px;padding-bottom:4px}.hosted{display:inline-flex;align-items:center;gap:6px;color:#a9c6d8;font-size:13px;line-height:1.3;white-space:nowrap;background:rgba(13,42,80,.72);border:1px solid rgba(59,130,246,.75);border-radius:999px;padding:6px 13px;box-shadow:0 4px 16px rgba(37,99,235,.22),inset 0 1px 0 rgba(255,255,255,.12)}.hosted .cloud{color:#3b82f6;font-size:16px;line-height:1}.hosted b{color:#60a5fa;font-weight:700}
 .pill{margin-left:auto;background:rgba(10,46,38,.85);border:1px solid #14532d;color:#2ee6a8;border-radius:999px;padding:6px 13px;font-size:13px;white-space:nowrap}
 .pill.warn{background:rgba(58,42,10,.85);border-color:#7a5a12;color:#f5c542}
 .visitor{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:13px;padding:9px 14px;margin-bottom:10px}
@@ -275,7 +275,7 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
 @media(max-width:1279px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
  .wrap{padding:10px max(10px,env(safe-area-inset-left)) calc(22px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-right))}
- .head{gap:8px;margin-bottom:8px}.logo{width:36px;height:36px;font-size:15px;border-radius:10px}h1{font-size:19px}.pill{font-size:12px;padding:5px 10px}
+ .head{gap:8px;margin-bottom:8px;padding-bottom:10px}.head .logo{width:44px;height:44px;font-size:18px;border-radius:12px}.hosted{font-size:12px;padding:5px 10px}.pill{font-size:12px;padding:5px 10px}
  .visitor{gap:6px 10px;padding:8px 10px;margin-bottom:8px;border-radius:11px}.visitor .vmeta{font-size:12px}
  .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:8px}
  .stat{padding:7px 3px 6px;border-radius:11px}.stat>span{font-size:11px;white-space:nowrap}.stat i.dot2{display:none}
@@ -292,7 +292,7 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
  .srv-foot{font-size:13px;gap:5px;margin-top:8px;padding-top:7px}.pingwrap{margin-top:8px;padding:6px 10px}.ping-head .pingtabs{flex-basis:112px}.ping-head .expiry{font-size:12px}.pingtabs button{min-height:24px}.prow{padding:3px 0}.prow-head .pn{width:42px;font-size:13px}.prow-head .pms{font-size:15px}.prow-head .ploss{width:56px;font-size:13px}
  .srv-ops button{min-height:32px}
 }
-</style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="hosted"><i></i>托管于 Cloudflare Workers</div><div class="sub">正在加载…</div></div></div></div>
+</style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -314,7 +314,7 @@ function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w
 async function login(){var pw=document.getElementById('pw'),msg=document.getElementById('loginMsg');if(!pw.value){msg.textContent='请输入密码';pw.focus();return}var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw.value})});if(r.ok){closeLock();load()}else{msg.textContent='密码不对';pw.select()}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&LOCKED)closeLock()});
 async function logout(){await fetch('/api/logout',{method:'POST'});load()}
-async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;recordHistory();render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="hosted"><i></i>托管于 Cloudflare Workers</div><div class="sub">加载失败，正在重试…</div></div></div>'}}
+async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;recordHistory();render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">加载失败，正在重试…</div></div>'}}
 function bar(label,p,detail){var hot=p>=60;return '<div class="metric"><div class="metric-head"><span>'+label+'</span>'+(detail?'<span class="detail">'+detail+'</span>':'')+'<b class="'+(hot?'hot':'')+'">'+pctText(p)+'</b></div><div class="bar"><i class="'+(hot?'hot':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div></div>'}
 function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
 function traffic(s){
@@ -388,7 +388,7 @@ function render(){
  var month=list.reduce(function(a,s){return a+s.monthRx+s.monthTx},0);
  var rx=on.reduce(function(a,s){return a+s.rxRate},0),tx=on.reduce(function(a,s){return a+s.txRate},0);
  var pill=list.length===0?'暂无服务器':(on.length===list.length?on.length+' 台在线 · 全部正常':on.length+'/'+list.length+' 台在线');
- app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="hosted"><i></i>托管于 Cloudflare Workers</div></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
+ app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
  +visitorRow()
  +'<div class="stats"><div class="stat c-green"><span>服务器</span><b>'+on.length+' 台在线</b><i class="dot2"></i></div><div class="stat c-cyan"><span>平均 CPU</span><b>'+avg+'%</b><i class="dot2"></i></div><div class="stat c-purple"><span>本月总流量</span><b>'+fmt(month)+'</b><i class="dot2"></i></div><div class="stat c-green"><span>当前总速率</span><b class="rate"><span class="down">↓ '+rate(rx)+'</span> <span class="up">↑ '+rate(tx)+'</span></b><i class="dot2"></i></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
