@@ -153,10 +153,10 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261225-8 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-1 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
-.wrap{width:100%;max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:20px 16px 40px}
 .head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .logo{width:52px;height:52px;border-radius:14px;background:rgba(16,60,92,.8);border:1px solid #1f6f9e;color:#5fd4f2;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
 h1{font-size:24px;margin:0}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}
@@ -179,26 +179,32 @@ h1{font-size:24px;margin:0}.sub{color:#8fb3c7;font-size:13px;margin-top:2px}
 .stat b.rate .down{color:#2ee6a8}.stat b.rate .up{color:#5fd4f2}
 .stat i.dot2{display:block;width:7px;height:7px;border-radius:50%;background:var(--c,#2ee6a8);margin:12px auto 0}
 .c-green{--c:#2ee6a8}.c-cyan{--c:#5fd4f2}.c-purple{--c:#c99aff}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.card{background:rgba(16,38,60,.85);border:1px solid #1f425f;border-radius:16px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:linear-gradient(160deg,rgba(18,42,66,.96),rgba(13,32,52,.96));border:1px solid #1f425f;border-radius:18px;padding:22px;margin-bottom:14px;min-width:0}
 .grid .card{margin-bottom:0}
-.srv-head{display:flex;align-items:flex-start;gap:10px}
-.dot{width:12px;height:12px;border-radius:50%;background:#2ee6a8;margin-top:7px;flex:0 0 auto}
+.srv-head{display:flex;align-items:flex-start;gap:10px;min-width:0}.srv-head>div:nth-child(2){min-width:0}
+.dot{width:12px;height:12px;border-radius:50%;background:#2ee6a8;margin-top:10px;flex:0 0 auto}
 .dot.off{background:#5b7183}
-.srv-name{font-size:19px;font-weight:600;overflow-wrap:anywhere}
-.flag{width:26px;height:19px;object-fit:cover;border-radius:4px;vertical-align:-3px;margin-right:8px;border:1px solid rgba(255,255,255,.18)}
-.srv-meta{color:#8fb3c7;font-size:13px;margin-top:2px;overflow-wrap:anywhere}
-.badge{margin-left:auto;background:rgba(10,46,38,.9);color:#2ee6a8;border-radius:999px;padding:4px 14px;font-size:13px;white-space:nowrap}
+.srv-name{font-size:25px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.flag{width:34px;height:24px;object-fit:cover;border-radius:4px;vertical-align:-3px;margin-right:9px;border:1px solid rgba(255,255,255,.18)}
+.srv-meta{color:#8fb3c7;font-size:14px;margin-top:3px;overflow-wrap:anywhere}
+.badge{margin-left:auto;background:rgba(10,46,38,.9);border:1px solid #147a5c;color:#2ee6a8;border-radius:999px;padding:6px 15px;font-size:15px;font-weight:600;white-space:nowrap}
 .badge.off{background:rgba(40,52,64,.9);color:#8fb3c7}
-.bar-row{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px}
-.bar-row label{width:34px;color:#c7dbe8;flex:0 0 auto}
-.bar{flex:1;height:10px;border-radius:999px;background:#1b3049;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#3b82f6)}
-.bar i.hot{background:linear-gradient(90deg,#f5c542,#f97316)}
-.bar-row b{width:46px;text-align:right;color:#5fd4f2;font-weight:600;flex:0 0 auto}
-.srv-foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:#c7dbe8}
-.srv-foot .down{color:#2ee6a8}.srv-foot .up{color:#5fd4f2}
-.srv-foot .right{margin-left:auto;color:#8fb3c7}
+.metric{margin-top:20px}
+.metric-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:17px;color:#e8f2f8;min-width:0}
+.metric-head .detail{margin-left:auto;color:#8fb3c7;font-size:15px;white-space:nowrap}
+.metric-head b{color:#5fd4f2;font-size:19px;white-space:nowrap}
+.metric-head b.hot{color:#f5c542}
+.bar{height:9px;border-radius:999px;background:#22384d;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22d3ee,#7ee787)}
+.bar i.hot{background:linear-gradient(90deg,#f5c542,#a3e635)}
+.rate-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px;background:rgba(7,20,35,.72);border:1px solid #1f425f;border-radius:14px;padding:16px 18px 12px}
+.rate-box{min-width:0}
+.rate-label{font-size:17px;color:#a9c6d8}
+.rate-value{font-size:clamp(23px,3vw,30px);line-height:1.25;font-weight:800;white-space:nowrap;margin-top:3px}
+.spark{display:block;width:100%;height:48px;margin-top:7px}
+.srv-foot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid #1f425f;font-size:16px;color:#e8f2f8}
+.srv-foot .lat{white-space:nowrap}.srv-foot .run{text-align:center;white-space:nowrap}.srv-foot .month{text-align:right;white-space:nowrap}
 .srv-ops{display:flex;gap:8px;margin-top:12px}
 button{background:linear-gradient(90deg,#0e7490,#1d6fb8);border:0;color:#fff;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
 button.ghost{background:#16324a;min-height:36px;padding:6px 14px;font-size:13px}
@@ -217,23 +223,23 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .loginBtn{width:100%;margin-top:14px;padding:13px 18px;min-height:48px;font-weight:700;font-size:16px}
 .loginMsg{color:#ff9aa5;min-height:20px;margin:10px 2px 0;font-size:14px}
 .loginClose{position:absolute;top:10px;right:10px;width:38px;height:38px;min-height:38px;padding:0;background:transparent;color:#9fc3e2;font-size:18px}
-.pingwrap{margin-top:14px;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:12px 14px}
+.pingwrap{margin-top:14px;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:12px 16px}
 .pingtabs{display:flex;gap:8px;margin-bottom:6px}
 .pingtabs button{flex:1;min-height:34px;padding:6px 0;font-size:13px;background:#16324a;color:#8fb3c7;border-radius:8px}
 .pingtabs button.on{background:linear-gradient(90deg,#0e7490,#1d6fb8);color:#fff}
-.prow{padding:8px 0}
+.prow{padding:7px 0}
 .prow+.prow{border-top:1px solid #1f425f}
 .prow-head{display:flex;align-items:baseline}
-.prow-head .pn{color:#c7dbe8;font-size:15px;font-weight:600;width:64px;flex:0 0 auto}
-.prow-head .pms{flex:1;text-align:center;font-size:18px;font-weight:800;white-space:nowrap}
+.prow-head .pn{color:#e8f2f8;font-size:17px;font-weight:600;width:64px;flex:0 0 auto}
+.prow-head .pms{flex:1;text-align:center;font-size:19px;font-weight:800;white-space:nowrap}
 .prow-head .pms small{font-size:12px;font-weight:600}
-.prow-head .ploss{width:76px;flex:0 0 auto;text-align:right;font-size:15px;font-weight:700;white-space:nowrap}
+.prow-head .ploss{width:76px;flex:0 0 auto;text-align:right;font-size:17px;font-weight:700;white-space:nowrap}
 .dots{display:flex;gap:3px;margin-top:6px}
 .dots i{flex:1;height:7px;border-radius:50%;background:#22384d;max-width:9px}
 .dots i.y{background:#f5c542}.dots i.g{background:#2ee6a8}.dots i.r{background:#ff7a8a}
 .g{color:#2ee6a8}.y{color:#f5c542}.r{color:#ff7a8a}.gray{color:#8fb3c7}
-.expiry{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:15px;color:#e8f2f8;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:10px 14px;flex-wrap:wrap}
-.expiry .left{margin-left:auto;border-radius:999px;padding:4px 14px;font-weight:700;background:rgba(10,46,38,.9)}
+.expiry{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:16px;color:#e8f2f8;background:rgba(10,26,43,.7);border:1px solid #1f425f;border-radius:12px;padding:11px 16px;flex-wrap:wrap}
+.expiry .left{margin-left:auto;color:#2ee6a8;font-weight:800;background:transparent;padding:0}
 .expiry .left.y{background:rgba(58,42,10,.9)}.expiry .left.r{background:rgba(90,36,48,.9)}
 .srv-ops button{flex:1}
 .traffic{margin-top:14px}
@@ -272,15 +278,26 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
  .grid{grid-template-columns:minmax(0,1fr)}
  .pill{margin-left:0}
  .add .cmd-row button{flex:1 1 100%}
+ .card{padding:17px 15px;border-radius:16px}
+ .srv-name{font-size:23px}.flag{width:31px;height:22px}
+ .metric{margin-top:17px}.metric-head{font-size:16px}.metric-head .detail{font-size:14px}.metric-head b{font-size:17px}
+ .rate-panel{gap:14px;padding:14px 13px 10px}.rate-label{font-size:16px}.rate-value{font-size:clamp(20px,6vw,25px)}.spark{height:42px}
+ .srv-foot{font-size:14px;gap:6px}.pingwrap{padding:10px 13px}.prow-head .pn{width:52px;font-size:16px}.prow-head .ploss{width:64px;font-size:16px}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">正在加载…</div></div></div></div>
 <script>
-var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';function setPingV(v){PINGV=v;render()}
+var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
-function pct(used,total){return total>0?Math.min(100,Math.round(used/total*100)):0}
-function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'天 '+h+'时';if(h)return '运行 '+h+'时 '+m+'分';return '运行 '+m+'分'}
+function pct(used,total){return total>0?Math.min(100,used/total*100):0}
+function pctText(v){return (+v||0).toFixed(1)+'%'}
+function gbText(n){var v=(+n||0)/1073741824;return (v>=100?Math.round(v):v.toFixed(1).replace(/\.0$/,''))+' GB'}
+function mbps(n){var v=(+n||0)*8/1000000;return (v>=100?Math.round(v):v.toFixed(1))+' Mbps'}
+function recordHistory(){(S.servers||[]).forEach(function(s){var h=HIST[s.id]||(HIST[s.id]=[]);if(!h.length||h[h.length-1].at!==s.at){h.push({at:s.at,rx:+s.rxRate||0,tx:+s.txRate||0});if(h.length>60)h.splice(0,h.length-60)}})}
+function spark(id,key,color,fill){var h=(HIST[id]||[]).slice(-60);if(h.length<2)h=h.concat(h.length?h:[{rx:0,tx:0},{rx:0,tx:0}]);var max=Math.max.apply(null,h.map(function(x){return x[key]}).concat([1]));var pts=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(2)+','+(44-(x[key]/max)*38).toFixed(2)}).join(' ');return '<svg class="spark" viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,48 '+pts+' 100,48" fill="'+fill+'"/><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>'}
+function ratePanel(s){return '<div class="rate-panel"><div class="rate-box"><div class="rate-label">↗ 上行</div><div class="rate-value">'+mbps(s.txRate)+'</div>'+spark(s.id,'tx','#ff5c8a','rgba(255,92,138,.28)')+'</div><div class="rate-box"><div class="rate-label">↘ 下行</div><div class="rate-value">'+mbps(s.rxRate)+'</div>'+spark(s.id,'rx','#12d6b5','rgba(18,214,181,.28)')+'</div></div>'}
+function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'d '+h+'h';if(h)return '运行 '+h+'h '+m+'m';return '运行 '+m+'m'}
 function online(s){return Date.now()-s.at<20000}
 function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toLowerCase();if(c==='xx'||c==='t1')return '';return '<img class="flag" src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.remove()">'}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
@@ -289,8 +306,8 @@ function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w
 async function login(){var pw=document.getElementById('pw'),msg=document.getElementById('loginMsg');if(!pw.value){msg.textContent='请输入密码';pw.focus();return}var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw.value})});if(r.ok){closeLock();load()}else{msg.textContent='密码不对';pw.select()}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&LOCKED)closeLock()});
 async function logout(){await fetch('/api/logout',{method:'POST'});load()}
-async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">加载失败，正在重试…</div></div></div>'}}
-function bar(label,p){return '<div class="bar-row"><label>'+label+'</label><div class="bar"><i class="'+(p>=85?'hot':'')+'" style="width:'+p+'%"></i></div><b>'+p+'%</b></div>'}
+async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;recordHistory();render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div><h1>MX 探针</h1><div class="sub">加载失败，正在重试…</div></div></div>'}}
+function bar(label,p,detail){var hot=p>=60;return '<div class="metric"><div class="metric-head"><span>'+label+'</span>'+(detail?'<span class="detail">'+detail+'</span>':'')+'<b class="'+(hot?'hot':'')+'">'+pctText(p)+'</b></div><div class="bar"><i class="'+(hot?'hot':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div></div>'}
 function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
 function traffic(s){
  var l=s.limit;if(!l||!l.enabled)return '';
@@ -324,7 +341,7 @@ function pingRow(s){
   var ms=!e?'—':e.ms==null?'不通':e.ms+'<small> ms</small>';
   var loss=!e?'—':'丢 '+e.loss+'%';
   var c=!e?'gray':pingCls(e.ms,e.loss);
-  return '<div class="prow"><div class="prow-head"><span class="pn">'+n[1]+'</span><span class="pms '+c+'">'+ms+'</span><span class="ploss '+c+'">'+loss+'</span></div>'+dots('ms',e)+dots('loss',e)+'</div>';
+  return '<div class="prow"><div class="prow-head"><span class="pn">'+n[1]+'</span><span class="pms '+c+'">'+ms+'</span><span class="ploss '+c+'">'+loss+'</span></div></div>';
  }).join('')+'</div>';
 }
 function expiryRow(s){
@@ -339,12 +356,17 @@ function expiryRow(s){
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
- return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'在线':'离线')+'</div></div>'
+ var pingVals=['cu','ct','cm'].map(function(k){var e=((s.ping||{})[k]||{})[PINGV];return e&&e.ms!=null?e.ms:null}).filter(function(v){return v!=null});
+ var lat=pingVals.length?Math.min.apply(null,pingVals)+' ms':'— ms';
+ return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div><div class="badge'+(on?'':' off')+'">'+(on?'● 在线':'离线')+'</div></div>'
+ +bar('CPU'+(s.cpuCores?' · '+s.cpuCores+' 核':''),+s.cpu||0)
+ +bar('内存',pct(s.memUsed,s.memTotal),gbText(s.memUsed)+' / '+gbText(s.memTotal))
+ +bar('磁盘',pct(s.diskUsed,s.diskTotal),gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
+ +ratePanel(s)
  +expiryRow(s)
- +bar('CPU',Math.round(s.cpu))+bar('内存',pct(s.memUsed,s.memTotal))+bar('硬盘',pct(s.diskUsed,s.diskTotal))
- +'<div class="srv-foot"><span class="down">↓ '+rate(s.rxRate)+'</span><span class="up">↑ '+rate(s.txRate)+'</span><span>本月 '+fmt(s.monthRx+s.monthTx)+'</span><span class="right">'+uptime(s.uptime)+'</span></div>'
  +pingRow(s)
  +traffic(s)
+ +'<div class="srv-foot"><span class="lat">◉ '+lat+'</span><span class="run">'+uptime(s.uptime)+'</span><span class="month">本月 '+fmt(s.monthRx+s.monthTx)+'</span></div>'
  +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
 }
 function countryName(c){if(!c)return '';try{return new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(c.toUpperCase())||c}catch(e){return c}}

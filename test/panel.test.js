@@ -22,6 +22,14 @@ const page = await r.text();
 assert.match(page, /MX 探针/);
 assert.equal(r.headers.get("cache-control"), "no-store");
 assert.match(page, /正在加载/);
+// Big-card layout: full-row metrics, side-by-side Mbps rates with
+// in-page 60-point sparklines (no extra polling/quota), rectangular flag.
+assert.match(page, /mxprobe 20261226-1/);
+assert.match(page, /class="metric"/); assert.match(page, /rate-panel/);
+assert.match(page, /上行/); assert.match(page, /下行/); assert.match(page, /Mbps/);
+assert.match(page, /HIST/); assert.match(page, /h\.length>60/); assert.match(page, /recordHistory\(\);render\(\)/);
+assert.match(page, /\.flag\{[^}]*border-radius:4px/); assert.doesNotMatch(page, /\.flag\{[^}]*border-radius:50%/);
+assert.match(page, /srv-foot/); assert.match(page, /本月 /);
 // Regression: inline page script must parse (a bad \' escape once killed
 // the whole UI and left a blank page).
 new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
