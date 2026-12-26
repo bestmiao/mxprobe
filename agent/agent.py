@@ -36,23 +36,15 @@ PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
 _ping_cache = {}
 _ping_lock = threading.Lock()
 ROUTE_INTERVAL = 3600  # host -> China route check hourly; rides the 5s report
-# Backbone ASNs seen on the path from this host toward the China targets
-# above. This is the host -> China direction (the return path to a user in
-# China), not China -> host. Premium first.
-ROUTE_ASNS = [
-    (4809, "电信 CN2 GIA", "gia"),
-    (9929, "联通 9929", "cu9929"),
-    # AS10099 (CUG) is Unicom's international premium egress; a 9929 route
-    # often shows 10099 hops overseas and the 9929 hops inside China may be
-    # hidden, so 10099 alone still means the 9929 premium product.
-    (10099, "联通 9929", "cu9929"),
-    (58453, "移动 CMI", "cmi"),
-    (4847, "电信 CN2 GT", "cngt"),
-    (4837, "普通 4837", "normal"),
-    (4134, "电信 163", "normal"),
-    (9808, "移动普通", "normal"),
-    (17621, "联通普通", "normal"),
-]
+# Return-path (host -> China) backbone ASNs, classified PER CARRIER from the
+# ordered hop sequence. Never merge carriers into one "best" badge: a GIA
+# hop toward Telecom says nothing about the Unicom path.
+#   Telecom: 4809/59.43 CN2 (GIA/GT/mixed by hop order, see classify_ct),
+#            4134/202.97 = 163, 23764 = CTGNet international segment.
+#   Unicom:  9929/218.105/210.51 = 9929, 4837/219.158 = 4837.
+#            10099 is only Unicom international; alone it does NOT prove
+#            9929 -- the post-entry 9929/4837 hops decide.
+#   Mobile:  58807 = CMIN2 premium, 58453 = CMI ordinary, 9808 = ordinary.
 # Well-known backbone hop prefixes, used when the origin-ASN lookup fails or
 # a hop IP is originated by a different AS than the backbone carrying it
 # (peer/interface addresses). 218.105/210.51 = CU 9929, 59.43 = CN2,
@@ -508,26 +500,37 @@ def parse_traceroute(out):
 
 
 def trace_hops(target):
+    """ICMP first; TCP traceroute fallback when ICMP goes unanswered.
+
+    Some paths rate-limit or drop ICMP echo / time-exceeded, hiding the
+    backbone hops; a TCP SYN trace to port 443 usually still answers.
+    Keep whichever trace reaches the target, else the longer one.
+    """
+    hops = []
     try:
         hops = trace_hops_icmp(target)
-        if hops:
-            return hops
     except OSError:
         pass  # no raw socket (not root / blocked); try the binary
+    if hops and hops[-1] == target:
+        return hops
     exe = shutil.which("traceroute")
     if not exe:
-        return []
-    for extra in (["-I"], []):
+        return hops
+    # -T = TCP SYN (busybox: -P TCP); then ICMP binary, then UDP default.
+    for extra in (["-T", "-p", "443"], ["-P", "TCP", "-p", "443"],
+                  ["-I"], []):
         try:
             out = subprocess.run(
                 [exe, "-n", "-q", "1", "-w", "1", "-m", "30"] + extra + [target],
                 capture_output=True, text=True, timeout=60).stdout
         except (OSError, subprocess.TimeoutExpired):
             continue
-        hops = parse_traceroute(out)
-        if hops:
-            return hops
-    return []
+        cand = parse_traceroute(out)
+        if cand and cand[-1] == target:
+            return cand
+        if len(cand) > len(hops):
+            hops = cand
+    return hops
 
 
 def _dns_txt_query(name, server, timeout=2.0):
@@ -626,32 +629,101 @@ def hop_asn(ip):
     return None
 
 
-def classify_route(asns):
-    """Best (label, kind, asn) from ASNs seen toward China; premium first."""
-    seen = set(a for a in asns if a)
-    for asn, label, kind in ROUTE_ASNS:
-        if asn in seen:
-            return {"label": label, "kind": kind, "asn": asn}
-    return {"label": "线路未知", "kind": "unknown", "asn": 0}
+def _route(label, kind, asn):
+    return {"label": label, "kind": kind, "asn": asn}
+
+
+def classify_ct(asns):
+    """Telecom return path from the ordered ASN hop sequence.
+
+    CN2 GIA: at least two AS4809 (59.43) hops, then at most one AS4134
+    delivery hop. CN2 GT: AS4134 appears before AS4809 (163 first, CN2
+    only for part). Anything else with 4809 is CN2 mixed. AS4134/202.97
+    alone is 163; AS23764 alone is just the CTGNet international segment.
+    """
+    seq = [a for a in asns if a]
+    if 4809 in seq or 4847 in seq:
+        first_cn2 = min(i for i, a in enumerate(seq) if a in (4809, 4847))
+        if 4134 in seq[:first_cn2]:
+            return _route("电信 CN2 GT", "cngt", 4809)
+        cn2_hops = sum(1 for a in seq if a == 4809)
+        after = seq[first_cn2:]
+        if cn2_hops >= 2 and after.count(4134) <= 1:
+            return _route("电信 CN2 GIA", "gia", 4809)
+        return _route("电信 CN2混合", "cn2mix", 4809)
+    if 4134 in seq:
+        return _route("电信 163", "normal", 4134)
+    if 23764 in seq:
+        return _route("电信 CTGNet", "intl", 23764)
+    return _route("电信未知", "unknown", 0)
+
+
+def classify_cu(asns):
+    """Unicom return path. AS10099 alone is only Unicom international and
+    does not prove 9929; the post-entry 9929/4837 hops decide."""
+    seq = [a for a in asns if a]
+    has9929, has4837 = 9929 in seq, 4837 in seq
+    if has9929 and has4837:
+        return _route("联通混合", "cn2mix", 9929)
+    if has9929:
+        return _route("联通 9929", "cu9929", 9929)
+    if has4837:
+        return _route("联通 4837", "normal", 4837)
+    if 10099 in seq:
+        return _route("联通国际", "intl", 10099)
+    if 17621 in seq:
+        return _route("联通普通", "normal", 17621)
+    return _route("联通未知", "unknown", 0)
+
+
+def classify_cm(asns):
+    """Mobile return path: 58807 CMIN2 premium, 58453 CMI ordinary."""
+    seq = [a for a in asns if a]
+    if 58807 in seq:
+        return _route("移动 CMIN2", "cmin2", 58807)
+    if 58453 in seq:
+        return _route("移动 CMI", "cmi", 58453)
+    if 9808 in seq:
+        return _route("移动普通", "normal", 9808)
+    return _route("移动未知", "unknown", 0)
+
+
+CLASSIFIERS = {"ct": classify_ct, "cu": classify_cu, "cm": classify_cm}
+
+
+def classify_route(carrier, asns):
+    return CLASSIFIERS[carrier](asns)
 
 
 def route_check():
-    """Traceroute to the three China targets; classify each + overall."""
+    """Traceroute to each carrier's China targets; classify per carrier.
+
+    The Shanxi target is primary (that is where the user is); the extra
+    target only fills in when the primary path shows no backbone ASN, so
+    a premium hop toward another city cannot relabel the Shanxi path.
+    No cross-carrier "best" badge.
+    """
+    at = int(time.time())
+    unknown = {k: _route({"ct": "电信未知", "cu": "联通未知",
+                           "cm": "移动未知"}[k], "unknown", 0)
+               for k in PING_TARGETS}
     if not _has_v4():
-        return {"label": "线路未知", "kind": "unknown", "asn": 0, "at": int(time.time())}
-    per, all_asns = {}, []
+        return {**unknown, "at": at}
+    per = {}
     for key, targets in PING_TARGETS.items():
-        asns = []
+        result = unknown[key]
         for target in (targets["v4"], ROUTE_EXTRA_TARGETS.get(key)):
-            if target:
-                hops = trace_hops(target)
-                asns += [hop_asn(h) for h in dict.fromkeys(hops)]
-        all_asns += asns
-        per[key] = classify_route(asns)
-    best = classify_route(all_asns)
-    best.update({"ct": per.get("ct"), "cu": per.get("cu"), "cm": per.get("cm"),
-                 "at": int(time.time())})
-    return best
+            if not target:
+                continue
+            hops = trace_hops(target)
+            # Keep hop order and repeats: GIA needs >=2 CN2 hops in order.
+            asns = [hop_asn(h) for h in hops]
+            result = classify_route(key, asns)
+            if result["kind"] != "unknown":
+                break
+        per[key] = result
+    per["at"] = at
+    return per
 
 
 def route_loop():

@@ -51,7 +51,7 @@ function sanitizePing(b) {
   out.at = num(b.at);
   return out;
 }
-const ROUTE_KINDS = ["gia", "cu9929", "cmi", "cngt", "normal", "unknown"];
+const ROUTE_KINDS = ["gia", "cu9929", "cmin2", "cmi", "cngt", "cn2mix", "intl", "normal", "unknown"];
 function sanitizeRouteOne(b) {
   if (!b || typeof b !== "object") return null;
   return {
@@ -61,11 +61,14 @@ function sanitizeRouteOne(b) {
   };
 }
 function sanitizeRoute(b) {
-  const one = sanitizeRouteOne(b);
-  if (!one) return {};
-  return { ...one, ct: sanitizeRouteOne(b.ct), cu: sanitizeRouteOne(b.cu),
-           cm: sanitizeRouteOne(b.cm), at: num(b.at) };
+  if (!b || typeof b !== "object") return {};
+  // Per-carrier only; top-level label/kind kept for old agents' single badge.
+  const one = b.label ? sanitizeRouteOne(b) : null;
+  const ct = sanitizeRouteOne(b.ct), cu = sanitizeRouteOne(b.cu), cm = sanitizeRouteOne(b.cm);
+  if (!one && !ct && !cu && !cm) return {};
+  return { ...(one || {}), ct, cu, cm, at: num(b.at) };
 }
+const hasRoute = b => { const r = sanitizeRoute(b); return !!(r.ct || r.cu || r.cm || r.label); };
 const validExpiry = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
 // Visitor info from Cloudflare's own request data (cf object + headers),
 // piggybacked on /api/state so it costs no extra requests/quota.
@@ -132,7 +135,7 @@ export class Store {
         },
         uptime: num(b.uptime),
         ping: b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {}),
-        route: b.route && sanitizeRoute(b.route).label ? sanitizeRoute(b.route) : (old.route || {}),
+        route: b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {}),
         expiry: validExpiry(old.expiry),
         at: Date.now(),
       };
@@ -169,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-6 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261226-7 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -212,6 +215,11 @@ const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
 .badge.route-cngt{background:rgba(58,42,10,.75);border-color:#8a6d1f;color:#e3c878}
 .badge.route-normal{background:rgba(40,52,64,.92);border-color:#5b7183;color:#c7dbe8}
 .badge.route-unknown{background:rgba(40,52,64,.75);border-color:#44586a;color:#8fb3c7}
+.badge.route-cmin2{background:rgba(38,24,80,.92);border-color:#8b5cf6;color:#c4b5fd}
+.badge.route-cn2mix{background:rgba(58,42,10,.75);border-color:#8a6d1f;color:#e3c878}
+.badge.route-intl{background:rgba(40,52,64,.92);border-color:#5b7183;color:#c7dbe8}
+.route-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+.route-row .badge{margin:0;text-align:center;font-size:12px;padding:3px 4px;overflow:hidden;text-overflow:ellipsis}
 .metric{margin-top:12px}
 .metric-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;line-height:1.25;color:#e8f2f8;min-width:0}
 .metric-head .detail{margin-left:auto;color:#8fb3c7;font-size:13px;white-space:nowrap}
@@ -383,22 +391,37 @@ function expiryRow(s){
  var txt=days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'剩 '+days+' 天';
  return '<div class="expiry"><span>到期 '+esc(s.expiry)+'</span><span class="left '+cls+'">'+txt+'</span></div>';
 }
-function routeBadge(s,on){
- if(!on)return '<div class="badge off">离线</div>';
+function routeShort(label){
+ return String(label||'未知').replace('电信 CN2 GIA','电信 GIA').replace('电信 CN2 GT','电信 GT')
+  .replace('电信 CN2混合','电信 CN2混合').replace('线路未知','未知');
+}
+function routeRow(s,on){
+ if(!on)return '';
  var r=s.route||{};
- var label=r.label||'线路未知';
- var parts=[['ct','电信'],['cu','联通'],['cm','移动']].map(function(n){
-  var e=r[n[0]];return e?n[1]+' '+(e.label||'未知')+(e.asn?' (AS'+e.asn+')':''):null;
+ var when=r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'';
+ var names=[['ct','电信'],['cu','联通'],['cm','移动']];
+ var chips=names.map(function(n){
+  var e=r[n[0]];
+  if(!e)return null;
+  var tip='回程线路 '+n[1]+'：'+(e.label||'未知')+(e.asn?' (AS'+e.asn+')':'')+when;
+  return '<div class="badge route-'+esc(e.kind||'unknown')+'" title="'+esc(tip)+'">'+esc(routeShort(e.label))+'</div>';
  }).filter(Boolean);
- var tip='主机到中国线路'+(parts.length?'：'+parts.join(' · '):'')+(r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'');
- return '<div class="badge route-'+esc(r.kind||'unknown')+'" title="'+esc(tip)+'">'+esc(label)+'</div>';
+ if(!chips.length&&r.label){ // old agent: single badge, do not invent carriers
+  var tip2='主机到中国线路：'+r.label+(r.asn?' (AS'+r.asn+')':'')+when;
+  chips=['<div class="badge route-'+esc(r.kind||'unknown')+'" title="'+esc(tip2)+'">'+esc(routeShort(r.label))+'</div>'];
+ }
+ if(!chips.length)chips=names.map(function(n){
+  return '<div class="badge route-unknown" title="回程线路 '+n[1]+'：未知'+esc(when)+'">'+n[1]+'未知</div>';
+ });
+ return '<div class="route-row">'+chips.join('')+'</div>';
 }
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
  var pingVals=['cu','ct','cm'].map(function(k){var e=((s.ping||{})[k]||{})[PINGV];return e&&e.ms!=null?e.ms:null}).filter(function(v){return v!=null});
  var lat=pingVals.length?Math.min.apply(null,pingVals)+' ms':'— ms';
- return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div>'+routeBadge(s,on)+'</div>'
+ return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div>'+(on?'':'<div class="badge off">离线</div>')+'</div>'
+ +routeRow(s,on)
  +bar('CPU'+(s.cpuCores?' · '+s.cpuCores+' 核':''),+s.cpu||0)
  +bar('内存',pct(s.memUsed,s.memTotal),gbText(s.memUsed)+' / '+gbText(s.memTotal))
  +bar('磁盘',pct(s.diskUsed,s.diskTotal),gbText(s.diskUsed)+' / '+gbText(s.diskTotal))

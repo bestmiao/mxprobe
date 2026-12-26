@@ -59,23 +59,46 @@ assert agent.PING_TARGETS["ct"]["v4"] == "219.149.135.188"
 assert agent.PING_TARGETS["cu"]["v4"] == "202.99.192.66"
 assert agent.PING_TARGETS["cm"]["v4"] == "211.138.106.2"
 
-# Route classification: premium ASNs win over ordinary, unknown otherwise.
-assert agent.classify_route([4837, 9929])["label"] == "联通 9929"
-assert agent.classify_route([9929, 4809]) == {"label": "电信 CN2 GIA", "kind": "gia", "asn": 4809}
-assert agent.classify_route([58453])["kind"] == "cmi"
-assert agent.classify_route([4837])["label"] == "普通 4837"
-assert agent.classify_route([4134])["label"] == "电信 163"
-assert agent.classify_route([12345, None])["label"] == "线路未知"
+# Route classification: per carrier, ordered hops, no cross-carrier best.
+# Telecom: GIA needs >=2 CN2 hops then <=1 163 delivery hop.
+assert agent.classify_route("ct", [23764, 4809, 4809, 4134]) == {"label": "电信 CN2 GIA", "kind": "gia", "asn": 4809}
+assert agent.classify_route("ct", [4809, 4809])["kind"] == "gia"
+assert agent.classify_route("ct", [4134, 4809, 4809])["label"] == "电信 CN2 GT"  # 163 before CN2
+assert agent.classify_route("ct", [4809, 4134, 4134])["label"] == "电信 CN2混合"
+assert agent.classify_route("ct", [4809])["label"] == "电信 CN2混合"  # one CN2 hop proves neither
+assert agent.classify_route("ct", [4134])["label"] == "电信 163"
+assert agent.classify_route("ct", [23764])["label"] == "电信 CTGNet"
+assert agent.classify_route("ct", [9929])["label"] == "电信未知"  # other carrier's ASN ignored
+# Unicom: 10099 alone is international only, never 9929.
+assert agent.classify_route("cu", [10099, 9929])["label"] == "联通 9929"
+assert agent.classify_route("cu", [10099, 4837])["label"] == "联通 4837"
+assert agent.classify_route("cu", [10099]) == {"label": "联通国际", "kind": "intl", "asn": 10099}
+assert agent.classify_route("cu", [10099, 4134])["label"] == "联通国际"  # 163 is Telecom's, ignored
+assert agent.classify_route("cu", [9929, 4837])["label"] == "联通混合"
+assert agent.classify_route("cu", [12345, None])["label"] == "联通未知"
+# Mobile: CMIN2 premium vs CMI ordinary.
+assert agent.classify_route("cm", [58807, 9808]) == {"label": "移动 CMIN2", "kind": "cmin2", "asn": 58807}
+assert agent.classify_route("cm", [58453])["label"] == "移动 CMI"
+assert agent.classify_route("cm", [9808])["label"] == "移动普通"
 assert agent.ROUTE_INTERVAL == 3600
-# 9929 premium often shows only AS10099 (CUG) overseas + ordinary hops in
-# China; it must still win over 4837/163 seen on other carriers' paths.
-assert agent.classify_route([10099, 4837, 4134])["label"] == "联通 9929"
-assert agent.classify_route([4134, 9929])["label"] == "联通 9929"
 # Backbone prefix fallback when origin-ASN lookup fails.
 assert agent.hop_asn("218.105.1.1") == 9929
 assert agent.hop_asn("210.51.1.1") == 9929
 assert agent.hop_asn("59.43.1.1") == 4809
 assert agent.hop_asn("219.158.1.1") == 4837
+assert agent.hop_asn("202.97.1.1") == 4134
+# TCP traceroute fallback when ICMP goes unanswered.
+_calls = []
+class _Out: stdout = " 1  10.0.0.1  0.5 ms\n 2  218.105.1.1  30 ms\n 3  202.99.192.66  38 ms\n"
+_orig_icmp, _orig_which, _orig_run = agent.trace_hops_icmp, agent.shutil.which, agent.subprocess.run
+agent.trace_hops_icmp = lambda t: []
+agent.shutil.which = lambda x: "/usr/bin/traceroute"
+agent.subprocess.run = lambda cmd, **k: (_calls.append(cmd), _Out())[1]
+try:
+    assert agent.trace_hops("202.99.192.66") == ["10.0.0.1", "218.105.1.1", "202.99.192.66"]
+    assert "-T" in _calls[0]  # TCP first
+finally:
+    agent.trace_hops_icmp, agent.shutil.which, agent.subprocess.run = _orig_icmp, _orig_which, _orig_run
 
 # Traceroute output parsing (busybox / iputils style, hidden hops skipped).
 out = ("traceroute to 219.149.135.188, 30 hops max\n"

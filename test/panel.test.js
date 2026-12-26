@@ -26,12 +26,12 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261226-6/);
+assert.match(page, /mxprobe 20261226-7/);
 // Route badge (host -> China): colored per backbone, tooltip detail.
-assert.match(page, /routeBadge\(s,on\)/);
+assert.match(page, /routeRow\(s,on\)/);
 assert.match(page, /\.badge\.route-gia\{/); assert.match(page, /\.badge\.route-cu9929\{/);
 assert.match(page, /\.badge\.route-cmi\{/); assert.match(page, /\.badge\.route-normal\{/);
-assert.match(page, /主机到中国线路/); assert.match(page, /线路未知/);
+assert.match(page, /回程线路/); assert.match(page, /未知/); assert.match(page, /route-cmin2/); assert.match(page, /route-row/);
 assert.match(page, /class="metric"/); assert.match(page, /rate-panel/);
 assert.match(page, /\.grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px\}/);
 assert.match(page, /@media\(max-width:1279px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
@@ -135,10 +135,10 @@ const report = {
   cpu: 23, cpuCores: 2, load: [0.1, 0.2, 0.3],
   memTotal: 1000, memUsed: 580, diskTotal: 2000, diskUsed: 820,
   rxRate: 3200000, txRate: 800000, monthRx: 100, monthTx: 28, uptime: 518400,
-  route: { label: "电信 CN2 GIA", kind: "gia", asn: 4809, at: 1798260000,
+  route: { at: 1798260000,
            ct: { label: "电信 CN2 GIA", kind: "gia", asn: 4809 },
-           cu: { label: "普通 4837", kind: "normal", asn: 4837 },
-           cm: { label: "线路未知", kind: "bogus", asn: 0 } },
+           cu: { label: "联通国际", kind: "intl", asn: 10099 },
+           cm: { label: "移动 CMIN2", kind: "cmin2", asn: 58807 } },
 };
 r = await call("/api/report", { method: "POST", body: JSON.stringify(report) });
 assert.equal(r.status, 401);
@@ -159,11 +159,11 @@ assert.equal(data.servers.length, 1);
 assert.equal(data.servers[0].name, "香港");
 assert.equal(data.servers[0].ip, "203.0.113.7");
 // Route stored + sanitized (bogus kind -> unknown); public too (no IP leak).
-assert.equal(data.servers[0].route.label, "电信 CN2 GIA");
-assert.equal(data.servers[0].route.kind, "gia");
-assert.equal(data.servers[0].route.cu.asn, 4837);
-assert.equal(data.servers[0].route.cm.kind, "unknown");
-assert.equal(pub.servers[0].route.label, "电信 CN2 GIA");
+assert.equal(data.servers[0].route.label, undefined); // no cross-carrier best badge
+assert.equal(data.servers[0].route.ct.label, "电信 CN2 GIA");
+assert.equal(data.servers[0].route.cu.asn, 10099);
+assert.equal(data.servers[0].route.cm.kind, "cmin2");
+assert.equal(pub.servers[0].route.cu.label, "联通国际");
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
 assert.equal(data.uninstall, "bash <(curl -fsSL https://probe.example/install.sh) uninstall");
@@ -213,7 +213,7 @@ r = await call("/api/state", { headers: { cookie } });
 data = await r.json();
 assert.equal(data.servers[0].name, "阿里云香港");
 assert.equal(data.servers[0].cpu, 30);
-assert.equal(data.servers[0].route.label, "电信 CN2 GIA"); // kept when agent omits it
+assert.equal(data.servers[0].route.ct.label, "电信 CN2 GIA"); // kept when agent omits it
 r = await call("/api/servers", { method: "POST", headers: { cookie }, body: JSON.stringify({ op: "delete", id: "abc123" }) });
 assert.equal(r.status, 200);
 r = await call("/api/state", { headers: { cookie } });
