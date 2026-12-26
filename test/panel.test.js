@@ -22,10 +22,13 @@ const page = await r.text();
 assert.match(page, /MX 探针/);
 assert.equal(r.headers.get("cache-control"), "no-store");
 assert.match(page, /正在加载/);
-// Big-card layout: full-row metrics, side-by-side Mbps rates with
+// Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261226-1/);
+assert.match(page, /mxprobe 20261226-2/);
 assert.match(page, /class="metric"/); assert.match(page, /rate-panel/);
+assert.match(page, /\.grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px\}/);
+assert.match(page, /@media\(max-width:1279px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+assert.match(page, /pingRow\(s,expiryRow\(s\)\)/);
 assert.match(page, /上行/); assert.match(page, /下行/); assert.match(page, /Mbps/);
 assert.match(page, /HIST/); assert.match(page, /h\.length>60/); assert.match(page, /recordHistory\(\);render\(\)/);
 assert.match(page, /\.flag\{[^}]*border-radius:4px/); assert.doesNotMatch(page, /\.flag\{[^}]*border-radius:50%/);
@@ -57,7 +60,7 @@ assert.match(page, /ADMIN\?s\.ip:''/);
 // down/up spans stay inline so the rate cannot stack into two lines.
 assert.match(page, /\.stat\{[^}]*display:flex;flex-direction:column;align-items:center/);
 assert.match(page, /\.stat>span\{[^}]*width:100%;text-align:center/);
-assert.match(page, /\.stat b\{[^}]*width:max-content;max-width:100%;margin:10px auto 0/);
+assert.match(page, /\.stat b\{[^}]*width:max-content;max-width:100%;margin:5px auto 0/);
 assert.match(page, /\.stat b\.rate span\{display:inline\}/);
 assert.doesNotMatch(page, /\.stat span\{/);
 assert.match(page, /c-green/); assert.match(page, /c-cyan/); assert.match(page, /c-purple/);
