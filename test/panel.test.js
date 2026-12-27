@@ -5,7 +5,7 @@ import worker, { Store } from "../src/index.js";
 class FakeStorage {
   constructor() { this.map = new Map(); }
   async get(k) { return this.map.get(k); }
-  async put(k, v) { this.map.set(k, v); }
+  async put(k, v) { if (k && typeof k === "object") for (const [kk, vv] of Object.entries(k)) this.map.set(kk, vv); else this.map.set(k, v); }
 }
 const storeObj = new Store({ storage: new FakeStorage() });
 const env = {
@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-36/);
+assert.match(page, /mxprobe 20261227-37/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -123,6 +123,20 @@ assert.match(page, /LAND_PTS/); assert.match(page, /atmosphere halo/);
 assert.match(page, /requestAnimationFrame/); assert.match(page, /lineDashOffset/);
 assert.match(page, /terminator shading/);
 assert.doesNotMatch(page, /width:min\(300px,100%\)/);
+// Stats fill (mockup probe-stats-fill-20261227y): summary strip, icons,
+// usage bars, rate sparklines + peak, traffic split bars.
+assert.match(page, /top-summary/); assert.match(page, /个地区/);
+assert.match(page, /平均延迟/); assert.match(page, /平均丢包/); assert.match(page, /今日流量/);
+assert.match(page, /ts-ic/); assert.match(page, /ts-bar/); assert.match(page, /已用 /);
+assert.match(page, /sparkSvg/); assert.match(page, /RATE_HIST/); assert.match(page, /峰值 /);
+assert.match(page, /class="ts-bar"><i class="rx"/); assert.match(page, /dailyStats/);
+// Gray-white frosted glass overall, submenus included, globe gray too.
+assert.match(page, /Gray-white frosted glass overall/);
+assert.match(page, /linear-gradient\(165deg,#f4f6f8,#e7ebef\)/);
+assert.match(page, /body\.glass \.theme-menu,body\.glass \.pop,body\.glass \.modal,body\.glass \.loginCard,[\s\S]*?backdrop-filter:blur\(22px\) saturate\(1\.05\)/);
+assert.match(page, /gray-white globe in every mode/);
+assert.match(page, /#5f6b79/); assert.doesNotMatch(page, /#6ff5c8/);
+
 // Traffic limit UI: progress on card, settings modal, polling paused while open.
 assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
 assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
@@ -360,5 +374,26 @@ await storeObj.fetch(new Request("https://do/report", { method: "POST",
 r = await call("/api/state", { headers: { cookie } }); data = await r.json();
 const geo = data.servers.find(x => x.id === "geo1");
 assert.equal(geo.city, "Hong Kong"); assert.equal(geo.lat, 22.3); assert.equal(geo.lon, 114.2);
+
+
+// Daily stats: same-day report deltas accumulate today traffic; peak is
+// the aggregate fresh rate; traffic-off reports do not add.
+{
+  const base = { ...report, agentId: "daily1", monthRx: 1000, monthTx: 500, rxRate: 100, txRate: 50 };
+  await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" }, body: JSON.stringify(base) });
+  await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
+    body: JSON.stringify({ ...base, monthRx: 1600, monthTx: 900, rxRate: 300, txRate: 80 }) });
+  r = await call("/api/state"); data = await r.json();
+  assert.equal(data.dailyStats.rx, 600);
+  assert.equal(data.dailyStats.tx, 400);
+  assert.ok(data.dailyStats.peakRx >= 300);
+  assert.ok(data.dailyStats.peakTx >= 80);
+  assert.match(data.dailyStats.date, /^\d{4}-\d{2}-\d{2}$/);
+  await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
+    body: JSON.stringify({ ...base, monthRx: 5000, monthTx: 5000, trafficStats: false }) });
+  r = await call("/api/state"); data = await r.json();
+  assert.equal(data.dailyStats.rx, 600);
+  assert.equal(data.dailyStats.tx, 400);
+}
 
 console.log("panel tests passed");
