@@ -250,7 +250,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-35 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-36 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -971,19 +971,19 @@ body[data-mode="day"] .globe-on{color:#047857}
 /* Visitor dual-IP bar (20261227-32, mockup probe-visitor-dualip-20261227x):
    domestic exit (browser -> CN echo) + foreign exit (CF visitor) +
    browser/OS, three boxes in one panel above the globe panel. */
-.visitor-panel{background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:14px 18px;margin:6px 0 12px}
-.visitor-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,.92fr);gap:12px}
-.vis-box{display:flex;align-items:center;gap:14px;background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:12px;padding:12px 16px;min-width:0}
-.vis-box .vis-lab{color:#2dd4bf;font-weight:700;font-size:15px;white-space:nowrap}
-.vis-box .vis-ip{font-size:19px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
-.vis-cap{margin-left:auto;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;white-space:nowrap;color:#fff}
+.visitor-panel{background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:12px;padding:8px 10px;margin:4px 0 8px}
+.visitor-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,.92fr);gap:8px}
+.vis-box{display:flex;align-items:center;gap:10px;background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:10px;padding:7px 12px;min-width:0}
+.vis-box .vis-lab{color:#2dd4bf;font-weight:700;font-size:13px;white-space:nowrap}
+.vis-box .vis-ip{font-size:15px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
+.vis-cap{margin-left:auto;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;color:#fff}
 .vis-cap.cn{background:linear-gradient(145deg,#16a34a,#15803d)}
 .vis-cap.fg{background:linear-gradient(145deg,#2563eb,#1d4ed8)}
-.vis-ua{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:10px 16px}
+.vis-ua{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:6px 12px}
 .vis-ua>div{min-width:0}
-.vis-ua>div+div{border-left:1px solid rgba(120,170,205,.35);padding-left:16px}
-.vis-ua span{display:block;color:#8fb3c7;font-size:12px;white-space:nowrap}
-.vis-ua b{display:block;margin-top:3px;font-size:16px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vis-ua>div+div{border-left:1px solid rgba(120,170,205,.35);padding-left:12px}
+.vis-ua span{display:block;color:#8fb3c7;font-size:11px;white-space:nowrap}
+.vis-ua b{display:block;margin-top:1px;font-size:13px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body[data-accent="blue"] .vis-box .vis-lab{color:#38bdf8}
 body[data-accent="purple"] .vis-box .vis-lab{color:#c084fc}
 body[data-accent="green"] .vis-box .vis-lab{color:#4ade80}
@@ -999,10 +999,10 @@ body[data-mode="day"][data-accent="green"] .vis-box .vis-lab{color:#15803d}
 body[data-mode="day"][data-accent="orange"] .vis-box .vis-lab{color:#c2410c}
 @media(max-width:1023px){.visitor-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vis-ua{grid-column:1/-1}}
 @media(max-width:760px){
- .visitor-panel{padding:11px 13px 12px;border-radius:15px}
- .visitor-grid{grid-template-columns:minmax(0,1fr);gap:9px}
- .vis-box{padding:10px 13px;gap:10px}.vis-box .vis-ip{font-size:16px}.vis-box .vis-lab{font-size:14px}
- .vis-cap{padding:3px 11px;font-size:12px}
+ .visitor-panel{padding:8px 10px 9px;border-radius:12px}
+ .visitor-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+ .vis-box{padding:7px 11px;gap:8px}.vis-box .vis-ip{font-size:14px}.vis-box .vis-lab{font-size:13px}
+ .vis-cap{padding:2px 9px;font-size:12px}
 }
 /* Frosted glass everywhere (20261227-32): cards, panels and every submenu
    (theme menu, hover pop, settings/limit modal, login card) translucent

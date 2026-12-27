@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-35/);
+assert.match(page, /mxprobe 20261227-36/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -166,7 +166,8 @@ assert.match(page, /uapis\.cn\/api\/v1\/network\/myip/); assert.match(page, /Pro
 assert.match(page, /myip\.ipip\.net/); assert.match(page, /4\.ipw\.cn/);
 // Global proxy: domestic box falls back to the same IP/place as foreign.
 assert.match(page, /Global proxy: no separate domestic exit/); assert.match(page, /\{ip:v\.ip\|\|'—',cap:v\.ip\?cfPlace:''\}/);
-assert.match(page, /class="visitor-panel"/); assert.match(page, /\.vis-cap\.cn/); assert.match(page, /\.vis-cap\.fg/);
+assert.match(page, /class="visitor-panel"/);
+assert.match(page, /\.visitor-panel\{[^}]*border-radius:12px;padding:8px 10px;margin:4px 0 8px\}/); assert.match(page, /\.vis-box\{[^}]*padding:7px 12px/); assert.match(page, /\.vis-box \.vis-ip\{font-size:15px/); assert.match(page, /\.vis-cap\.cn/); assert.match(page, /\.vis-cap\.fg/);
 assert.match(page, /浏览器/); assert.match(page, /操作系统/); assert.match(page, /fetchVisitorIps\(\)/);
 // Frosted glass on cards/panels and every submenu (theme menu, pop, modal,
 // login card), day white-glass variants included.
