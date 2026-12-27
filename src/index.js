@@ -173,7 +173,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-16 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-17 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -712,6 +712,27 @@ body[data-mode="day"] .badge.route-cmin2{background:#ede9fe;border-color:#7c3aed
 body[data-mode="day"] .badge.route-normal,body[data-mode="day"] .badge.route-intl,body[data-mode="day"] .badge.route-unknown{background:#e8f1f8;border-color:#b9d2e4;color:#3d6079}
 body[data-mode="day"] .srv-ops button.ghost{background:#eef5fa;color:#2c4f6b;border:1px solid #c3d9e8}
 body[data-mode="day"] .srv-ops button.danger{background:#fde8ec;color:#b4233a;border:1px solid #f3b3c0}
+/* Wallpaper + glass as switches, glass cards (20261227-17) */
+.theme-switch{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-top:12px}
+.theme-switch button{width:46px;height:26px;border-radius:999px;border:1px solid #27506e;background:#10293f;position:relative;cursor:pointer;padding:0;min-height:26px}
+.theme-switch button i{position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#8fb3c7;transition:left .15s,background .15s}
+.theme-switch button.on{background:#1d6fd1}.theme-switch button.on i{left:21px;background:#fff}
+body[data-mode="day"] .theme-switch{color:#17344a}
+body.wall{background:radial-gradient(900px 520px at 15% -10%,rgba(45,212,191,.35),transparent 60%),radial-gradient(900px 520px at 90% 0,rgba(59,130,246,.4),transparent 60%),linear-gradient(165deg,#04101d,#071a2c)}
+body[data-mode="day"].wall{background:radial-gradient(900px 520px at 15% -10%,rgba(45,212,191,.35),transparent 60%),radial-gradient(900px 520px at 90% 0,rgba(59,130,246,.3),transparent 60%),linear-gradient(165deg,#eef6fb,#dcecf6)}
+body.glass .card{background:rgba(16,44,66,.55);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-color:rgba(120,190,230,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+body.glass .theme-menu,body.glass .pop{background:rgba(10,32,50,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+body[data-mode="day"].glass .card{background:rgba(255,255,255,.55);border-color:rgba(90,150,195,.4)}
+body[data-mode="day"].glass .theme-menu,body[data-mode="day"].glass .pop{background:rgba(255,255,255,.75)}
+/* Card height like reference screenshot (20261227-17): taller rows, more breathing room */
+.srv-head{height:58px;flex-basis:58px}
+.card-body{padding:18px 18px 20px}
+.route-row{height:26px;flex-basis:26px;margin-bottom:16px}
+.metric2{height:68px;flex-basis:68px}
+.card-body>.dual+.dual{margin-top:14px}
+.rates{margin-top:16px}.rate-line{height:30px;line-height:30px}.cum-line{height:26px;line-height:26px}
+.latwrap{margin-top:16px;padding-top:16px}.lat-head{height:28px}.squares{margin-top:12px}
+.foot2{margin-top:16px;padding-top:16px}.foot-line{height:26px}
 @media(max-width:760px){.theme-menu{width:min(238px,86vw)}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
@@ -840,9 +861,9 @@ function card(s){
  +'</div></div>';
 }
 
-var THEME={mode:'night',accent:'blue'};var THEME_OPEN=false;
+var THEME={mode:'night',accent:'blue',wall:true,glass:true};var THEME_OPEN=false;
 try{var _t=JSON.parse(localStorage.getItem('mxprobe-theme')||'null');if(_t)THEME=Object.assign(THEME,_t)}catch(e){}
-function applyTheme(){var m=THEME.mode==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'day':'night'):THEME.mode;document.body.dataset.mode=m;document.body.dataset.accent=THEME.accent}
+function applyTheme(){var m=THEME.mode==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'day':'night'):THEME.mode;document.body.dataset.mode=m;document.body.dataset.accent=THEME.accent;document.body.classList.toggle('wall',THEME.wall!==false);document.body.classList.toggle('glass',THEME.glass!==false)}
 function setTheme(k,v){THEME[k]=v;try{localStorage.setItem('mxprobe-theme',JSON.stringify(THEME))}catch(e){}applyTheme();var m=document.getElementById('theme-menu');if(m)m.outerHTML=themeMenu()}
 function toggleThemeMenu(e){e.stopPropagation();THEME_OPEN=!THEME_OPEN;var m=document.getElementById('theme-menu');if(m)m.classList.toggle('open',THEME_OPEN)}
 document.addEventListener('click',function(e){if(THEME_OPEN&&!e.target.closest('.theme-wrap')){THEME_OPEN=false;var m=document.getElementById('theme-menu');if(m)m.classList.remove('open')}});
@@ -851,7 +872,9 @@ function themeMenu(){
  var seg=function(k,opts){return '<div class="theme-seg">'+opts.map(function(o){return '<button class="'+(THEME[k]===o[0]?'on':'')+'" onclick="setTheme(\\''+k+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'};
  var sw=[['blue','#2b8fe8'],['teal','#2dd4bf'],['purple','#a855f7'],['green','#22c55e'],['orange','#f97316']].map(function(o){return '<button title="'+o[0]+'" class="'+(THEME.accent===o[0]?'on':'')+'" style="background:'+o[1]+'" onclick="setTheme(\\'accent\\',\\''+o[0]+'\\')"></button>'}).join('');
  return '<div class="theme-menu'+(THEME_OPEN?' open':'')+'" id="theme-menu"><h5>外观</h5>'+seg('mode',[['day','日间'],['night','夜间'],['system','系统']])
- +'<h5>配色</h5><div class="theme-swatches">'+sw+'</div></div>';
+ +'<h5>配色</h5><div class="theme-swatches">'+sw+'</div>'
+ +'<div class="theme-switch"><span>壁纸</span><button class="'+(THEME.wall!==false?'on':'')+'" onclick="setTheme(\\'wall\\','+(THEME.wall===false)+')"><i></i></button></div>'
+ +'<div class="theme-switch"><span>玻璃效果</span><button class="'+(THEME.glass!==false?'on':'')+'" onclick="setTheme(\\'glass\\','+(THEME.glass===false)+')"><i></i></button></div></div>';
 }
 applyTheme();
 function render(){

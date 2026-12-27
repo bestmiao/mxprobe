@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-16/);
+assert.match(page, /mxprobe 20261227-17/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -38,14 +38,14 @@ assert.match(page, /回程线路/); assert.match(page, /未知/); assert.match(p
 assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.match(page, /latSection\(s,on\)/); assert.match(page, /squares/); assert.match(page, /ip-pill/); assert.match(page, /head-sum/); assert.match(page, /到期/); assert.match(page, /丢包率/);
 assert.match(page, /\.grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
 // Reference-sized cards (~497x438) + hidden page scrollbar (wheel still scrolls).
-assert.match(page, /\.wrap\{max-width:1560px/); assert.match(page, /\.srv-head\{height:54px/); assert.match(page, /\.metric2\{height:62px/);
+assert.match(page, /\.wrap\{max-width:1560px/); assert.match(page, /\.srv-head\{height:58px/); assert.match(page, /\.metric2\{height:68px/);
 assert.match(page, /scrollbar-width:none/); assert.match(page, /::-webkit-scrollbar\{width:0/); assert.match(page, /body\{overflow-y:auto\}/);
 assert.match(page, /days>3650\?'长期'/);
 // Theme menu: day/night/system + accent only (wallpaper/glass removed 20261227-14).
 assert.match(page, /☾ 主题/); assert.match(page, /日间/); assert.match(page, /夜间/); assert.match(page, /系统/);
-assert.match(page, /配色/); assert.doesNotMatch(page, /壁纸/); assert.doesNotMatch(page, /玻璃效果/); assert.doesNotMatch(page, /theme-walls/); assert.doesNotMatch(page, /theme-glass/);
+assert.match(page, /配色/); assert.match(page, /壁纸/); assert.match(page, /玻璃效果/); assert.match(page, /theme-switch/); assert.match(page, /body\.glass \.card/); assert.match(page, /body\.wall\{/);
 assert.match(page, /\.head \.logo,\.hosted\{background:linear-gradient\(145deg,#2b8fe8,#1d6fd1\)\}/);
-assert.match(page, /mxprobe-theme/); assert.match(page, /prefers-color-scheme/); assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.match(page, /\.hosted\{color:#eaf6ff\}/); assert.match(page, /body\[data-mode="day"\] \.rate-line b,body\[data-mode="day"\] \.foot-line b\.on\{color:#0369a1\}/); assert.doesNotMatch(page, /body\.glass/); assert.doesNotMatch(page, /data-wall/);
+assert.match(page, /mxprobe-theme/); assert.match(page, /prefers-color-scheme/); assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.match(page, /\.hosted\{color:#eaf6ff\}/); assert.match(page, /body\[data-mode="day"\] \.rate-line b,body\[data-mode="day"\] \.foot-line b\.on\{color:#0369a1\}/); assert.doesNotMatch(page, /data-wall/);
 assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
 assert.match(page, /近 1 小时平均延迟/);
 assert.match(page, /ICON\.down/); assert.match(page, /ICON\.up/); assert.match(page, /ICON\.cloudDown/); assert.match(page, /ICON\.cloudUp/); assert.doesNotMatch(page, /☁ ↓/); assert.doesNotMatch(page, /☁ ↑/); assert.match(page, /Mbps/);
