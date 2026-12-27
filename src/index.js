@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-7 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-9 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -552,6 +552,31 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1023px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Simple arrow + cloud-download/upload icons (20261227-8), per screenshot */
+.rate-line .arr{display:flex;align-items:center;justify-content:center;width:16px;color:#d7e7f2}
+.rate-line .arr .ic{width:14px;height:14px;margin:0}
+.cum-line>span{display:flex;align-items:center;justify-content:center;width:20px;color:#c7d9e6}
+.cum-line>span .ic{width:17px;height:17px;margin:0}
+
+/* More vertical breathing room between metrics (20261227-9) */
+.card-body{padding:11px 13px 13px}
+.route-row{margin:0 0 11px}
+.metric2{height:50px;flex:0 0 50px}
+.m2-head{height:18px;line-height:18px}
+.metric2 .bar{margin-top:7px}
+.m2-detail{height:15px;line-height:15px;margin-top:5px}
+.card-body>.dual+.dual{margin-top:8px}
+.rates{margin-top:9px}
+.rate-line{height:24px;line-height:24px}
+.cum-line{height:21px;line-height:21px;margin-top:3px}
+.latwrap{margin-top:11px;padding-top:11px}
+.lat-head{height:24px}
+.squares{margin-top:8px}
+.foot2{margin-top:11px;padding-top:11px}
+.foot-line{height:21px}
+.srv-ops{margin-top:10px}
+@media(max-width:760px){.card-body{padding:11px 12px 13px}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
@@ -572,7 +597,11 @@ var ICON={
  month:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 4.5" fill="currentColor" stroke="none" opacity=".85"/></svg>',
  clock:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
  loss:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20v-6M9 20V10M14 20V6M19 20V3"/><path d="M3 4l18 17"/></svg>',
- cal:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
+ cal:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ down:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v14M6 12l6 6 6-6"/></svg>',
+ up:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V6M6 12l6-6 6 6"/></svg>',
+ cloudDown:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/><path d="M8 17l4 4 4-4M12 12v9"/></svg>',
+ cloudUp:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/><path d="M16 16l-4-4-4 4M12 21v-9"/></svg>'};
 function mbps2(n){return ((+n||0)*8/1000000).toFixed(2)+' Mbps'}
 function uptimeShort(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return d+'d '+h+'h';if(h)return h+'h '+m+'m';return m+'m'}
 function online(s){return Date.now()-s.at<20000}
@@ -666,8 +695,8 @@ function card(s){
  +metric2(ICON.disk,'硬盘',pctText(pct(s.diskUsed,s.diskTotal)),pct(s.diskUsed,s.diskTotal),'合计 '+gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
  +monthMetric(s)
  +'</div>'
- +'<div class="rates dual"><div><div class="rate-line"><span class="arr">↓</span><b>'+mbps2(s.rxRate)+'</b></div><div class="cum-line"><span>☁ ↓</span><b>'+fmt(s.monthRx)+'</b></div></div>'
- +'<div><div class="rate-line"><span class="arr">↑</span><b>'+mbps2(s.txRate)+'</b></div><div class="cum-line"><span>☁ ↑</span><b>'+fmt(s.monthTx)+'</b></div></div></div>'
+ +'<div class="rates dual"><div><div class="rate-line"><span class="arr">'+ICON.down+'</span><b>'+mbps2(s.rxRate)+'</b></div><div class="cum-line"><span>'+ICON.cloudDown+'</span><b>'+fmt(s.monthRx)+'</b></div></div>'
+ +'<div><div class="rate-line"><span class="arr">'+ICON.up+'</span><b>'+mbps2(s.txRate)+'</b></div><div class="cum-line"><span>'+ICON.cloudUp+'</span><b>'+fmt(s.monthTx)+'</b></div></div></div>'
  +latSection(s,on)
  +'<div class="foot2 dual"><div class="foot-line"><span class="lab">'+ICON.cal+'到期</span><b>'+expiryText(s)+'</b></div>'
  +'<div class="foot-line"><span class="lab">'+ICON.clock+(on?'在线':'离线')+'</span><b class="'+(on?'on':'off')+'">'+(on?uptimeShort(s.uptime):'—')+'</b></div></div>'

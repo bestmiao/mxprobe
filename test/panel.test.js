@@ -26,10 +26,10 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-7/);
+assert.match(page, /mxprobe 20261227-9/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
-assert.match(page, /mbps2/); assert.match(page, /cum-line/);
+assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
 // Route badge (host -> China): colored per backbone, tooltip detail.
 assert.match(page, /routeRow\(s,on\)/);
 assert.match(page, /\.badge\.route-gia\{/); assert.match(page, /\.badge\.route-cu9929\{/);
@@ -39,7 +39,7 @@ assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.
 assert.match(page, /\.grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
 assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
 assert.match(page, /近 1 小时平均延迟/);
-assert.match(page, /☁ ↓/); assert.match(page, /☁ ↑/); assert.match(page, /Mbps/);
+assert.match(page, /ICON\.down/); assert.match(page, /ICON\.up/); assert.match(page, /ICON\.cloudDown/); assert.match(page, /ICON\.cloudUp/); assert.doesNotMatch(page, /☁ ↓/); assert.doesNotMatch(page, /☁ ↑/); assert.match(page, /Mbps/);
 assert.match(page, /HIST/); assert.match(page, /h\.length>60/); assert.match(page, /recordHistory\(\);render\(\)/);
 assert.match(page, /\.flag\{[^}]*border-radius:4px/); assert.doesNotMatch(page, /\.flag\{[^}]*border-radius:50%/);
 assert.match(page, /foot2/); assert.match(page, /本月流量 /);
