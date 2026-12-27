@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-46/);
+assert.match(page, /mxprobe 20261227-47/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -151,6 +151,7 @@ assert.match(page, /#1d76c4/); assert.match(page, /#63e6c4/); assert.doesNotMatc
 // Merged settings + traffic-limit modal (mockup probe-settings-merge-20261227ab):
 // one dialog, one card entry, label-left/control-right, equal cancel/save.
 assert.match(page, /settings-modal/); assert.match(page, /探测设置/);
+assert.match(page, /\.settings-modal\{max-width:520px;padding:16px 18px 14px\}/);
 assert.match(page, /流量限制/); assert.match(page, /计数方式/);
 assert.match(page, /提醒阈值/); assert.match(page, /超限动作/);
 assert.match(page, /80% \+ 90%/); assert.match(page, /set-foot/);

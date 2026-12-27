@@ -282,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-46 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-47 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1305,46 +1305,48 @@ body[data-mode="night"] .loginCard h3,body[data-mode="night"] .loginHead h2,
 body[data-mode="night"] .modal h2{color:#f2f8fd}
 body[data-mode="night"] .empty{color:#8fb3c7}
 
-/* Merged settings + traffic-limit modal (20261227-44, mockup
+/* Merged settings + traffic-limit modal, shrunk 20261227-47 (640->520 wide, rows 46->36) (20261227-44, mockup
    probe-settings-merge-20261227ab): one dialog, label-left/control-right
    rows, section heads with blue underline, equal cancel/save. */
-.settings-modal{max-width:640px;padding:24px 28px 22px}
+.settings-modal{max-width:520px;padding:16px 18px 14px}
 .set-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
- padding-bottom:14px;border-bottom:1px solid rgba(140,152,166,.45)}
-.set-head h2{font-size:23px;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.set-head .close{float:none;flex:0 0 auto;font-size:26px;line-height:1}
-.set-sec{padding:4px 0 2px}
-.set-sec+.set-sec{border-top:1px solid rgba(140,152,166,.45);margin-top:8px}
-.set-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px}
-.set-sec-head h3{margin:0;font-size:17px;color:#252d37}
-.set-sec-head h3:after{content:"";display:block;width:30px;height:3px;margin-top:3px;
+ padding-bottom:9px;border-bottom:1px solid rgba(140,152,166,.45)}
+.set-head h2{font-size:18px;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-head .close{float:none;flex:0 0 auto;font-size:22px;min-height:28px;line-height:1}
+.set-sec{padding:2px 0 0}
+.set-sec+.set-sec{border-top:1px solid rgba(140,152,166,.45);margin-top:5px}
+.set-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+.set-sec-head h3{margin:0;font-size:15px;color:#252d37}
+.set-sec-head h3:after{content:"";display:block;width:24px;height:2px;margin-top:2px;
  border-radius:2px;background:#2563eb}
-.set-row{display:grid;grid-template-columns:128px minmax(0,1fr);align-items:center;
- gap:14px;min-height:46px}
-.set-basic{display:grid;grid-template-columns:44px minmax(0,1fr) 68px minmax(0,1fr);align-items:center;gap:10px;min-height:52px}
-.set-lab{font-size:15px;color:#39434f;white-space:nowrap}
+.set-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;
+ gap:10px;min-height:36px}
+.set-basic{display:grid;grid-template-columns:36px minmax(0,1fr) 60px minmax(0,1fr);align-items:center;gap:8px;min-height:42px}
+.set-lab{font-size:13px;color:#39434f;white-space:nowrap}
 .set-ctl{min-width:0}
-.set-ctl input,.set-ctl select{width:100%;height:40px;min-height:40px;border-radius:9px;
- padding:0 12px;font-size:15px;box-sizing:border-box}
-.set-unit{display:flex;align-items:center;gap:10px}
+.set-ctl input,.set-ctl select{width:100%;height:32px;min-height:32px;border-radius:8px;
+ padding:0 9px;font-size:13px;box-sizing:border-box}
+.set-unit{display:flex;align-items:center;gap:7px}
 .set-unit input{flex:1;min-width:0}
-.set-unit span{font-size:14px;font-weight:600;color:#6d7886;white-space:nowrap}
+.set-unit span{font-size:12px;font-weight:600;color:#6d7886;white-space:nowrap}
 .settings-modal .switch-row{background:none;border:0;border-radius:0;box-shadow:none;
- padding:5px 0;margin:0;min-height:46px;font-size:15px;font-weight:400;color:#39434f}
-.settings-modal .switch{flex:0 0 auto}
+ padding:3px 0;margin:0;min-height:36px;font-size:13px;font-weight:400;color:#39434f}
+.settings-modal .switch{flex:0 0 auto;width:46px;height:26px;min-height:26px}
+.settings-modal .switch i{top:4px;left:4px;width:18px;height:18px}
+.settings-modal .switch.on i{left:24px}
 .settings-modal .switch.on{background:#2563eb}
-.settings-modal .seg{gap:4px;padding:3px;border-radius:10px;
+.settings-modal .seg{gap:3px;padding:2px;border-radius:8px;
  background:rgba(226,232,238,.72);border:1px solid rgba(155,167,180,.5)}
-.settings-modal .seg button{flex:1 1 0;min-width:0;min-height:36px;padding:6px 4px;
- border:0;border-radius:7px;background:transparent;color:#5d6876;font-size:14px;white-space:nowrap}
+.settings-modal .seg button{flex:1 1 0;min-width:0;min-height:30px;padding:4px 3px;
+ border:0;border-radius:6px;background:transparent;color:#5d6876;font-size:13px;white-space:nowrap}
 .settings-modal .seg button.on{background:linear-gradient(145deg,#3d4a5c,#2c3847);
  border-color:transparent;color:#fff;font-weight:700}
 .settings-modal .seg button.red{color:#d92d20}
 .settings-modal .seg button.on.red{background:rgba(250,233,234,.92);color:#b4233a;
  box-shadow:inset 0 0 0 1px rgba(196,106,114,.55)}
-.set-note{font-size:12px;line-height:1.5;color:#7c8795;margin:10px 0 0}
-.set-foot{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
-.set-foot button{height:46px;min-height:46px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+.set-note{font-size:11px;line-height:1.45;color:#7c8795;margin:7px 0 0}
+.set-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+.set-foot button{height:38px;min-height:38px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
 .set-foot .cancel{background:rgba(255,255,255,.62);border:1px solid rgba(140,152,166,.6);color:#39434f}
 .settings-modal .set-foot .save{width:auto;margin:0;background:linear-gradient(145deg,#2f6df0,#1d4ed8);color:#fff;border:0}
 body[data-mode="night"] .set-head,body[data-mode="night"] .set-sec+.set-sec{border-color:rgba(96,165,250,.28)}
@@ -1360,13 +1362,13 @@ body[data-mode="night"] .settings-modal .switch.on{background:#2563eb}
 body[data-mode="night"] .set-foot .cancel{background:rgba(22,52,84,.6);border-color:rgba(96,165,250,.4);color:#e8f2f8}
 body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradient(145deg,#2563eb,#1d4ed8)}
 @media(max-width:640px){
- .settings-modal{padding:18px 16px 16px}
- .set-head h2{font-size:20px}
- .set-row{grid-template-columns:92px minmax(0,1fr);gap:10px;min-height:44px}
- .set-basic{grid-template-columns:44px minmax(0,1fr);gap:8px 10px;padding:6px 0}
- .set-lab,.settings-modal .switch-row{font-size:14px}
- .settings-modal .seg button{font-size:13px;padding:6px 2px}
- .set-foot{gap:10px}
+ .settings-modal{padding:14px 13px 12px}
+ .set-head h2{font-size:17px}
+ .set-row{grid-template-columns:80px minmax(0,1fr);gap:8px;min-height:35px}
+ .set-basic{grid-template-columns:36px minmax(0,1fr);gap:6px 8px;padding:4px 0}
+ .set-lab,.settings-modal .switch-row{font-size:13px}
+ .settings-modal .seg button{font-size:12px;padding:4px 2px}
+ .set-foot{gap:8px}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
