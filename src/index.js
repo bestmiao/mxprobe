@@ -168,6 +168,7 @@ export class Store {
           error: String((b.limitState && b.limitState.error) || "").slice(0, 200),
         },
         uptime: num(b.uptime),
+        agentVer: String(b.agentVer || old.agentVer || "").slice(0, 32),
         reportInterval: probeCfg.interval ?? Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
         ipStack,
         ping,
@@ -225,7 +226,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-22 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-23 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -853,7 +854,7 @@ body[data-mode="day"] .switch-row .sw-desc{color:#5b7a90}
  .rates{margin-top:9px}.latwrap{margin-top:9px;padding-top:9px}
  .foot2{margin-top:9px;padding-top:9px}
 }
-/* MX + hosted plain text (20261227-22): no boxes, same font size, aligned,
+/* MX + hosted plain text (20261227-23): no boxes, same font size, aligned,
    color follows accent + day/night. */
 .head{align-items:center;gap:10px}
 .head .logo,.hosted{width:auto;height:auto;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-size:18px;line-height:1.2;font-weight:800;color:#38bdf8;display:inline-flex;align-items:center}
@@ -956,7 +957,7 @@ function routeShort(label){
 function routeRow(s,on){
  if(!on)return '<div class="route-row"></div>';
  var r=s.route||{};
- var when=r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'';
+ var when=(r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'')+(s.agentVer?' · Agent '+s.agentVer:'');
  var names=[['ct','电信'],['cu','联通'],['cm','移动']];
  var chips=names.map(function(n){
   var e=r[n[0]];

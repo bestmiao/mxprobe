@@ -5,6 +5,7 @@ Defaults: report every 5s; Google Cloud 60s with three-net off (egress
 billed). Panel settings (server settings modal) override via the report
 response directive; explicit INTERVAL / THREE_NET=off in conf still win.
 """
+import concurrent.futures
 import hashlib
 import ipaddress
 import json
@@ -19,6 +20,7 @@ import threading
 import time
 import urllib.request
 
+AGENT_VER = "20261227-23"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -735,13 +737,15 @@ def _parse_icmp6_reply(data, ident=None, seq=None):
     return itype
 
 
-def trace_hops_icmp6(target, max_hops=30, wait=1.0):
+def trace_hops_icmp6(target, max_hops=30, wait=0.7):
     """ICMPv6 traceroute (agent runs as root; kernel fills checksum)."""
     hops = []
     ident = os.getpid() & 0xFFFF
     with socket.socket(socket.AF_INET6, socket.SOCK_RAW,
                        socket.IPPROTO_ICMPV6) as s:
         for ttl in range(1, max_hops + 1):
+            if ttl > 6 and not hops:
+                break  # ICMPv6 replies filtered; let the UDP trace try
             found = None
             for attempt in range(2):
                 seq = ttl * 2 + attempt
@@ -769,6 +773,60 @@ def trace_hops_icmp6(target, max_hops=30, wait=1.0):
     return hops
 
 
+def _parse_errqueue6(ancdata):
+    """(offender_ip, icmp6_type, code) from an IPV6_RECVERR cmsg, or None.
+
+    struct sock_extended_err { u32 errno; u8 origin, type, code, pad;
+    u32 info, data; sockaddr_in6 offender; } -- origin 3 = ICMPv6.
+    """
+    for level, typ, data in ancdata:
+        if level != socket.IPPROTO_IPV6 or typ != 25 or len(data) < 44:
+            continue
+        if data[4] != 3:  # SO_EE_ORIGIN_ICMP6
+            continue
+        offender = socket.inet_ntop(socket.AF_INET6, data[24:40])
+        return offender, data[5], data[6]
+    return None
+
+
+def trace_hops_udp6(target, max_hops=30, wait=0.7):
+    """UDP traceroute via the socket error queue; needs no raw socket.
+
+    Cheap IPv6-only VPS are often LXC/OpenVZ containers where CAP_NET_RAW
+    is dropped, so the raw ICMPv6 trace gets nothing and every carrier
+    reads unknown. A connected UDP socket with IPV6_RECVERR receives the
+    ICMPv6 time-exceeded / port-unreachable errors (with the hop address)
+    through MSG_ERRQUEUE without any privilege.
+    """
+    hops = []
+    for ttl in range(1, max_hops + 1):
+        if ttl > 6 and not hops:
+            break
+        found = None
+        for attempt in range(2):
+            try:
+                with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as s:
+                    s.setsockopt(socket.IPPROTO_IPV6, 25, 1)  # IPV6_RECVERR
+                    s.setsockopt(socket.IPPROTO_IPV6,
+                                 socket.IPV6_UNICAST_HOPS, ttl)
+                    s.connect((target, 33434 + ttl, 0, 0))
+                    s.send(b"mxprobe-route")
+                    s.settimeout(wait)
+                    _data, anc, _flags, _addr = s.recvmsg(
+                        2048, 1024, socket.MSG_ERRQUEUE)
+                parsed = _parse_errqueue6(anc)
+                if parsed and parsed[1] in (1, 3):
+                    found = parsed
+                    break
+            except (OSError, socket.timeout):
+                pass
+        if found:
+            hops.append(found[0])
+            if found[1] == 1 or found[0] == target:
+                return hops
+    return hops
+
+
 def parse_traceroute6(out):
     hops = []
     for line in out.splitlines():
@@ -779,14 +837,22 @@ def parse_traceroute6(out):
 
 
 def trace_hops6(target):
-    """IPv6 trace: raw ICMPv6 first, traceroute -6 binary fallback."""
+    """IPv6 trace: raw ICMPv6, then unprivileged UDP, then the binary.
+
+    Keep whichever trace reaches the target, else the longest one. The
+    UDP error-queue trace matters on container VPS without CAP_NET_RAW,
+    where the raw trace silently returns nothing.
+    """
     hops = []
-    try:
-        hops = trace_hops_icmp6(target)
-    except OSError:
-        pass
-    if hops and hops[-1] == target:
-        return hops
+    for fn in (trace_hops_icmp6, trace_hops_udp6):
+        try:
+            cand = fn(target)
+        except OSError:
+            cand = []
+        if cand and cand[-1] == target:
+            return cand
+        if len(cand) > len(hops):
+            hops = cand
     exe = shutil.which("traceroute")
     if not exe:
         return hops
@@ -794,7 +860,7 @@ def trace_hops6(target):
         try:
             out = subprocess.run(
                 [exe, "-n", "-q", "1", "-w", "1", "-m", "30"] + extra + [target],
-                capture_output=True, text=True, timeout=60).stdout
+                capture_output=True, text=True, timeout=40).stdout
         except (OSError, subprocess.TimeoutExpired):
             continue
         cand = parse_traceroute6(out)
@@ -805,7 +871,7 @@ def trace_hops6(target):
     return hops
 
 
-def _dns_txt_query(name, server, timeout=2.0):
+def _dns_txt_query(name, server, timeout=1.2):
     """Minimal DNS TXT lookup (stdlib has no TXT resolver)."""
     txid = struct.unpack("!H", os.urandom(2))[0]
     qname = b"".join(struct.pack("B", len(p)) + p.encode()
@@ -884,7 +950,7 @@ def asn_of(ip):
             servers = list(dict.fromkeys(_nameservers()))
             if addr.version == 6:  # v6-only hosts: query over IPv6 first
                 servers.sort(key=lambda x: ":" not in x)
-            for server in servers[:8]:
+            for server in servers[:4]:
                 try:
                     texts = _dns_txt_query(name, server)
                 except OSError:
@@ -896,9 +962,51 @@ def asn_of(ip):
                     break
     except ValueError:
         pass
+    if asn is None:
+        asn = _asn_ripestat(ip)
     if asn is not None:  # never cache a failed lookup for the process life
         _asn_cache[ip] = asn
     return asn
+
+
+def _asn_ripestat(ip):
+    """Origin ASN via RIPEstat HTTPS when the Cymru DNS lookup fails.
+
+    IPv6-only hosts often may only query the provider's resolver, so
+    direct UDP/53 to Cymru's servers times out for every hop and the
+    route reads unknown even though the trace itself worked. HTTPS
+    (which the panel report already proves) is the fallback.
+    """
+    try:
+        if not ipaddress.ip_address(ip).is_global:
+            return None
+        req = urllib.request.Request(
+            "https://stat.ripe.net/data/prefix-overview/data.json?resource=" + ip,
+            headers={"user-agent": "mxprobe-agent"})
+        with urllib.request.urlopen(req, timeout=4) as r:
+            data = json.loads(r.read() or b"{}")
+        asns = (data.get("data") or {}).get("asns") or []
+        if asns and str(asns[0].get("asn", "")).isdigit():
+            return int(asns[0]["asn"])
+    except Exception:
+        pass
+    return None
+
+
+def hop_asns(hops):
+    """ASNs for hops in order, looked up in parallel (unique hops only).
+
+    Serial lookups made a full three-carrier check take minutes when
+    DNS was slow, so the panel sat on unknown long after a reinstall.
+    """
+    uniq = list(dict.fromkeys(hops))
+    found = {}
+    if uniq:
+        with concurrent.futures.ThreadPoolExecutor(
+                max_workers=min(8, len(uniq))) as pool:
+            for ip, asn in zip(uniq, pool.map(hop_asn, uniq)):
+                found[ip] = asn
+    return [found.get(h) for h in hops]
 
 
 def hop_asn(ip):
@@ -978,13 +1086,15 @@ def classify_route(carrier, asns):
     return CLASSIFIERS[carrier](asns)
 
 
-def route_check():
+def route_check(publish=None):
     """Traceroute to each carrier's China targets; classify per carrier.
 
     The Shanxi target is primary (that is where the user is); the extra
     target only fills in when the primary path shows no backbone ASN, so
     a premium hop toward another city cannot relabel the Shanxi path.
-    No cross-carrier "best" badge.
+    No cross-carrier "best" badge. Carriers run in parallel and each
+    result is published as soon as it lands: serial traces plus serial
+    ASN lookups took minutes, leaving the panel on unknown.
     """
     at = int(time.time())
     unknown = {k: _route({"ct": "电信未知", "cu": "联通未知",
@@ -993,8 +1103,8 @@ def route_check():
     v6only = ip_stack(load_conf()) == "v6only" or not _has_v4()
     if v6only and not _has_v6():
         return {**unknown, "at": at}
-    per = {}
-    for key, targets in PING_TARGETS.items():
+
+    def one(key, targets):
         result = unknown[key]
         # Pure-IPv6 host (shared IPv4 egress): trace over IPv6 to the
         # carrier v6 targets; a v4 trace would classify the NAT exit.
@@ -1005,11 +1115,17 @@ def route_check():
                 continue
             hops = trace_hops6(target) if v6only else trace_hops(target)
             # Keep hop order and repeats: GIA needs >=2 CN2 hops in order.
-            asns = [hop_asn(h) for h in hops]
-            result = classify_route(key, asns)
+            result = classify_route(key, hop_asns(hops))
             if result["kind"] != "unknown":
                 break
-        per[key] = result
+        if publish:
+            publish(key, result, at)
+        return key, result
+
+    per = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        for key, result in pool.map(lambda kv: one(*kv), PING_TARGETS.items()):
+            per[key] = result
     per["at"] = at
     return per
 
@@ -1021,8 +1137,12 @@ def route_loop():
                 _route_cache.clear()
             time.sleep(10)
             continue
+        def publish(key, result, at):
+            with _route_lock:
+                _route_cache[key] = result
+                _route_cache["at"] = at
         try:
-            result = route_check()
+            result = route_check(publish)
             with _route_lock:
                 _route_cache.clear()
                 _route_cache.update(result)
@@ -1126,6 +1246,7 @@ def main():
                 "error": str(state.get("limitError") or "")[:200],
             },
             "uptime": uptime,
+            "agentVer": AGENT_VER,
             "reportInterval": _probe.get("interval", INTERVAL),
             "ipStack": ip_stack(conf),
             "threeNet": bool(_probe.get("ping") or _probe.get("route")),

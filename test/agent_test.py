@@ -218,3 +218,30 @@ assert agent._parse_icmp6_reply(_echo6, 4242, 8) is None
 _te6 = bytes([3, 0, 0, 0, 0, 0, 0, 0]) + bytes(40) + _st6.pack("!BBHHH", 128, 0, 0, 4242, 7)
 assert agent._parse_icmp6_reply(_te6, 4242, 7) == 3
 assert agent.asn_of("fe80::1") is None  # link-local never hits ASN lookup
+
+# UDP error-queue trace (no CAP_NET_RAW on container VPS): cmsg parsing.
+import socket as _sock6
+_err = _st6.pack("I", 111) + bytes([3, 1, 4, 0]) + bytes(8) \
+    + _st6.pack("!H", 0) + bytes(6) + _sock6.inet_pton(
+        _sock6.AF_INET6, "2408:8899::8") + bytes(4)
+assert agent._parse_errqueue6(
+    [(_sock6.IPPROTO_IPV6, 25, _err)]) == ("2408:8899::8", 1, 4)
+assert agent._parse_errqueue6([(_sock6.IPPROTO_IPV6, 25, bytes(44))]) is None
+assert agent.trace_hops_udp6("::1", max_hops=3) == ["::1"]  # loopback, no raw
+
+# Route check: carriers in parallel, each published as it lands, ASN
+# lookups parallel -- serial made the panel sit on unknown for minutes.
+_orig = (agent.ip_stack, agent._has_v4, agent._has_v6,
+         agent.trace_hops6, agent.hop_asn)
+agent.ip_stack = lambda conf=None: "v6only"
+agent._has_v4 = lambda: False
+agent._has_v6 = lambda: True
+agent.trace_hops6 = lambda target: ["2408:8000::1", target]
+agent.hop_asn = lambda ip: {"2408:8000::1": 4837}.get(ip)
+_published = {}
+_result = agent.route_check(lambda k, r, at: _published.update({k: r}))
+assert _result["cu"]["label"] == "联通 4837", _result
+assert set(_published) == {"ct", "cu", "cm"}
+assert agent.hop_asns(["2408:8000::1", "2408:8000::1", "x"]) == [4837, 4837, None]
+(agent.ip_stack, agent._has_v4, agent._has_v6,
+ agent.trace_hops6, agent.hop_asn) = _orig
