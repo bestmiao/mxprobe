@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-29/);
+assert.match(page, /mxprobe 20261227-30/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -58,7 +58,7 @@ assert.match(page, /routeRow\(s,on\)/);
 assert.match(page, /\.badge\.route-gia\{/); assert.match(page, /\.badge\.route-cu9929\{/);
 assert.match(page, /\.badge\.route-cmi\{/); assert.match(page, /\.badge\.route-normal\{/);
 assert.match(page, /回程线路/); assert.match(page, /电信 163/); assert.match(page, /route-cmin2/); assert.match(page, /route-row/);
-assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.match(page, /latSection\(s,on\)/); assert.match(page, /squares/); assert.match(page, /ip-pill/); assert.match(page, /head-sum/); assert.match(page, /到期/); assert.match(page, /丢包率/);
+assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.match(page, /latSection\(s,on\)/); assert.match(page, /squares/); assert.match(page, /ip-pill/); assert.match(page, /到期/); assert.match(page, /丢包率/);
 assert.match(page, /\.grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
 // Reference-sized cards (~600x485 admin) + hidden page scrollbar (wheel still scrolls).
 assert.match(page, /\.wrap\{max-width:1880px/); assert.match(page, /\.srv-head\{height:50px;flex:0 0 50px/); assert.match(page, /\.metric2\{height:64px;flex:0 0 64px/); assert.match(page, /\.card-body\{padding:16px 18px\}/); assert.match(page, /\.route-row\{height:24px;flex:0 0 24px;margin:0 0 12px\}/);
@@ -104,8 +104,16 @@ assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
 assert.match(page, /flagcdn\.com\/w80\//);
 assert.match(page, /ADMIN\?s\.ip:''/);
 // Header summary per Gomami mockup; no stat cards.
-assert.match(page, /在线 '/);
-assert.doesNotMatch(page, /class="stats"/);
+assert.match(page, /台在线/);
+// Globe top panel (mockup probe-globe-20261227v): 3x2 stats + dot globe,
+// city markers from CF cf data on report, contained in panel.
+assert.match(page, /class="top-panel"/); assert.match(page, /内存用量/); assert.match(page, /硬盘用量/);
+assert.match(page, /实时下行/); assert.match(page, /实时上行/); assert.match(page, /累计流量/); assert.match(page, /本月流量/);
+assert.match(page, /id="globe"/); assert.match(page, /drawGlobe\(\);/); assert.match(page, /globe-tag/);
+assert.match(page, /CITY_ZH/); assert.match(page, /inLand/);
+// Globe drag-rotate: pointer drag turns lon/lat, rotation survives re-render.
+assert.match(page, /bindGlobeDrag/); assert.match(page, /pointerdown/); assert.match(page, /pointermove/);
+assert.match(page, /GLOBE_ROT/); assert.match(page, /cursor:grab/); assert.match(page, /touch-action:pan-y/);
 // Traffic limit UI: progress on card, settings modal, polling paused while open.
 assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
 assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
@@ -316,5 +324,12 @@ r = await call("/api/state", { headers: { cookie } }); data = await r.json();
 const v6r = data.servers.find(x => x.id === "v6only1");
 assert.equal(v6r.route.cu.label, "联通 9929");
 assert.equal(v6r.route.ct.asn, 4134);
+
+// Globe marker geo: city/lat/lon from report are stored for the panel.
+await storeObj.fetch(new Request("https://do/report", { method: "POST",
+  body: JSON.stringify({ ...report, agentId: "geo1", city: "Hong Kong", lat: 22.3, lon: 114.2 }) }));
+r = await call("/api/state", { headers: { cookie } }); data = await r.json();
+const geo = data.servers.find(x => x.id === "geo1");
+assert.equal(geo.city, "Hong Kong"); assert.equal(geo.lat, 22.3); assert.equal(geo.lon, 114.2);
 
 console.log("panel tests passed");
