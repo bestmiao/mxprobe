@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-3 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-4 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -373,7 +373,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .card{background:linear-gradient(165deg,#0d2a3f,#0a2236);border:1px solid #1d4258;border-radius:18px;padding:0;overflow:visible}
 .card.add{padding:16px}.card.modal{padding:20px}.card.empty{padding:28px 16px}
 .srv-head{height:60px;flex:0 0 60px;padding:14px 18px;border-bottom:1px solid #1d4258;align-items:center;overflow:visible}
-.srv-name{height:26px;line-height:26px;font-size:20px}
+.srv-name{height:24px;line-height:24px;font-size:18px}
 .flag{width:32px;height:22px;border-radius:4px}
 .dot{width:13px;height:13px;background:#22d3ee;margin:0;flex:0 0 auto}
 .dot.off{background:#5b7183}
@@ -381,27 +381,30 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .ip-pill.off{border-color:#5b7183;color:#8fb3c7}
 .card-body{padding:13px 18px 15px;display:flex;flex-direction:column}
 .route-row{margin:0 0 15px}
-.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dual>*{min-width:0;overflow:hidden}
+.srv-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.route-row .badge{min-width:0}
 .metric2{height:66px;flex:0 0 66px;min-width:0}
-.m2-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px;line-height:24px;font-size:15px;white-space:nowrap}
-.m2-head .lab{display:flex;align-items:center;min-width:0}
-.m2-head b{font-size:16px;font-weight:700;white-space:nowrap}
+.m2-head{display:flex;align-items:center;justify-content:space-between;gap:4px;height:22px;line-height:22px;font-size:13px;white-space:nowrap;overflow:hidden}
+.m2-head .lab{display:flex;align-items:center;flex:0 0 auto;min-width:0}
+.m2-head b{font-size:13px;font-weight:700;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .m2-head b.warn{color:#f5c542}.m2-head b.over{color:#ff7a8a}
-.ic{width:20px;height:20px;flex:0 0 auto;margin-right:7px;color:#d7e7f2}
+.ic{width:16px;height:16px;flex:0 0 auto;margin-right:4px;color:#d7e7f2}
 .metric2 .bar{height:5px;background:#35505f;margin-top:8px}
 .metric2 .bar i{background:#22d3ee}
 .metric2 .bar i.warn{background:#f5c542}.metric2 .bar i.over{background:#f43f5e}
-.m2-detail{height:18px;line-height:18px;margin-top:5px;text-align:right;color:#8fb3c7;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m2-detail{height:16px;line-height:16px;margin-top:4px;text-align:right;color:#8fb3c7;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rates{margin-top:4px}
-.rate-line{display:flex;align-items:center;justify-content:space-between;height:32px;line-height:32px}
-.rate-line .arr{font-size:19px;color:#d7e7f2}
-.rate-line b{color:#22d3ee;font-size:19px;font-weight:800;white-space:nowrap}
-.cum-line{display:flex;align-items:center;justify-content:space-between;height:27px;line-height:27px;color:#a9c6d8;font-size:15px}
-.cum-line b{color:#e8f2f8;font-size:16px;white-space:nowrap}
+.rate-line{display:flex;align-items:center;justify-content:space-between;gap:4px;height:30px;line-height:30px;overflow:hidden}
+.rate-line .arr{font-size:16px;color:#d7e7f2;flex:0 0 auto}
+.rate-line b{color:#22d3ee;font-size:16px;font-weight:800;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.cum-line{display:flex;align-items:center;justify-content:space-between;gap:4px;height:25px;line-height:25px;color:#a9c6d8;font-size:13px;overflow:hidden}
+.cum-line b{color:#e8f2f8;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .latwrap{position:relative;border-top:1px solid #1d4258;margin-top:13px;padding-top:13px}
-.lat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:32px;font-size:15px;white-space:nowrap}
-.lat-head .lab{display:flex;align-items:center}
-.lat-pill{border:1.5px solid #2ee6a8;color:#2ee6a8;border-radius:9px;padding:3px 10px;min-width:66px;text-align:center;font-weight:700;font-size:15px;white-space:nowrap}
+.lat-head{display:flex;align-items:center;justify-content:space-between;gap:4px;height:30px;font-size:13px;white-space:nowrap;overflow:hidden}
+.lat-head .lab{display:flex;align-items:center;flex:0 0 auto;min-width:0}
+.lat-pill{border:1.5px solid #2ee6a8;color:#2ee6a8;border-radius:8px;padding:2px 7px;min-width:54px;text-align:center;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lat-pill.y{border-color:#f5c542;color:#f5c542}.lat-pill.r{border-color:#ff7a8a;color:#ff7a8a}.lat-pill.gray{border-color:#5b7183;color:#8fb3c7}
 .squares{display:flex;gap:3px;margin-top:11px;height:9px}
 .squares i{flex:1;border-radius:2px;background:#2b4657;min-width:0}
@@ -413,9 +416,9 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .pop .prow2 .pn{flex:1}.pop .prow2 .pms2{width:84px;text-align:right}.pop .prow2 .pl2{width:52px;text-align:right}
 .pop .pop-route{margin-top:10px;color:#8fb3c7;font-size:13px}
 .foot2{border-top:1px solid #1d4258;margin-top:14px;padding-top:13px}
-.foot-line{display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px;font-size:15px;white-space:nowrap}
-.foot-line .lab{display:flex;align-items:center}
-.foot-line b{font-size:16px;white-space:nowrap}
+.foot-line{display:flex;align-items:center;justify-content:space-between;gap:4px;height:26px;font-size:13px;white-space:nowrap;overflow:hidden}
+.foot-line .lab{display:flex;align-items:center;flex:0 0 auto;min-width:0}
+.foot-line b{font-size:14px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .foot-line b.on{color:#22d3ee}.foot-line b.off{color:#8fb3c7}
 .srv-ops{margin-top:12px}
 @media(max-width:760px){
@@ -428,9 +431,9 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
  .srv-head{height:58px;flex-basis:58px;padding:12px 15px}
  .srv-name{font-size:19px}
  .card-body{padding:12px 15px 14px}
- .dual{gap:16px}
- .m2-head{font-size:14px}.m2-head b{font-size:15px}.ic{width:18px;height:18px;margin-right:5px}
- .rate-line b{font-size:18px}
+ .dual{gap:12px}
+ .m2-head{font-size:13px}.m2-head b{font-size:13px}.ic{width:16px;height:16px;margin-right:4px}
+ .rate-line b{font-size:16px}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
@@ -480,7 +483,7 @@ function monthMetric(s){
  var act=l.action==='throttle'?(s.limitState&&s.limitState.throttled?' · 已限速 '+l.throttleMbps+' Mbps':' · 超限限速 '+l.throttleMbps+' Mbps'):l.action==='shutdown'?' · 超限自动关机':'';
  var err=s.limitState&&s.limitState.error?' · '+s.limitState.error:'';
  var detail=Math.round(p)+'%'+(cls?' · '+status:'');
- return metric2(ICON.month,'月度',shortUsed(used)+'/'+l.gb+' GB',p,detail,cls,'本月流量 '+fmt(used)+' / '+l.gb+' GB · 已用 '+Math.round(p)+'% · '+status+act+err+' · 剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置');
+ return metric2(ICON.month,'月度',shortUsed(used)+'/'+l.gb+'GB',p,detail,cls,'本月流量 '+fmt(used)+' / '+l.gb+' GB · 已用 '+Math.round(p)+'% · '+status+act+err+' · 剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置');
 }
 function latCls(ms,loss){if(ms==null)return 'gray';if(loss>10||ms>300)return 'r';if(loss>0&&loss>5||ms>200)return 'y';return ''}
 function latSection(s,on){

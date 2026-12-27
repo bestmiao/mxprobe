@@ -26,9 +26,9 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-3/);
+assert.match(page, /mxprobe 20261227-4/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
-assert.match(page, /\.rate-line b\{color:#22d3ee;font-size:19px/);
+assert.match(page, /\.rate-line b\{color:#22d3ee;font-size:16px/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/);
 // Route badge (host -> China): colored per backbone, tooltip detail.
 assert.match(page, /routeRow\(s,on\)/);
