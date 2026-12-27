@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-39/);
+assert.match(page, /mxprobe 20261227-40/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -319,13 +319,17 @@ assert.match(page, /pingV\(s\)/); assert.doesNotMatch(page, /var PINGV='v4'/);
 // v6only report: stale v4 ping + route (shared NAT egress) are dropped.
 await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
   body: JSON.stringify({ ...report, agentId: "v6only1", ipStack: "v6only", route: {},
-    ping: { at: 1, ct: { v4: { ms: 10, loss: 0 }, v6: { ms: 88, loss: 0 } } } }) });
+    ping: { at: 1, ct: { v4: { ms: 10, loss: 0 }, v6: { ms: 88, loss: 0, via: "tcp" } },
+      cu: { v6: { ms: 90, loss: 20, via: "bogus" } } } }) });
 r = await call("/api/state", { headers: { cookie } });
 data = await r.json();
 const v6s = data.servers.find(x => x.id === "v6only1");
 assert.equal(v6s.ipStack, "v6only");
 assert.equal(v6s.ping.ct.v4, undefined);
 assert.equal(v6s.ping.ct.v6.ms, 88);
+assert.equal(v6s.ping.ct.v6.via, "tcp"); // 禁ping fallback method kept
+assert.equal(v6s.ping.cu.v6.via, undefined); // unknown method dropped
+assert.match(page, /e\.via\.toUpperCase\(\)/);
 assert.deepEqual(v6s.route, {});
 
 // GCP report-only (threeNet:false): stale ping + route cleared, rates kept.

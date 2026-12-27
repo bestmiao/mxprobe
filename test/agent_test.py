@@ -87,8 +87,53 @@ try:
     r = agent.ping_one("240e:4c:4008::1", True, agent.ROUTE_EXTRA_TARGETS_V6["ct"])
 finally:
     agent.subprocess.run = _orig_run
-assert r == {"ms": 15, "loss": 0}, r
+assert r == {"ms": 15, "loss": 0, "via": "icmp"}, r
 assert _calls == ["240e:4c:4008::1", "240e:4c:4808::1"], _calls
+
+# 禁ping (ICMP silent on both targets): fall back to TCP SYN against
+# the same target IPs, then UDP DNS; only all-silent is 不通.
+def _silent_run(cmd, **kw):
+    return _PingOut("20 packets transmitted, 0 received, 100% packet loss")
+agent.subprocess.run = _silent_run
+_orig_tcp, _orig_udp = agent.tcp_probe, agent.udp_dns_probe
+try:
+    agent.tcp_probe = lambda h, v6: {"ms": 18, "loss": 0, "via": "tcp"} \
+        if h == "240e:4c:4008::1" else None
+    agent.udp_dns_probe = lambda h, v6: (_ for _ in ()).throw(
+        AssertionError("udp must not run when tcp answered"))
+    r = agent.ping_one("240e:4c:4008::1", True, "240e:4c:4808::1")
+    assert r == {"ms": 18, "loss": 0, "via": "tcp"}, r
+    agent.tcp_probe = lambda h, v6: None
+    agent.udp_dns_probe = lambda h, v6: {"ms": 21, "loss": 20, "via": "dns"} \
+        if h == "240e:4c:4808::1" else None
+    r = agent.ping_one("240e:4c:4008::1", True, "240e:4c:4808::1")
+    assert r == {"ms": 21, "loss": 20, "via": "dns"}, r
+    agent.udp_dns_probe = lambda h, v6: None
+    r = agent.ping_one("240e:4c:4008::1", True, "240e:4c:4808::1")
+    assert r == {"ms": None, "loss": 100}, r
+finally:
+    agent.subprocess.run = _orig_run
+    agent.tcp_probe, agent.udp_dns_probe = _orig_tcp, _orig_udp
+
+# TCP sample: SYN-ACK (open) and RST (refused) both measure; UDP DNS
+# sample: any reply with matching id measures.
+import socket as _socket, threading as _threading
+_srv = _socket.socket(); _srv.setsockopt(_socket.SOL_SOCKET, _socket.SO_REUSEADDR, 1)
+_srv.bind(("127.0.0.1", 0)); _srv.listen(5)
+_port = _srv.getsockname()[1]
+_orig_port = agent.TCP_PROBE_PORT
+agent.TCP_PROBE_PORT = _port
+try:
+    assert agent._tcp_sample("127.0.0.1", False) is not None
+    _srv.close()
+    assert agent._tcp_sample("127.0.0.1", False) is not None  # RST = reply
+finally:
+    agent.TCP_PROBE_PORT = _orig_port
+# UDP DNS query packet shape (sandbox blocks UDP send; live reply
+# path is _udp_dns_sample matching id + source host).
+_q = agent._dns_query(0x1234, True)
+assert _q[:2] == b"\x12\x34" and _q[-4:-2] == b"\x00\x1c", _q.hex()
+assert agent._dns_query(1, False)[-4:-2] == b"\x00\x01"
 
 # Route classification: forced binary per carrier, never unknown.
 # Telecom 163/GIA: any CN2/CTGNet evidence is GIA, else 163.

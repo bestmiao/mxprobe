@@ -54,6 +54,8 @@ function sanitizePing(b) {
       out[k][v] = {
         ms: x.ms == null ? null : Math.round(clamp(x.ms, 0, 10000, 0)),
         loss: Math.round(clamp(x.loss, 0, 100, 100)),
+        // 禁ping fallback method: tcp/dns measured the same target.
+        via: ["icmp", "tcp", "dns"].includes(x.via) ? x.via : undefined,
       };
     }
   }
@@ -278,7 +280,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-39 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-40 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -519,7 +521,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .latwrap:hover .pop,.latwrap:focus-within .pop{display:block}
 .pop h4{margin:0 0 8px;font-size:15px}
 .pop .prow2{display:flex;align-items:center;height:34px;border-bottom:1px solid #1d4258;font-size:15px}
-.pop .prow2 .pn{flex:1}.pop .prow2 .pms2{width:84px;text-align:right}.pop .prow2 .pl2{width:52px;text-align:right}
+.pop .prow2 .pn{flex:1}.pop .prow2 .pms2{width:112px;text-align:right}.pop .prow2 .pl2{width:52px;text-align:right}
 .pop .pop-route{margin-top:10px;color:#8fb3c7;font-size:13px}
 .foot2{border-top:1px solid #1d4258;margin-top:14px;padding-top:13px}
 .foot-line{display:flex;align-items:center;justify-content:space-between;gap:4px;height:26px;font-size:13px;white-space:nowrap;overflow:hidden}
@@ -1249,7 +1251,7 @@ function latSection(s,on){
  var names=[['cu','联通'],['ct','电信'],['cm','移动']];
  var rows=names.map(function(n){
   var e=((s.ping||{})[n[0]]||{})[v];
-  return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pms2">'+(!e?'—':e.ms==null?'不通':e.ms+' ms')+'</span><span class="pl2">'+(!e||e.ms==null?'—':e.loss+'%')+'</span></div>';
+  return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pms2">'+(!e?'—':e.ms==null?'不通':e.ms+' ms'+(e.via&&e.via!=='icmp'?' '+e.via.toUpperCase():''))+'</span><span class="pl2">'+(!e||e.ms==null?'—':e.loss+'%')+'</span></div>';
  }).join('');
  var r=s.route||{};
  var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');

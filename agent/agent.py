@@ -6,11 +6,13 @@ billed). Panel settings (server settings modal) override via the report
 response directive; explicit INTERVAL / THREE_NET=off in conf still win.
 """
 import concurrent.futures
+import errno
 import hashlib
 import ipaddress
 import json
 import os
 import platform
+import select
 import shutil
 import socket
 import re
@@ -20,7 +22,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-29"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-40"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -51,6 +53,18 @@ PING_FALLBACK_V4 = {
 }
 PING_COUNT = 20     # packets per round; loss in 5% steps
 PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
+# Some carrier DNS anycast nodes drop ICMP echo entirely (禁ping) while
+# the host is perfectly reachable -- panel showed 不通 for CT/CU v6.
+# When ICMP is silent, measure the SAME target IP another way so the
+# path (and latency) is unchanged: TCP SYN to port 53 (SYN-ACK or RST
+# both prove the round trip), then a UDP DNS query to port 53 (any
+# reply, even REFUSED, proves it). Only if all three are silent is the
+# carrier truly unmeasurable.
+TCP_PROBE_PORT = 53
+TCP_PROBE_COUNT = 10   # samples; loss in 10% steps
+TCP_PROBE_TIMEOUT = 2.0
+UDP_PROBE_COUNT = 5    # samples; loss in 20% steps
+UDP_PROBE_TIMEOUT = 1.5
 _ping_cache = {}
 _ping_lock = threading.Lock()
 ROUTE_INTERVAL = 30 * 24 * 3600  # route check once at startup (install), then monthly
@@ -573,7 +587,124 @@ def parse_ping(out):
     return {"ms": ms, "loss": loss}
 
 
-def ping_one(host, v6, fallback=None):
+def _median_ms(times):
+    times = sorted(times)
+    n = len(times)
+    return round(times[n // 2] if n % 2
+                 else (times[n // 2 - 1] + times[n // 2]) / 2)
+
+
+def _samples_result(times, total, via):
+    if not times:
+        return None
+    return {"ms": _median_ms(times),
+            "loss": round((total - len(times)) * 100 / total), "via": via}
+
+
+def _parallel_samples(fn, count, stagger):
+    """Run count samples staggered in threads; collect non-None ms."""
+    times = []
+    lock = threading.Lock()
+    def run(i):
+        if i:
+            time.sleep(stagger * i)
+        try:
+            ms = fn(i)
+        except Exception:
+            ms = None
+        if ms is not None:
+            with lock:
+                times.append(ms)
+    threads = [threading.Thread(target=run, args=(i,)) for i in range(count)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(TCP_PROBE_TIMEOUT + stagger * count + 2)
+    return times
+
+
+def _tcp_sample(host, v6):
+    """One TCP SYN round trip to port 53, ms or None.
+
+    SYN-ACK (open) and RST (refused) both come from the target host
+    stack, so both measure the real path even when ICMP echo is
+    dropped. A dropped SYN (firewall) times out -> None.
+    """
+    fam = socket.AF_INET6 if v6 else socket.AF_INET
+    s = socket.socket(fam, socket.SOCK_STREAM)
+    try:
+        s.setblocking(False)
+        start = time.monotonic()
+        err = s.connect_ex((host, TCP_PROBE_PORT))
+        if err in (0, errno.ECONNREFUSED):
+            return (time.monotonic() - start) * 1000
+        if err not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY):
+            return None
+        _, writable, _ = select.select([], [s], [], TCP_PROBE_TIMEOUT)
+        if not writable:
+            return None
+        err = s.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+        if err in (0, errno.ECONNREFUSED):
+            return (time.monotonic() - start) * 1000
+        return None
+    except OSError:
+        return None
+    finally:
+        try:
+            # RST on close: no TIME_WAIT pile-up from probe connects.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
+                         struct.pack("ii", 1, 0))
+        except OSError:
+            pass
+        s.close()
+
+
+def tcp_probe(host, v6):
+    times = _parallel_samples(lambda i: _tcp_sample(host, v6),
+                              TCP_PROBE_COUNT, 0.08)
+    return _samples_result(times, TCP_PROBE_COUNT, "tcp")
+
+
+def _dns_query(ident, v6):
+    qname = b"".join(bytes([len(p)]) + p.encode()
+                     for p in "www.baidu.com".split(".")) + b"\0"
+    qtype = 28 if v6 else 1  # AAAA / A
+    return (struct.pack("!HHHHHH", ident, 0x0100, 1, 0, 0, 0)
+            + qname + struct.pack("!HH", qtype, 1))
+
+
+def _udp_dns_sample(host, v6, ident):
+    """One UDP DNS query round trip to port 53, ms or None.
+
+    Any response (even REFUSED -- carrier DNS often only serves its
+    own customers) proves the round trip to the target.
+    """
+    fam = socket.AF_INET6 if v6 else socket.AF_INET
+    s = socket.socket(fam, socket.SOCK_DGRAM)
+    try:
+        s.settimeout(UDP_PROBE_TIMEOUT)
+        start = time.monotonic()
+        s.sendto(_dns_query(ident, v6), (host, 53))
+        while True:
+            data, addr = s.recvfrom(2048)
+            if addr[0] == host and len(data) >= 2 \
+                    and struct.unpack("!H", data[:2])[0] == ident:
+                return (time.monotonic() - start) * 1000
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
+def udp_dns_probe(host, v6):
+    base = int(time.time()) & 0x7FFF
+    times = _parallel_samples(
+        lambda i: _udp_dns_sample(host, v6, base + i),
+        UDP_PROBE_COUNT, 0.15)
+    return _samples_result(times, UDP_PROBE_COUNT, "dns")
+
+
+def _icmp_ping(host, v6):
     cmd = ["ping", "-6" if v6 else "-4", "-c", str(PING_COUNT),
            "-i", PING_GAP, "-W", "2", host]
     try:
@@ -582,11 +713,30 @@ def ping_one(host, v6, fallback=None):
     except (OSError, subprocess.TimeoutExpired):
         out = ""
     r = parse_ping(out)
-    if r["ms"] is None and fallback and fallback != host:
-        # Primary DNS silent on ICMP (v6 anycast often is): try the
-        # carrier's second DNS before calling the carrier unmeasurable.
-        return ping_one(fallback, v6)
+    if r["ms"] is not None:
+        r["via"] = "icmp"
     return r
+
+
+def ping_one(host, v6, fallback=None):
+    r = _icmp_ping(host, v6)
+    if r["ms"] is not None:
+        return r
+    # ICMP silent: 禁ping is not 不通. Try the carrier's second DNS on
+    # ICMP first (same measurement), then TCP SYN / UDP DNS against
+    # both targets -- same IPs, same path, no echo needed.
+    hosts = [host]
+    if fallback and fallback != host:
+        hosts.append(fallback)
+        r = _icmp_ping(fallback, v6)
+        if r["ms"] is not None:
+            return r
+    for probe in (tcp_probe, udp_dns_probe):
+        for h in hosts:
+            r = probe(h, v6)
+            if r is not None:
+                return r
+    return {"ms": None, "loss": 100}
 
 
 def ping_loop():
