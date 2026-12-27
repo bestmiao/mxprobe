@@ -250,7 +250,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-31 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-32 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -967,6 +967,62 @@ body[data-mode="day"] .globe-on{color:#047857}
  .top-stat{padding:11px 13px;border-radius:11px}.top-stat span{font-size:12px}.top-stat b{font-size:19px;margin-top:5px}
  .globe-wrap{width:min(185px,62vw)}
 }
+
+/* Visitor dual-IP bar (20261227-32, mockup probe-visitor-dualip-20261227x):
+   domestic exit (browser -> CN echo) + foreign exit (CF visitor) +
+   browser/OS, three boxes in one panel above the globe panel. */
+.visitor-panel{background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:12px 18px 14px;margin:6px 0 12px}
+.visitor-panel>h4{margin:0 0 9px;font-size:13px;font-weight:600;color:#8fb3c7}
+.visitor-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,.92fr);gap:12px}
+.vis-box{display:flex;align-items:center;gap:14px;background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:12px;padding:12px 16px;min-width:0}
+.vis-box .vis-lab{color:#2dd4bf;font-weight:700;font-size:15px;white-space:nowrap}
+.vis-box .vis-ip{font-size:19px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
+.vis-cap{margin-left:auto;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;white-space:nowrap;color:#fff}
+.vis-cap.cn{background:linear-gradient(145deg,#16a34a,#15803d)}
+.vis-cap.fg{background:linear-gradient(145deg,#2563eb,#1d4ed8)}
+.vis-ua{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:10px 16px}
+.vis-ua>div{min-width:0}
+.vis-ua>div+div{border-left:1px solid rgba(120,170,205,.35);padding-left:16px}
+.vis-ua span{display:block;color:#8fb3c7;font-size:12px;white-space:nowrap}
+.vis-ua b{display:block;margin-top:3px;font-size:16px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-accent="blue"] .vis-box .vis-lab{color:#38bdf8}
+body[data-accent="purple"] .vis-box .vis-lab{color:#c084fc}
+body[data-accent="green"] .vis-box .vis-lab{color:#4ade80}
+body[data-accent="orange"] .vis-box .vis-lab{color:#fb923c}
+body[data-mode="day"] .visitor-panel{background:linear-gradient(165deg,#ffffff,#f2f8fc);border-color:#c3d9e8}
+body[data-mode="day"] .visitor-panel>h4{color:#466a84}
+body[data-mode="day"] .vis-box{background:#eef5fa;border-color:#c3d9e8}
+body[data-mode="day"] .vis-box .vis-ip,body[data-mode="day"] .vis-ua b{color:#17344a}
+body[data-mode="day"] .vis-ua span{color:#466a84}
+body[data-mode="day"] .vis-box .vis-lab{color:#0f766e}
+body[data-mode="day"][data-accent="blue"] .vis-box .vis-lab{color:#0369a1}
+body[data-mode="day"][data-accent="purple"] .vis-box .vis-lab{color:#7e22ce}
+body[data-mode="day"][data-accent="green"] .vis-box .vis-lab{color:#15803d}
+body[data-mode="day"][data-accent="orange"] .vis-box .vis-lab{color:#c2410c}
+@media(max-width:1023px){.visitor-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vis-ua{grid-column:1/-1}}
+@media(max-width:760px){
+ .visitor-panel{padding:11px 13px 12px;border-radius:15px}
+ .visitor-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .vis-box{padding:10px 13px;gap:10px}.vis-box .vis-ip{font-size:16px}.vis-box .vis-lab{font-size:14px}
+ .vis-cap{padding:3px 11px;font-size:12px}
+}
+/* Frosted glass everywhere (20261227-32): cards, panels and every submenu
+   (theme menu, hover pop, settings/limit modal, login card) translucent
+   with backdrop blur + top highlight; day mode white glass. */
+body.glass .card,body.glass .top-panel,body.glass .visitor-panel{background:linear-gradient(160deg,rgba(38,84,120,.42),rgba(12,38,60,.5));backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55);border-color:rgba(140,205,240,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 30px rgba(2,12,24,.28)}
+body.glass .theme-menu,body.glass .pop,body.glass .modal,body.glass .loginCard{background:linear-gradient(160deg,rgba(34,76,110,.55),rgba(10,32,52,.62));backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border-color:rgba(140,205,240,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px rgba(2,12,24,.45)}
+body.glass .modalwrap,body.glass #lockwrap{background:rgba(4,14,26,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.glass .top-stat,body.glass .vis-box{background:rgba(70,130,175,.28);border-color:rgba(140,205,240,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+body.glass .theme-btn,body.glass .manage-btn,body.glass .srv-ops button{background:rgba(50,105,150,.38);border-color:rgba(140,205,240,.4);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4)}
+body.glass .theme-seg button,body.glass .seg button,body.glass .switch-row{background:rgba(50,105,150,.3);border-color:rgba(140,205,240,.32)}
+body.glass .modal input,body.glass .modal select,body.glass .loginCard input{background:rgba(8,28,46,.55);border-color:rgba(140,205,240,.4)}
+body[data-mode="day"].glass .card,body[data-mode="day"].glass .top-panel,body[data-mode="day"].glass .visitor-panel{background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(226,240,250,.5));border-color:rgba(90,150,195,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 10px 30px rgba(23,52,74,.12)}
+body[data-mode="day"].glass .theme-menu,body[data-mode="day"].glass .pop,body[data-mode="day"].glass .modal,body[data-mode="day"].glass .loginCard{background:linear-gradient(160deg,rgba(255,255,255,.72),rgba(230,243,252,.62));border-color:rgba(90,150,195,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 24px 60px rgba(23,52,74,.22)}
+body[data-mode="day"].glass .modalwrap,body[data-mode="day"].glass #lockwrap{background:rgba(190,215,235,.4)}
+body[data-mode="day"].glass .top-stat,body[data-mode="day"].glass .vis-box{background:rgba(255,255,255,.5);border-color:rgba(90,150,195,.38)}
+body[data-mode="day"].glass .theme-btn,body[data-mode="day"].glass .manage-btn,body[data-mode="day"].glass .srv-ops button{background:rgba(255,255,255,.55);border-color:rgba(90,150,195,.45)}
+body[data-mode="day"].glass .theme-seg button,body[data-mode="day"].glass .seg button,body[data-mode="day"].glass .switch-row{background:rgba(255,255,255,.5);border-color:rgba(90,150,195,.4)}
+body[data-mode="day"].glass .modal input,body[data-mode="day"].glass .modal select,body[data-mode="day"].glass .loginCard input{background:rgba(255,255,255,.72);border-color:rgba(90,150,195,.45)}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
@@ -1285,13 +1341,115 @@ function bindGlobeDrag(cv){
  cv.addEventListener('pointercancel',end);
 }
 window.addEventListener('resize',drawGlobe);
+
+/* Visitor dual-IP bar (20261227-32, mockup probe-visitor-dualip-20261227x).
+   Foreign exit = the IP Cloudflare sees on /api/state (no extra quota).
+   Domestic exit cannot come from Cloudflare: the browser asks a CN IP-echo
+   service once per page load, so split routing shows 山西 direct IP beside
+   the proxy IP. Unmeasurable side shows —, never a guessed IP. */
+var REGION_ZH={'Shanxi':'山西','Shaanxi':'陕西','Beijing':'北京','Shanghai':'上海','Tianjin':'天津','Chongqing':'重庆','Hebei':'河北','Henan':'河南','Shandong':'山东','Jiangsu':'江苏','Zhejiang':'浙江','Anhui':'安徽','Fujian':'福建','Jiangxi':'江西','Hubei':'湖北','Hunan':'湖南','Guangdong':'广东','Guangxi':'广西','Hainan':'海南','Sichuan':'四川','Guizhou':'贵州','Yunnan':'云南','Liaoning':'辽宁','Jilin':'吉林','Heilongjiang':'黑龙江','Inner Mongolia':'内蒙古','Xinjiang':'新疆','Tibet':'西藏','Qinghai':'青海','Gansu':'甘肃','Ningxia':'宁夏','Hong Kong':'香港','Macau':'澳门','Taiwan':'台湾'};
+var CNIP;var FGIP;var VIS_FETCHED=false;var WIN_VER='';
+function uaInfo(){
+ var ua=navigator.userAgent||'',b='浏览器',m;
+ if(m=ua.match(/Edg(?:e|A|iOS)?\\/(\\d+)/))b='Edge '+m[1];
+ else if(m=ua.match(/OPR\\/(\\d+)/))b='Opera '+m[1];
+ else if(/MicroMessenger/.test(ua))b='微信';
+ else if(m=ua.match(/SamsungBrowser\\/(\\d+)/))b='三星浏览器 '+m[1];
+ else if(m=ua.match(/Firefox\\/(\\d+)/))b='Firefox '+m[1];
+ else if(m=ua.match(/CriOS\\/(\\d+)/))b='Chrome '+m[1];
+ else if(m=ua.match(/Chrome\\/(\\d+)/))b='Chrome '+m[1];
+ else if(m=ua.match(/Version\\/(\\d+)[\\d.]* Safari/))b='Safari '+m[1];
+ var os='操作系统';
+ if(/Windows NT 10/.test(ua))os=WIN_VER||'Windows 10/11';
+ else if(m=ua.match(/Windows NT ([\\d.]+)/))os='Windows '+m[1];
+ else if(m=ua.match(/Android (\\d+)/))os='Android '+m[1];
+ else if(m=ua.match(/(?:iPhone|iPad).*?OS (\\d+)/))os='iOS '+m[1];
+ else if(m=ua.match(/Mac OS X (\\d+)[._](\\d+)/))os='macOS '+m[1]+'.'+m[2];
+ else if(/Linux/.test(ua))os='Linux';
+ return{browser:b,os:os};
+}
+function echoFetch(url){
+ var ctl=('AbortController' in window)?new AbortController():null;
+ var t=ctl?setTimeout(function(){ctl.abort()},4500):0;
+ return fetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined})
+  .then(function(r){if(!r.ok)throw 0;return r.text()})
+  .then(function(x){clearTimeout(t);return x});
+}
+function parseCnEcho(txt){
+ var m=String(txt||'').match(/(\\d{1,3}(?:\\.\\d{1,3}){3})/);
+ if(!m)return null;
+ var loc='',lm=String(txt).match(/来自于[:：]\\s*([^\\n\\r]+)/);
+ if(lm){
+  var parts=lm[1].trim().split(/\\s+/).filter(function(x){return x&&x!=='中国'});
+  parts=parts.filter(function(x){return !/电信|联通|移动|铁通|广电|教育网|鹏博士/.test(x)});
+  loc=parts.slice(0,2).join(' · ');
+ }
+ return{ip:m[1],loc:loc};
+}
+function fetchVisitorIps(){
+ if(VIS_FETCHED)return;VIS_FETCHED=true;
+ var done=function(){var el=document.getElementById('visitor-panel');if(el)el.outerHTML=visitorBar()};
+ var cnUrls=['https://myip.ipip.net','https://4.ipw.cn','https://ip.3322.net'];
+ var tryCn=function(i){
+  if(i>=cnUrls.length){CNIP=null;done();return}
+  echoFetch(cnUrls[i]).then(function(txt){
+   var r=parseCnEcho(txt);if(!r)throw 0;CNIP=r;done();
+  }).catch(function(){tryCn(i+1)});
+ };
+ tryCn(0);
+ var v=(S&&S.visitor)||{};
+ if(String(v.country||'').toUpperCase()==='CN'){
+  echoFetch('https://www.cloudflare.com/cdn-cgi/trace').then(function(txt){
+   var m=String(txt).match(/^ip=(.+)$/m);if(!m)throw 0;FGIP={ip:m[1].trim()};done();
+  }).catch(function(){
+   echoFetch('https://api.ipify.org?format=json').then(function(txt){
+    FGIP={ip:JSON.parse(txt).ip};done();
+   }).catch(function(){FGIP=null;done()});
+  });
+ }
+ if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){
+  navigator.userAgentData.getHighEntropyValues(['platformVersion']).then(function(h){
+   var pv=parseInt(h.platformVersion,10);
+   if(!isNaN(pv)){WIN_VER=pv>=13?'Windows 11':'Windows 10';done()}
+  }).catch(function(){});
+ }
+}
+function visBox(label,ip,cap,cls){
+ return '<div class="vis-box"><span class="vis-lab">'+label+'</span>'
+  +'<span class="vis-ip" title="'+esc(ip||'')+'">'+esc(ip||'—')+'</span>'
+  +(cap?'<span class="vis-cap '+cls+'">'+esc(cap)+'</span>':'')+'</div>';
+}
+function visitorBar(){
+ var v=(S&&S.visitor)||{};
+ var country=String(v.country||'').toUpperCase();
+ var cfPlace=CITY_ZH[v.city]||v.city||(COUNTRY_GEO[country]||[])[0]||country;
+ var cfCnPlace=[REGION_ZH[v.region]||v.region,CITY_ZH[v.city]||v.city].filter(Boolean).join(' · ');
+ var cn,fg;
+ if(country&&country!=='CN'){
+  fg={ip:v.ip,cap:cfPlace};
+  cn=CNIP===undefined?{ip:'检测中…',cap:''}:CNIP?{ip:CNIP.ip,cap:CNIP.loc||'国内'}:{ip:'—',cap:''};
+ }else{
+  cn={ip:(CNIP&&CNIP.ip)||v.ip,cap:(CNIP&&CNIP.loc)||cfCnPlace||'国内'};
+  if(CNIP===undefined&&!v.ip)cn={ip:'检测中…',cap:''};
+  fg=FGIP===undefined?{ip:'检测中…',cap:''}
+    :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:'国外'}:{ip:'—',cap:''};
+ }
+ var ua=uaInfo();
+ return '<div class="visitor-panel" id="visitor-panel"><h4>访客 IP</h4><div class="visitor-grid">'
+  +visBox('国内 IP',cn.ip,cn.cap,'cn')
+  +visBox('国外 IP',fg.ip,fg.cap,'fg')
+  +'<div class="vis-box vis-ua"><div><span>浏览器</span><b>'+esc(ua.browser)+'</b></div>'
+  +'<div><span>操作系统</span><b>'+esc(ua.os)+'</b></div></div>'
+  +'</div></div>';
+}
 function render(){
  var list=S.servers||[];var on=list.filter(online);
  app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div>'
  +'<div class="head-right"><div class="head-actions"><div class="theme-wrap"><button class="theme-btn" onclick="toggleThemeMenu(event)">☾ 主题 ▾</button>'+themeMenu()+'</div><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
+ +visitorBar()
  +(list.length?topPanel(list,on)+'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
- drawGlobe();
+ drawGlobe();fetchVisitorIps();
 }
 function segHtml(name,opts,val){return '<div class="seg" id="seg-'+name+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(val===o[0]?'on':'')+(o[0]==='shutdown'?' red':'')+'" onclick="pickSeg(\\''+name+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'}
 function pickSeg(name,v){LIM[name]=v;var el=document.getElementById('seg-'+name);if(el)[].forEach.call(el.children,function(b){b.className=(b.dataset.v===v?'on':'')+(b.dataset.v==='shutdown'?' red':'')});var tr=document.getElementById('throttle-row');if(tr)tr.style.display=LIM.action==='throttle'?'':'none'}

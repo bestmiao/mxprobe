@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-31/);
+assert.match(page, /mxprobe 20261227-32/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -150,6 +150,17 @@ assert.match(page, /三网延迟已关闭/); assert.match(page, /回程线路已
 // Visitor IP bar: info piggybacks on /api/state (no extra requests),
 // from CF headers/cf object; page renders flag + IP + version badge.
 assert.doesNotMatch(page, /visitorRow\(\)/);
+// Visitor dual-IP bar (mockup probe-visitor-dualip-20261227x): domestic exit
+// via CN echo once per load, foreign exit from CF visitor, browser/OS boxes.
+assert.match(page, /visitorBar\(\)/); assert.match(page, /国内 IP/); assert.match(page, /国外 IP/);
+assert.match(page, /myip\.ipip\.net/); assert.match(page, /4\.ipw\.cn/);
+assert.match(page, /class="visitor-panel"/); assert.match(page, /\.vis-cap\.cn/); assert.match(page, /\.vis-cap\.fg/);
+assert.match(page, /浏览器/); assert.match(page, /操作系统/); assert.match(page, /fetchVisitorIps\(\)/);
+// Frosted glass on cards/panels and every submenu (theme menu, pop, modal,
+// login card), day white-glass variants included.
+assert.match(page, /body\.glass \.theme-menu,body\.glass \.pop,body\.glass \.modal,body\.glass \.loginCard\{[^}]*backdrop-filter:blur\(22px\)/);
+assert.match(page, /body\.glass \.card,body\.glass \.top-panel,body\.glass \.visitor-panel\{[^}]*backdrop-filter:blur\(18px\)/);
+assert.match(page, /body\[data-mode="day"\]\.glass \.theme-menu/);
 // Title drops 山西; latency+loss share one compact line, numbers shrink
 // instead of overflowing; long IPv6 stays on one line.
 assert.doesNotMatch(page, /山西三网/); assert.match(page, /pms/);
