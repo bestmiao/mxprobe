@@ -225,7 +225,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-21 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-22 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -853,6 +853,23 @@ body[data-mode="day"] .switch-row .sw-desc{color:#5b7a90}
  .rates{margin-top:9px}.latwrap{margin-top:9px;padding-top:9px}
  .foot2{margin-top:9px;padding-top:9px}
 }
+/* MX + hosted plain text (20261227-22): no boxes, same font size, aligned,
+   color follows accent + day/night. */
+.head{align-items:center;gap:10px}
+.head .logo,.hosted{width:auto;height:auto;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-size:18px;line-height:1.2;font-weight:800;color:#38bdf8;display:inline-flex;align-items:center}
+.head .logo:after{display:none}
+.hosted{gap:6px;white-space:nowrap}
+.hosted .cloud,.hosted b{color:inherit;font-size:inherit}
+body[data-accent="teal"] .head .logo,body[data-accent="teal"] .hosted{background:none;color:#2dd4bf}
+body[data-accent="purple"] .head .logo,body[data-accent="purple"] .hosted{background:none;color:#c084fc}
+body[data-accent="green"] .head .logo,body[data-accent="green"] .hosted{background:none;color:#4ade80}
+body[data-accent="orange"] .head .logo,body[data-accent="orange"] .hosted{background:none;color:#fb923c}
+body[data-mode="day"] .head .logo,body[data-mode="day"] .hosted{background:none;color:#0369a1}
+body[data-mode="day"][data-accent="teal"] .head .logo,body[data-mode="day"][data-accent="teal"] .hosted{color:#0f766e}
+body[data-mode="day"][data-accent="purple"] .head .logo,body[data-mode="day"][data-accent="purple"] .hosted{color:#7e22ce}
+body[data-mode="day"][data-accent="green"] .head .logo,body[data-mode="day"][data-accent="green"] .hosted{color:#15803d}
+body[data-mode="day"][data-accent="orange"] .head .logo,body[data-mode="day"][data-accent="orange"] .hosted{color:#c2410c}
+@media(max-width:760px){.head .logo,.hosted{font-size:15px}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
