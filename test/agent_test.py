@@ -74,7 +74,8 @@ assert agent.classify_route("cu", [10099, 9929])["label"] == "联通 9929"
 assert agent.classify_route("cu", [10099, 4837])["label"] == "联通 4837"
 assert agent.classify_route("cu", [10099]) == {"label": "联通国际", "kind": "intl", "asn": 10099}
 assert agent.classify_route("cu", [10099, 4134])["label"] == "联通国际"  # 163 is Telecom's, ignored
-assert agent.classify_route("cu", [9929, 4837])["label"] == "联通混合"
+assert agent.classify_route("cu", [9929, 4837]) == {"label": "联通 9929", "kind": "cu9929", "asn": 9929}  # any 9929 wins
+assert agent.classify_route("cu", [4837, 9929])["label"] == "联通 9929"
 assert agent.classify_route("cu", [12345, None])["label"] == "联通未知"
 # Mobile: CMIN2 premium vs CMI ordinary.
 assert agent.classify_route("cm", [58807, 9808]) == {"label": "移动 CMIN2", "kind": "cmin2", "asn": 58807}

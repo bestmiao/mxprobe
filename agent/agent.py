@@ -20,7 +20,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-23"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-25"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -1053,12 +1053,11 @@ def classify_cu(asns):
     """Unicom return path. AS10099 alone is only Unicom international and
     does not prove 9929; the post-entry 9929/4837 hops decide."""
     seq = [a for a in asns if a]
-    has9929, has4837 = 9929 in seq, 4837 in seq
-    if has9929 and has4837:
-        return _route("联通混合", "cn2mix", 9929)
-    if has9929:
+    # User rule: any 9929 hop means the badge is 9929, even if 4837
+    # hops also appear on the path (no "联通混合" label).
+    if 9929 in seq:
         return _route("联通 9929", "cu9929", 9929)
-    if has4837:
+    if 4837 in seq:
         return _route("联通 4837", "normal", 4837)
     if 10099 in seq:
         return _route("联通国际", "intl", 10099)

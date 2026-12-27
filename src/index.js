@@ -63,11 +63,14 @@ function sanitizePing(b) {
 const ROUTE_KINDS = ["gia", "cu9929", "cmin2", "cmi", "cngt", "cn2mix", "intl", "normal", "unknown"];
 function sanitizeRouteOne(b) {
   if (!b || typeof b !== "object") return null;
-  return {
+  const out = {
     label: String(b.label || "线路未知").slice(0, 24),
     kind: ROUTE_KINDS.includes(b.kind) ? b.kind : "unknown",
     asn: Math.round(clamp(b.asn, 0, 4294967295, 0)),
   };
+  // Old agents reported 9929+4837 as 联通混合; user rule: any 9929 is 9929.
+  if (out.label === "联通混合") return { label: "联通 9929", kind: "cu9929", asn: 9929 };
+  return out;
 }
 function sanitizeRoute(b) {
   if (!b || typeof b !== "object") return {};
@@ -226,7 +229,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-24 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-25 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}

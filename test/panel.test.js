@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-24/);
+assert.match(page, /mxprobe 20261227-25/);
 // Day track/badges visible on white glass + route row always 3 equal slots
 // + card compressed again (~377 admin).
 assert.match(page, /body\[data-mode="day"\] \.metric2 \.bar\{background:#a9c6da/);
@@ -163,7 +163,7 @@ const report = {
   rxRate: 3200000, txRate: 800000, monthRx: 100, monthTx: 28, uptime: 518400, reportInterval: 60,
   route: { at: 1798260000,
            ct: { label: "电信 CN2 GIA", kind: "gia", asn: 4809 },
-           cu: { label: "联通国际", kind: "intl", asn: 10099 },
+           cu: { label: "联通混合", kind: "cn2mix", asn: 9929 }, // old agent; panel maps to 9929
            cm: { label: "移动 CMIN2", kind: "cmin2", asn: 58807 } },
 };
 r = await call("/api/report", { method: "POST", body: JSON.stringify(report) });
@@ -187,9 +187,9 @@ assert.equal(data.servers[0].ip, "203.0.113.7");
 // Route stored + sanitized (bogus kind -> unknown); public too (no IP leak).
 assert.equal(data.servers[0].route.label, undefined); // no cross-carrier best badge
 assert.equal(data.servers[0].route.ct.label, "电信 CN2 GIA");
-assert.equal(data.servers[0].route.cu.asn, 10099);
+assert.equal(data.servers[0].route.cu.label, "联通 9929"); assert.equal(data.servers[0].route.cu.kind, "cu9929"); assert.equal(data.servers[0].route.cu.asn, 9929);
 assert.equal(data.servers[0].route.cm.kind, "cmin2");
-assert.equal(pub.servers[0].route.cu.label, "联通国际");
+assert.equal(pub.servers[0].route.cu.label, "联通 9929");
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
 assert.equal(data.uninstall, "bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) uninstall");
