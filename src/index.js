@@ -76,10 +76,10 @@ function sanitizeRouteOne(b) {
 function forceRoute(key, e) {
   if (!e) return null;
   const L = e.label || "", A = e.asn || 0;
-  if (key === "ct") return /GIA|GT|CN2|CTGNet/.test(L) || [4809, 4847, 23764].includes(A)
+  if (key === "ct") return /GIA/.test(L)
     ? { label: "电信 CN2 GIA", kind: "gia", asn: 4809 }
     : { label: "电信 163", kind: "normal", asn: 4134 };
-  if (key === "cu") return /9929|混合|国际/.test(L) || [9929, 10099].includes(A)
+  if (key === "cu") return /9929|混合/.test(L) || A === 9929
     ? { label: "联通 9929", kind: "cu9929", asn: 9929 }
     : { label: "联通 4837", kind: "normal", asn: 4837 };
   return /CMIN2/.test(L) || A === 58807
@@ -247,7 +247,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-26 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-27 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}

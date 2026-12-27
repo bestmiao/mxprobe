@@ -20,7 +20,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-26"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-27"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -1051,32 +1051,35 @@ def _route(label, kind, asn):
 
 
 def classify_ct(asns):
-    """Telecom: forced 163 or GIA, never unknown (user rule).
+    """Telecom by the actual return route: 163 or GIA, never unknown.
 
-    Any CN2 evidence (AS4809/AS4847, incl. GT/mixed paths) reads GIA;
-    AS23764 CTGNet is Telecom's international premium segment, also GIA.
-    No premium evidence defaults to 163.
+    GIA only when the return path really rides CN2: at least two AS4809
+    hops and at most one AS4134 delivery hop after them, with no AS4134
+    before the CN2 segment. GT/mixed/CTGNet-only paths read 163.
     """
     seq = [a for a in asns if a]
-    if any(a in seq for a in (4809, 4847, 23764)):
-        return _route("电信 CN2 GIA", "gia", 4809)
+    if 4809 in seq:
+        first = seq.index(4809)
+        if 4134 not in seq[:first] and seq.count(4809) >= 2 \
+                and seq[first:].count(4134) <= 1:
+            return _route("电信 CN2 GIA", "gia", 4809)
     return _route("电信 163", "normal", 4134)
 
 
 def classify_cu(asns):
-    """Unicom: forced 4837 or 9929, never unknown (user rule).
+    """Unicom by the actual return route: 4837 or 9929, never unknown.
 
-    Any AS9929 hop is 9929 even with 4837 hops too; AS10099 (CUP
-    international segment) also reads 9929. Otherwise 4837.
+    Any AS9929 hop on the return path is 9929 (even with 4837 hops);
+    AS10099 alone is only the international segment, reads 4837.
     """
     seq = [a for a in asns if a]
-    if 9929 in seq or 10099 in seq:
+    if 9929 in seq:
         return _route("联通 9929", "cu9929", 9929)
     return _route("联通 4837", "normal", 4837)
 
 
 def classify_cm(asns):
-    """Mobile: forced CMI or CMIN2, never unknown (user rule)."""
+    """Mobile by the actual return route: CMI or CMIN2, never unknown."""
     seq = [a for a in asns if a]
     if 58807 in seq:
         return _route("移动 CMIN2", "cmin2", 58807)

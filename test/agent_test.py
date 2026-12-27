@@ -62,9 +62,10 @@ assert agent.PING_TARGETS["cm"]["v4"] == "211.138.106.2"
 # Route classification: forced binary per carrier, never unknown.
 # Telecom 163/GIA: any CN2/CTGNet evidence is GIA, else 163.
 assert agent.classify_route("ct", [23764, 4809, 4809, 4134]) == {"label": "电信 CN2 GIA", "kind": "gia", "asn": 4809}
-assert agent.classify_route("ct", [4134, 4809])["label"] == "电信 CN2 GIA"  # GT path reads GIA
-assert agent.classify_route("ct", [4809])["label"] == "电信 CN2 GIA"
-assert agent.classify_route("ct", [23764])["label"] == "电信 CN2 GIA"
+assert agent.classify_route("ct", [4134, 4809, 4809])["label"] == "电信 163"  # GT: 163 before CN2
+assert agent.classify_route("ct", [4809])["label"] == "电信 163"  # one CN2 hop is not GIA
+assert agent.classify_route("ct", [4809, 4134, 4134])["label"] == "电信 163"  # mixed
+assert agent.classify_route("ct", [23764])["label"] == "电信 163"  # CTGNet intl only
 assert agent.classify_route("ct", [4134])["label"] == "电信 163"
 assert agent.classify_route("ct", [9929])["label"] == "电信 163"  # other carrier ignored
 assert agent.classify_route("ct", [])["label"] == "电信 163"
@@ -72,8 +73,8 @@ assert agent.classify_route("ct", [])["label"] == "电信 163"
 assert agent.classify_route("cu", [10099, 9929])["label"] == "联通 9929"
 assert agent.classify_route("cu", [9929, 4837]) == {"label": "联通 9929", "kind": "cu9929", "asn": 9929}
 assert agent.classify_route("cu", [4837, 9929])["label"] == "联通 9929"
-assert agent.classify_route("cu", [10099])["label"] == "联通 9929"
-assert agent.classify_route("cu", [10099, 4134])["label"] == "联通 9929"
+assert agent.classify_route("cu", [10099])["label"] == "联通 4837"  # intl segment alone
+assert agent.classify_route("cu", [10099, 4837])["label"] == "联通 4837"
 assert agent.classify_route("cu", [4837])["label"] == "联通 4837"
 assert agent.classify_route("cu", [12345, None])["label"] == "联通 4837"
 assert agent.classify_route("cu", [])["label"] == "联通 4837"

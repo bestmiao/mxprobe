@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-26/);
+assert.match(page, /mxprobe 20261227-27/);
 // Day track/badges visible on white glass + route row always 3 equal slots
 // + card compressed again (~377 admin).
 assert.match(page, /body\[data-mode="day"\] \.metric2 \.bar\{background:#a9c6da/);
