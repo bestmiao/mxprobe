@@ -282,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-49 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-50 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1316,21 +1316,21 @@ body[data-mode="night"] .empty{color:#8fb3c7}
 .set-sec{padding:2px 0 0}
 .set-sec+.set-sec{border-top:1px solid rgba(140,152,166,.45);margin-top:5px}
 .set-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
-.set-sec-head h3{margin:0;font-size:15px;color:#1c232c}
+.set-sec-head h3{margin:0;font-size:15px;color:#232a33}
 .set-sec-head h3:after{content:"";display:block;width:24px;height:2px;margin-top:2px;
  border-radius:2px;background:#232a33}
 .set-row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;
  gap:10px;min-height:36px}
 .set-basic{display:grid;grid-template-columns:36px minmax(0,1fr) 60px minmax(0,1fr);align-items:center;gap:8px;min-height:42px}
-.set-lab{font-size:13px;color:#2b333d;white-space:nowrap}
+.set-lab{font-size:13px;color:#232a33;white-space:nowrap}
 .set-ctl{min-width:0}
 .set-ctl input,.set-ctl select{width:100%;height:32px;min-height:32px;border-radius:8px;
  padding:0 9px;font-size:13px;box-sizing:border-box}
 .set-unit{display:flex;align-items:center;gap:7px}
 .set-unit input{flex:1;min-width:0}
-.set-unit span{font-size:12px;font-weight:600;color:#6d7886;white-space:nowrap}
+.set-unit span{font-size:12px;font-weight:600;color:#232a33;white-space:nowrap}
 .settings-modal .switch-row{background:none;border:0;border-radius:0;box-shadow:none;
- padding:3px 0;margin:0;min-height:36px;font-size:13px;font-weight:400;color:#2b333d}
+ padding:3px 0;margin:0;min-height:36px;font-size:13px;font-weight:400;color:#232a33}
 .settings-modal .switch{flex:0 0 auto;width:46px;height:26px;min-height:26px}
 .settings-modal .switch i{top:4px;left:4px;width:18px;height:18px}
 .settings-modal .switch.on i{left:24px}
@@ -1338,34 +1338,34 @@ body[data-mode="night"] .empty{color:#8fb3c7}
 .settings-modal .seg{gap:3px;padding:2px;border-radius:8px;
  background:rgba(226,232,238,.72);border:1px solid rgba(155,167,180,.5)}
 .settings-modal .seg button{flex:1 1 0;min-width:0;min-height:30px;padding:4px 3px;
- border:0;border-radius:6px;background:transparent;color:#5d6876;font-size:13px;white-space:nowrap}
+ border:0;border-radius:6px;background:transparent;color:#232a33;font-size:13px;white-space:nowrap}
 .settings-modal .seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);
  border-color:transparent;color:#fff;font-weight:700}
 .settings-modal .seg button.red{color:#d92d20}
 .settings-modal .seg button.on.red{background:rgba(250,233,234,.92);color:#b4233a;
  box-shadow:inset 0 0 0 1px rgba(196,106,114,.55)}
-.set-note{font-size:11px;line-height:1.45;color:#7c8795;margin:7px 0 0}
+.set-note{font-size:11px;line-height:1.45;color:#232a33;margin:7px 0 0}
 .set-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
 .set-foot button{height:38px;min-height:38px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
-.set-foot .cancel{background:rgba(255,255,255,.62);border:1px solid rgba(140,152,166,.6);color:#2b333d}
+.set-foot .cancel{background:rgba(255,255,255,.62);border:1px solid rgba(140,152,166,.6);color:#232a33}
 .settings-modal .set-foot .save{width:auto;margin:0;background:linear-gradient(145deg,#2b333d,#141a21);color:#fff;border:0}
-body[data-mode="day"] .set-lab,body[data-mode="day"] .settings-modal .switch-row{color:#2b333d}
+body[data-mode="day"] .set-lab,body[data-mode="day"] .settings-modal .switch-row{color:#232a33}
 body[data-mode="night"] .set-sec-head h3:after{background:#232a33}
-body[data-mode="day"] .settings-modal .close{color:#5d6876}
+body[data-mode="day"] .settings-modal .close{color:#232a33}
 body[data-mode="day"] .settings-modal .switch i{background:#fff}
-body[data-mode="night"] .settings-modal .close{color:#8fb3c7}
-body[data-mode="night"] .settings-modal .switch i{background:#dbeafe}
+body[data-mode="night"] .settings-modal .close{color:#e2e8f0}
+body[data-mode="night"] .settings-modal .switch i{background:#fff}
 body[data-mode="night"] .set-head,body[data-mode="night"] .set-sec+.set-sec{border-color:rgba(96,165,250,.28)}
-body[data-mode="night"] .set-sec-head h3{color:#f2f8fd}
-body[data-mode="night"] .set-lab,body[data-mode="night"] .settings-modal .switch-row{color:#dbeafe}
-body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#8fb3c7}
+body[data-mode="night"] .set-sec-head h3{color:#e2e8f0}
+body[data-mode="night"] .set-lab,body[data-mode="night"] .settings-modal .switch-row{color:#e2e8f0}
+body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#e2e8f0}
 body[data-mode="night"] .settings-modal .seg{background:rgba(16,42,70,.62);border-color:rgba(96,165,250,.35)}
-body[data-mode="night"] .settings-modal .seg button{background:transparent;border:0;color:#a9c6d8}
+body[data-mode="night"] .settings-modal .seg button{background:transparent;border:0;color:#e2e8f0}
 body[data-mode="night"] .settings-modal .seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 body[data-mode="night"] .settings-modal .seg button.red{color:#fda4af}
 body[data-mode="night"] .settings-modal .seg button.on.red{background:rgba(90,36,48,.75);color:#fda4af}
 body[data-mode="night"] .settings-modal .switch.on{background:#232a33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-body[data-mode="night"] .set-foot .cancel{background:rgba(22,52,84,.6);border-color:rgba(96,165,250,.4);color:#e8f2f8}
+body[data-mode="night"] .set-foot .cancel{background:rgba(22,52,84,.6);border-color:rgba(96,165,250,.4);color:#e2e8f0}
 body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradient(145deg,#2b333d,#141a21)}
 /* Settings colour fix (20261227-49): older body[data-mode="day"] rules
    outranked the .settings-modal rules above, so in day mode the seg
@@ -1373,24 +1373,24 @@ body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradie
    and the seg-selected state stayed gray instead of black. Re-assert
    every settings control at body[data-mode] specificity; night settings
    borders/labels neutralised to slate gray, accents stay deep gray-black. */
-body[data-mode="day"] .settings-modal{color:#2b333d}
+body[data-mode="day"] .settings-modal{color:#232a33}
 body[data-mode="day"] .settings-modal .seg{background:rgba(226,232,238,.72);border-color:rgba(155,167,180,.5)}
-body[data-mode="day"] .settings-modal .seg button{background:transparent;border:0;color:#5d6876}
+body[data-mode="day"] .settings-modal .seg button{background:transparent;border:0;color:#232a33}
 body[data-mode="day"] .settings-modal .seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);border-color:transparent;color:#fff}
 body[data-mode="day"] .settings-modal .seg button.red{color:#d92d20}
 body[data-mode="day"] .settings-modal .seg button.on.red{background:rgba(250,233,234,.92);color:#b4233a;box-shadow:inset 0 0 0 1px rgba(196,106,114,.55)}
 body[data-mode="day"] .settings-modal input,body[data-mode="day"] .settings-modal select{
- background:rgba(255,255,255,.85);border:1px solid rgba(155,167,180,.6);color:#2b333d;color-scheme:light}
+ background:rgba(255,255,255,.85);border:1px solid rgba(155,167,180,.6);color:#232a33;color-scheme:light}
 body[data-mode="day"] .settings-modal .switch{background:rgba(205,213,222,.85)}
 body[data-mode="day"] .settings-modal .switch.on{background:#232a33}
 body[data-mode="night"] .settings-modal{border-color:rgba(148,163,184,.45)}
 body[data-mode="night"] .settings-modal .set-head,
 body[data-mode="night"] .settings-modal .set-sec+.set-sec{border-color:rgba(148,163,184,.35)}
 body[data-mode="night"] .set-lab,body[data-mode="night"] .settings-modal .switch-row{color:#e2e8f0}
-body[data-mode="night"] .settings-modal .close{color:#94a3b8}
-body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#94a3b8}
+body[data-mode="night"] .settings-modal .close{color:#e2e8f0}
+body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#e2e8f0}
 body[data-mode="night"] .settings-modal .seg{border-color:rgba(148,163,184,.4)}
-body[data-mode="night"] .settings-modal .seg button{color:#cbd5e1}
+body[data-mode="night"] .settings-modal .seg button{color:#e2e8f0}
 body[data-mode="night"] .settings-modal .switch{background:rgba(148,163,184,.35)}
 body[data-mode="night"] .settings-modal .switch.on{background:#232a33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 body[data-mode="night"] .settings-modal input,body[data-mode="night"] .settings-modal select{border-color:rgba(148,163,184,.45)}
@@ -1406,6 +1406,28 @@ body[data-mode="night"] .settings-modal input:focus,body[data-mode="night"] .set
  .settings-modal .seg button{font-size:12px;padding:4px 2px}
  .set-foot{gap:8px}
 }
+/* Settings text colour unified (20261227-50): EVERY word in the settings
+   dialog is one colour per mode -- day deep gray-black #232a33, night
+   #e2e8f0 -- title, section heads, labels, switch rows, seg options,
+   inputs, units, note, cancel and close alike. Only exceptions: white
+   on the black selected/save, and the red shutdown option. */
+body[data-mode="day"] .settings-modal,body[data-mode="day"] .settings-modal h2,
+body[data-mode="day"] .settings-modal h3,body[data-mode="day"] .settings-modal .set-lab,
+body[data-mode="day"] .settings-modal .switch-row,body[data-mode="day"] .settings-modal .seg button,
+body[data-mode="day"] .settings-modal input,body[data-mode="day"] .settings-modal select,
+body[data-mode="day"] .settings-modal .set-unit span,body[data-mode="day"] .settings-modal .set-note,
+body[data-mode="day"] .settings-modal .set-foot .cancel,body[data-mode="day"] .settings-modal .close{color:#232a33}
+body[data-mode="night"] .settings-modal,body[data-mode="night"] .settings-modal h2,
+body[data-mode="night"] .settings-modal h3,body[data-mode="night"] .settings-modal .set-lab,
+body[data-mode="night"] .settings-modal .switch-row,body[data-mode="night"] .settings-modal .seg button,
+body[data-mode="night"] .settings-modal input,body[data-mode="night"] .settings-modal select,
+body[data-mode="night"] .settings-modal .set-unit span,body[data-mode="night"] .settings-modal .set-note,
+body[data-mode="night"] .settings-modal .set-foot .cancel,body[data-mode="night"] .settings-modal .close{color:#e2e8f0}
+body[data-mode="day"] .settings-modal .seg button.on,body[data-mode="night"] .settings-modal .seg button.on,
+body[data-mode="day"] .settings-modal .set-foot .save,body[data-mode="night"] .settings-modal .set-foot .save{color:#fff}
+body[data-mode="day"] .settings-modal .seg button.red{color:#d92d20}
+body[data-mode="day"] .settings-modal .seg button.on.red{color:#b4233a}
+body[data-mode="night"] .settings-modal .seg button.red,body[data-mode="night"] .settings-modal .seg button.on.red{color:#fda4af}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var HIST={};var RATE_HIST=[];function pingV(s){return 'v4'}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
