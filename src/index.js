@@ -173,7 +173,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-11 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-12 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -578,6 +578,118 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .foot-line{height:21px}
 .srv-ops{margin-top:10px}
 @media(max-width:760px){.card-body{padding:11px 12px 13px}}
+
+/* Card size close to reference + no visible page scrollbar (20261227-12):
+   ~497x438 public card at full width (ratio ~1.13, reference ~1.15);
+   wheel/touch scrolling still works, only the scrollbar chrome is hidden. */
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
+body{overflow-y:auto}
+.wrap{max-width:1560px;padding:14px 18px 28px}
+.grid{gap:16px}
+.card{border-radius:16px}
+.srv-head{height:54px;flex:0 0 54px;padding:12px 18px}
+.srv-name{height:22px;line-height:22px;font-size:16px}
+.flag{width:28px;height:19px}
+.ip-pill{min-height:26px;padding:2px 12px;font-size:13px}
+.dot{width:10px;height:10px}
+.card-body{padding:16px 18px 18px}
+.route-row{height:24px;flex:0 0 24px;margin:0 0 14px}
+.route-row .badge{font-size:11px}
+.dual{gap:18px}
+.metric2{height:62px;flex:0 0 62px}
+.m2-head{height:20px;line-height:20px;font-size:13px}
+.m2-head b{font-size:13px}
+.ic{width:15px;height:15px}
+.metric2 .bar{height:5px;margin-top:9px}
+.m2-detail{height:16px;line-height:16px;margin-top:6px;font-size:11px}
+.card-body>.dual+.dual{margin-top:12px}
+.rates{margin-top:14px}
+.rate-line{height:28px;line-height:28px}
+.rate-line b{font-size:15px}
+.cum-line{height:24px;line-height:24px;margin-top:4px;font-size:12px}
+.cum-line b{font-size:13px}
+.latwrap{margin-top:14px;padding-top:14px}
+.lat-head{height:26px;font-size:12px}
+.lat-pill{width:60px;min-width:60px;padding:2px 0;font-size:12px}
+.squares{margin-top:10px;height:8px}
+.foot2{margin-top:14px;padding-top:14px}
+.foot-line{height:24px;font-size:12px}
+.foot-line b{font-size:13px}
+.srv-ops{margin-top:12px;height:32px;flex:0 0 32px}
+.srv-ops button{height:32px;min-height:32px;font-size:12px}
+@media(max-width:760px){
+ .wrap{padding:10px 10px 20px}
+ .grid{gap:10px}
+ .srv-head{height:48px;flex-basis:48px;padding:10px 14px}
+ .card-body{padding:13px 14px 15px}
+ .dual{gap:14px}
+ .metric2{height:56px;flex-basis:56px}
+}
+
+/* Theme menu (20261227-12): mode day/night/system, accent, wallpaper, glass */
+.head-actions{display:flex;gap:8px;align-items:center}
+.theme-wrap{position:relative}
+.theme-btn{background:#14344d;border:1px solid #1f425f;color:#e8f2f8;min-height:28px;padding:3px 14px;border-radius:8px;font-size:12px;cursor:pointer}
+.theme-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);width:238px;background:rgba(8,28,44,.98);border:1px solid #27506e;border-radius:14px;padding:13px 14px;z-index:30;box-shadow:0 18px 44px rgba(0,0,0,.5);text-align:left}
+.theme-menu.open{display:block}
+.theme-menu h5{margin:10px 0 7px;font-size:12px;color:#8fb3c7;font-weight:600}
+.theme-menu h5:first-child{margin-top:0}
+.theme-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.theme-seg button,.theme-walls button{background:#10293f;border:1px solid #1f425f;color:#c7d9e6;border-radius:8px;min-height:30px;font-size:12px;cursor:pointer;padding:4px 2px}
+.theme-seg button.on,.theme-walls button.on{background:#1d6fd1;border-color:#1d6fd1;color:#fff;font-weight:700}
+.theme-swatches{display:flex;gap:9px}
+.theme-swatches button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.theme-swatches button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.theme-walls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.theme-glass{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-top:12px}
+.theme-glass button{width:46px;height:26px;border-radius:999px;border:1px solid #27506e;background:#10293f;position:relative;cursor:pointer;padding:0}
+.theme-glass button i{position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:#8fb3c7;transition:left .15s,background .15s}
+.theme-glass button.on{background:#1d6fd1}.theme-glass button.on i{left:21px;background:#fff}
+/* accents */
+body[data-accent="teal"] .rate-line b,body[data-accent="teal"] .foot-line b.on,body[data-accent="teal"] .ip-pill{color:#2dd4bf}
+body[data-accent="teal"] .metric2 .bar i,body[data-accent="teal"] .squares i.g,body[data-accent="teal"] .dot{background:#2dd4bf}
+body[data-accent="teal"] .ip-pill{border-color:#2dd4bf}
+body[data-accent="teal"] .head .logo,body[data-accent="teal"] .hosted{background:linear-gradient(145deg,#0d9488,#0f766e)}
+body[data-accent="purple"] .rate-line b,body[data-accent="purple"] .foot-line b.on,body[data-accent="purple"] .ip-pill{color:#c084fc}
+body[data-accent="purple"] .metric2 .bar i,body[data-accent="purple"] .squares i.g,body[data-accent="purple"] .dot{background:#a855f7}
+body[data-accent="purple"] .ip-pill{border-color:#c084fc}
+body[data-accent="purple"] .head .logo,body[data-accent="purple"] .hosted{background:linear-gradient(145deg,#9333ea,#6d28d9)}
+body[data-accent="green"] .rate-line b,body[data-accent="green"] .foot-line b.on,body[data-accent="green"] .ip-pill{color:#4ade80}
+body[data-accent="green"] .metric2 .bar i,body[data-accent="green"] .squares i.g,body[data-accent="green"] .dot{background:#22c55e}
+body[data-accent="green"] .ip-pill{border-color:#4ade80}
+body[data-accent="green"] .head .logo,body[data-accent="green"] .hosted{background:linear-gradient(145deg,#16a34a,#15803d)}
+body[data-accent="orange"] .rate-line b,body[data-accent="orange"] .foot-line b.on,body[data-accent="orange"] .ip-pill{color:#fb923c}
+body[data-accent="orange"] .metric2 .bar i,body[data-accent="orange"] .squares i.g,body[data-accent="orange"] .dot{background:#f97316}
+body[data-accent="orange"] .ip-pill{border-color:#fb923c}
+body[data-accent="orange"] .head .logo,body[data-accent="orange"] .hosted{background:linear-gradient(145deg,#ea580c,#c2410c)}
+/* wallpapers */
+body[data-wall="aurora"]{background:radial-gradient(900px 520px at 15% -10%,rgba(45,212,191,.35),transparent 60%),radial-gradient(900px 520px at 90% 0,rgba(59,130,246,.4),transparent 60%),linear-gradient(165deg,#04101d,#071a2c)}
+body[data-wall="grid"]{background:linear-gradient(rgba(56,150,200,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(56,150,200,.09) 1px,transparent 1px),linear-gradient(165deg,#04101d,#071a2c);background-size:34px 34px,34px 34px,100% 100%}
+body[data-wall="stars"]{background:radial-gradient(2px 2px at 12% 22%,rgba(255,255,255,.8),transparent),radial-gradient(1.5px 1.5px at 32% 68%,rgba(255,255,255,.6),transparent),radial-gradient(2px 2px at 58% 14%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 78% 44%,rgba(255,255,255,.55),transparent),radial-gradient(2px 2px at 92% 80%,rgba(255,255,255,.65),transparent),radial-gradient(900px 500px at 85% -10%,#0d3350,transparent 60%),linear-gradient(165deg,#030b16,#06182a)}
+body[data-wall="none"]{background:#06182a}
+/* glass */
+body.glass .card{background:rgba(16,44,66,.55);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-color:rgba(120,190,230,.35)}
+body.glass .theme-menu,body.glass .pop{background:rgba(10,32,50,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+/* day mode */
+body[data-mode="day"]{background:linear-gradient(165deg,#e8f1f8,#dbe9f4);color:#17344a}
+body[data-mode="day"][data-wall="aurora"]{background:radial-gradient(900px 520px at 15% -10%,rgba(45,212,191,.35),transparent 60%),radial-gradient(900px 520px at 90% 0,rgba(59,130,246,.3),transparent 60%),linear-gradient(165deg,#eef6fb,#dcecf6)}
+body[data-mode="day"][data-wall="none"]{background:#e6eff6}
+body[data-mode="day"] .card{background:linear-gradient(165deg,#ffffff,#f2f8fc);border-color:#c3d9e8;color:#17344a}
+body[data-mode="day"].glass .card{background:rgba(255,255,255,.6);border-color:rgba(90,150,195,.4)}
+body[data-mode="day"] .srv-head,body[data-mode="day"] .latwrap,body[data-mode="day"] .foot2{border-color:#d4e4ef}
+body[data-mode="day"] .head-sum,body[data-mode="day"] .m2-detail,body[data-mode="day"] .cum-line,body[data-mode="day"] .theme-menu h5{color:#5d7d94}
+body[data-mode="day"] .ic,body[data-mode="day"] .rate-line .arr,body[data-mode="day"] .cum-line>span{color:#3d6079}
+body[data-mode="day"] .cum-line b,body[data-mode="day"] .theme-glass{color:#17344a}
+body[data-mode="day"] .metric2 .bar{background:#d7e6f0}
+body[data-mode="day"] .squares i{background:#d7e6f0}
+body[data-mode="day"] .manage-btn,body[data-mode="day"] .theme-btn{background:#ffffff;border-color:#b9d2e4;color:#17344a}
+body[data-mode="day"] .theme-menu{background:rgba(255,255,255,.98);border-color:#c3d9e8;color:#17344a}
+body[data-mode="day"] .theme-seg button,body[data-mode="day"] .theme-walls button{background:#eef5fa;border-color:#c3d9e8;color:#3d6079}
+body[data-mode="day"] .theme-seg button.on,body[data-mode="day"] .theme-walls button.on{background:#1d6fd1;color:#fff}
+body[data-mode="day"] .route-row .badge{background:#e8f1f8;color:#3d6079}
+body[data-mode="day"] code{background:#eef5fa;color:#17344a}
+@media(max-width:760px){.theme-menu{width:min(238px,86vw)}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
@@ -654,7 +766,7 @@ function expiryText(s){
  if(!s.expiry)return '—';
  var today=new Date();today.setHours(0,0,0,0);
  var days=Math.round((new Date(s.expiry+'T00:00:00')-today)/86400000);
- return days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'约 '+days+' 天';
+ return days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':days>3650?'长期':'约 '+days+' 天';
 }
 function routeShort(label){
  return String(label||'未知').replace('电信 CN2 GIA','电信 GIA').replace('电信 CN2 GT','电信 GT')
@@ -704,12 +816,30 @@ function card(s){
  +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')
  +'</div></div>';
 }
+
+var THEME={mode:'night',accent:'blue',wall:'aurora',glass:false};var THEME_OPEN=false;
+try{var _t=JSON.parse(localStorage.getItem('mxprobe-theme')||'null');if(_t)THEME=Object.assign(THEME,_t)}catch(e){}
+function applyTheme(){var m=THEME.mode==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'day':'night'):THEME.mode;document.body.dataset.mode=m;document.body.dataset.accent=THEME.accent;document.body.dataset.wall=THEME.wall;document.body.classList.toggle('glass',!!THEME.glass)}
+function setTheme(k,v){THEME[k]=v;try{localStorage.setItem('mxprobe-theme',JSON.stringify(THEME))}catch(e){}applyTheme();var m=document.getElementById('theme-menu');if(m)m.outerHTML=themeMenu()}
+function toggleThemeMenu(e){e.stopPropagation();THEME_OPEN=!THEME_OPEN;var m=document.getElementById('theme-menu');if(m)m.classList.toggle('open',THEME_OPEN)}
+document.addEventListener('click',function(e){if(THEME_OPEN&&!e.target.closest('.theme-wrap')){THEME_OPEN=false;var m=document.getElementById('theme-menu');if(m)m.classList.remove('open')}});
+if(window.matchMedia)matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){if(THEME.mode==='system')applyTheme()});
+function themeMenu(){
+ var seg=function(k,opts){return '<div class="theme-seg">'+opts.map(function(o){return '<button class="'+(THEME[k]===o[0]?'on':'')+'" onclick="setTheme(\\''+k+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'};
+ var sw=[['blue','#2b8fe8'],['teal','#2dd4bf'],['purple','#a855f7'],['green','#22c55e'],['orange','#f97316']].map(function(o){return '<button title="'+o[0]+'" class="'+(THEME.accent===o[0]?'on':'')+'" style="background:'+o[1]+'" onclick="setTheme(\\'accent\\',\\''+o[0]+'\\')"></button>'}).join('');
+ var walls=[['aurora','极光'],['grid','网格'],['stars','星空'],['none','纯色']].map(function(o){return '<button class="'+(THEME.wall===o[0]?'on':'')+'" onclick="setTheme(\\'wall\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('');
+ return '<div class="theme-menu'+(THEME_OPEN?' open':'')+'" id="theme-menu"><h5>外观</h5>'+seg('mode',[['day','日间'],['night','夜间'],['system','系统']])
+ +'<h5>配色</h5><div class="theme-swatches">'+sw+'</div>'
+ +'<h5>壁纸</h5><div class="theme-walls">'+walls+'</div>'
+ +'<div class="theme-glass"><span>玻璃效果</span><button class="'+(THEME.glass?'on':'')+'" onclick="setTheme(\\'glass\\','+(!THEME.glass)+')"><i></i></button></div></div>';
+}
+applyTheme();
 function render(){
  var list=S.servers||[];var on=list.filter(online);
  var month=list.reduce(function(a,s){return a+s.monthRx+s.monthTx},0);
  var sum=list.length?'在线 '+on.length+' 台 · 本月流量 '+fmt(month):'暂无服务器';
  app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div>'
- +'<div class="head-right"><div class="head-sum">'+sum+'</div><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div>'
+ +'<div class="head-right"><div class="head-sum">'+sum+'</div><div class="head-actions"><div class="theme-wrap"><button class="theme-btn" onclick="toggleThemeMenu(event)">☾ 主题 ▾</button>'+themeMenu()+'</div><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
 }
