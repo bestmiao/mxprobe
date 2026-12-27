@@ -281,7 +281,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-44 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-45 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1633,7 +1633,7 @@ function topPanel(list,on){
   +'<span class="ts-item">今日流量 '+fmt((daily.rx||0)+(daily.tx||0))+'</span></div>';
  return '<div class="top-panel"><div class="top-left">'+summary+'<div class="top-stats">'+statsHtml+'</div></div>'
   +'<div class="globe-box"><div class="globe-wrap"><canvas id="globe"></canvas>'+tags+'</div>'
-  +'<div class="globe-on">● '+on.length+' 台在线</div></div></div>';
+  +'</div></div>';
 }
 /* Premium globe (20261227-33): atmosphere halo + rim light, specular
    highlight, terminator shading, two-tone glowing land dots over cached

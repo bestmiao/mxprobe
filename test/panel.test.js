@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-44/);
+assert.match(page, /mxprobe 20261227-45/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -115,7 +115,7 @@ assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
 assert.match(page, /flagcdn\.com\/w80\//);
 assert.match(page, /ADMIN\?s\.ip:''/);
 // Header summary per Gomami mockup; no stat cards.
-assert.match(page, /台在线/);
+assert.match(page, /台在线/); assert.doesNotMatch(page, /globe-on">●/); // no online line under globe
 // Globe top panel (mockup probe-globe-20261227v): 3x2 stats + dot globe,
 // city markers from CF cf data on report, contained in panel.
 assert.match(page, /class="top-panel"/); assert.match(page, /内存用量/); assert.match(page, /硬盘用量/);
