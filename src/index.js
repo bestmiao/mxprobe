@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-4 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-5 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -434,6 +434,65 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
  .dual{gap:12px}
  .m2-head{font-size:13px}.m2-head b{font-size:13px}.ic{width:16px;height:16px;margin-right:4px}
  .rate-line b{font-size:16px}
+}
+
+/* Compact overall (20261227-5): shrink card + header, keep rows aligned */
+.wrap{padding:10px 12px 20px}
+.head{padding:2px 2px 8px;margin-bottom:2px;gap:10px}
+.head .logo{width:42px;height:42px;border-radius:11px;font-size:17px}
+.hosted{padding:7px 12px;font-size:13px;border-radius:9px}
+.head-right{gap:4px}.head-sum{font-size:12px}
+.manage-btn{min-height:30px;padding:4px 16px;font-size:13px;border-radius:8px}
+.grid{gap:10px}
+.card{border-radius:14px}
+.srv-head{height:44px;flex:0 0 44px;padding:8px 14px}
+.srv-name{height:20px;line-height:20px;font-size:16px}
+.flag{width:26px;height:18px;margin-right:6px}
+.dot{width:10px;height:10px}
+.ip-pill{min-height:24px;padding:2px 10px;font-size:12px}
+.card-body{padding:9px 14px 11px}
+.route-row{height:22px;flex:0 0 22px;margin:0 0 9px;gap:5px}
+.route-row .badge{font-size:11px;padding:2px 3px}
+.dual{gap:10px}
+.metric2{height:48px;flex:0 0 48px}
+.m2-head{height:18px;line-height:18px;font-size:12px}
+.m2-head b{font-size:12px}
+.ic{width:14px;height:14px;margin-right:3px}
+.metric2 .bar{height:4px;margin-top:5px}
+.m2-detail{height:14px;line-height:14px;margin-top:2px;font-size:11px}
+.rates{margin-top:2px}
+.rate-line{height:22px;line-height:22px}
+.rate-line .arr{font-size:14px}
+.rate-line b{font-size:14px}
+.cum-line{height:19px;line-height:19px;font-size:12px}
+.cum-line b{font-size:13px}
+.latwrap{margin-top:8px;padding-top:8px}
+.lat-head{height:24px;font-size:12px}
+.lat-pill{min-width:48px;padding:1px 6px;font-size:12px;border-radius:7px}
+.squares{margin-top:6px;height:7px;gap:2px}
+.foot2{margin-top:8px;padding-top:8px}
+.foot-line{height:20px;font-size:12px}
+.foot-line b{font-size:13px}
+.srv-ops{margin-top:8px;height:30px;flex:0 0 30px;gap:6px}
+.srv-ops button{height:30px;min-height:30px;padding:4px 8px;font-size:12px;border-radius:8px}
+.pop{padding:10px 12px;border-radius:11px}
+.pop h4{font-size:13px;margin-bottom:5px}
+.pop .prow2{height:27px;font-size:13px}
+.pop .pop-route{margin-top:7px;font-size:12px}
+@media(max-width:760px){
+ .wrap{padding:8px max(8px,env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))}
+ .head{padding-bottom:26px;gap:8px}
+ .head .logo{width:38px;height:38px;font-size:15px;border-radius:10px}
+ .hosted{font-size:12px;padding:6px 10px}
+ .head-sum{top:48px;font-size:12px}
+ .manage-btn{padding:4px 14px}
+ .grid{gap:8px}
+ .srv-head{height:42px;flex-basis:42px;padding:7px 12px}
+ .srv-name{font-size:16px}
+ .card-body{padding:8px 12px 10px}
+ .dual{gap:10px}
+ .m2-head{font-size:12px}.m2-head b{font-size:12px}.ic{width:14px;height:14px;margin-right:3px}
+ .rate-line b{font-size:14px}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
