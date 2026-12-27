@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-37/);
+assert.match(page, /mxprobe 20261227-38/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -66,11 +66,12 @@ assert.match(page, /\.srv-head\{height:48px;flex:0 0 48px/); assert.match(page, 
 assert.match(page, /三网延迟 · 丢包/); assert.match(page, /上报间隔/); assert.match(page, /1 分钟/); assert.match(page, /probeCfg/);
 assert.match(page, /scrollbar-width:none/); assert.match(page, /::-webkit-scrollbar\{width:0/); assert.match(page, /body\{overflow-y:auto\}/);
 assert.match(page, /days>3650\?'长期'/);
-// Theme menu: day/night/system + accent only (wallpaper/glass removed 20261227-14).
-assert.match(page, /☾ 主题/); assert.match(page, /日间/); assert.match(page, /夜间/); assert.match(page, /系统/);
-assert.match(page, /配色/); assert.match(page, /壁纸/); assert.match(page, /玻璃效果/); assert.match(page, /theme-switch/); assert.match(page, /body\.glass \.card/); assert.match(page, /body\.wall\{/);
+// No theme options (20261227-38): no theme button/menu or stored choice;
+// fixed gray-white frosted glass with a blue globe.
+assert.doesNotMatch(page, /☾ 主题/); assert.doesNotMatch(page, /toggleThemeMenu|themeMenu\(\)|setTheme|mxprobe-theme/);
+assert.match(page, /No theme options/); assert.match(page, /body\.glass \.card/); assert.match(page, /body\.wall\{/);
 assert.match(page, /\.head\{align-items:center;gap:10px\}/); assert.match(page, /\.head \.logo,\.hosted\{width:auto;height:auto;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-size:18px/); assert.match(page, /body\[data-accent="green"\] \.head \.logo,body\[data-accent="green"\] \.hosted\{background:none;color:#4ade80\}/); assert.match(page, /body\[data-mode="day"\]\[data-accent="green"\] \.head \.logo,body\[data-mode="day"\]\[data-accent="green"\] \.hosted\{color:#15803d\}/);
-assert.match(page, /mxprobe-theme/); assert.match(page, /prefers-color-scheme/); assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.match(page, /\.hosted \.cloud,\.hosted b\{color:inherit;font-size:inherit\}/); assert.match(page, /body\[data-mode="day"\] \.rate-line b,body\[data-mode="day"\] \.foot-line b\.on\{color:#0369a1\}/); assert.doesNotMatch(page, /data-wall/);
+assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.match(page, /\.hosted \.cloud,\.hosted b\{color:inherit;font-size:inherit\}/); assert.match(page, /body\[data-mode="day"\] \.rate-line b,body\[data-mode="day"\] \.foot-line b\.on\{color:#0369a1\}/); assert.doesNotMatch(page, /data-wall/);
 assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
 assert.match(page, /三网平均延迟 · 最新探测/);
 // Latency pill is the mean of responding carriers, not the min (min read
@@ -130,12 +131,12 @@ assert.match(page, /平均延迟/); assert.match(page, /平均丢包/); assert.m
 assert.match(page, /ts-ic/); assert.match(page, /ts-bar/); assert.match(page, /已用 /);
 assert.match(page, /sparkSvg/); assert.match(page, /RATE_HIST/); assert.match(page, /峰值 /);
 assert.match(page, /class="ts-bar"><i class="rx"/); assert.match(page, /dailyStats/);
-// Gray-white frosted glass overall, submenus included, globe gray too.
+// Gray-white frosted glass overall, submenus included; globe stays blue.
 assert.match(page, /Gray-white frosted glass overall/);
 assert.match(page, /linear-gradient\(165deg,#f4f6f8,#e7ebef\)/);
 assert.match(page, /body\.glass \.theme-menu,body\.glass \.pop,body\.glass \.modal,body\.glass \.loginCard,[\s\S]*?backdrop-filter:blur\(22px\) saturate\(1\.05\)/);
-assert.match(page, /gray-white globe in every mode/);
-assert.match(page, /#5f6b79/); assert.doesNotMatch(page, /#6ff5c8/);
+assert.match(page, /blue globe in every mode/);
+assert.match(page, /#1d76c4/); assert.match(page, /#63e6c4/); assert.doesNotMatch(page, /gray-white globe/);
 
 // Traffic limit UI: progress on card, settings modal, polling paused while open.
 assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);

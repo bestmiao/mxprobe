@@ -278,7 +278,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-37 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-38 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1076,7 +1076,8 @@ body[data-mode="day"].glass .modal input,body[data-mode="day"].glass .modal sele
 }
 /* Gray-white frosted glass overall (20261227-37): every surface, submenu
    and state in gray/white glass regardless of stored theme/accent; only
-   tiny semantic dots (online/warn/over) keep a muted colour. */
+   tiny semantic dots (online/warn/over) keep a muted colour. The globe
+   itself stays blue (20261227-38): blue ocean, cyan land, gold markers. */
 body,body.wall,body[data-mode="day"],body[data-mode="day"].wall{
  background:radial-gradient(900px 520px at 12% -10%,rgba(255,255,255,.95),transparent 60%),
  radial-gradient(900px 520px at 92% 0,rgba(205,213,222,.75),transparent 62%),
@@ -1141,9 +1142,9 @@ body[data-mode="day"] .badge.route-normal,body[data-mode="day"] .badge.route-int
 .vis-ua>div+div{border-left-color:rgba(140,152,166,.45)}
 .globe-on,body[data-mode="day"] .globe-on{color:#4c7d64}
 .globe-tag,body[data-mode="day"] .globe-tag{
- background:linear-gradient(160deg,rgba(255,255,255,.78),rgba(240,244,247,.66));
- border:1px solid rgba(130,142,156,.6);color:#39434f;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px rgba(70,82,96,.16)}
+ background:linear-gradient(160deg,rgba(16,72,120,.72),rgba(6,38,72,.78));
+ border:1px solid rgba(245,197,66,.75);color:#ffe9a8;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(8,47,90,.35)}
 body.glass .theme-btn,body.glass .manage-btn,body.glass .srv-ops button,
 .theme-btn,.manage-btn,.srv-ops button,.srv-ops button.ghost{
  background:rgba(255,255,255,.58);border:1px solid rgba(140,152,166,.55);color:#39434f;
@@ -1315,23 +1316,8 @@ function card(s){
  +'</div></div>';
 }
 
-var THEME={mode:'night',accent:'blue',wall:true,glass:true};var THEME_OPEN=false;
-try{var _t=JSON.parse(localStorage.getItem('mxprobe-theme')||'null');if(_t)THEME=Object.assign(THEME,_t)}catch(e){}
-function applyTheme(){var m=THEME.mode==='system'?(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'day':'night'):THEME.mode;document.body.dataset.mode=m;document.body.dataset.accent=THEME.accent;document.body.classList.toggle('wall',THEME.wall!==false);document.body.classList.toggle('glass',THEME.glass!==false)}
-function setTheme(k,v){THEME[k]=v;try{localStorage.setItem('mxprobe-theme',JSON.stringify(THEME))}catch(e){}applyTheme();var m=document.getElementById('theme-menu');if(m)m.outerHTML=themeMenu()}
-function toggleThemeMenu(e){e.stopPropagation();THEME_OPEN=!THEME_OPEN;var m=document.getElementById('theme-menu');if(m)m.classList.toggle('open',THEME_OPEN)}
-document.addEventListener('click',function(e){if(THEME_OPEN&&!e.target.closest('.theme-wrap')){THEME_OPEN=false;var m=document.getElementById('theme-menu');if(m)m.classList.remove('open')}});
-if(window.matchMedia)matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){if(THEME.mode==='system')applyTheme()});
-function themeMenu(){
- var seg=function(k,opts){return '<div class="theme-seg">'+opts.map(function(o){return '<button class="'+(THEME[k]===o[0]?'on':'')+'" onclick="setTheme(\\''+k+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'};
- var sw=[['blue','#2b8fe8'],['teal','#2dd4bf'],['purple','#a855f7'],['green','#22c55e'],['orange','#f97316']].map(function(o){return '<button title="'+o[0]+'" class="'+(THEME.accent===o[0]?'on':'')+'" style="background:'+o[1]+'" onclick="setTheme(\\'accent\\',\\''+o[0]+'\\')"></button>'}).join('');
- return '<div class="theme-menu'+(THEME_OPEN?' open':'')+'" id="theme-menu"><h5>外观</h5>'+seg('mode',[['day','日间'],['night','夜间'],['system','系统']])
- +'<h5>配色</h5><div class="theme-swatches">'+sw+'</div>'
- +'<div class="theme-switch"><span>壁纸</span><button class="'+(THEME.wall!==false?'on':'')+'" onclick="setTheme(\\'wall\\','+(THEME.wall===false)+')"><i></i></button></div>'
- +'<div class="theme-switch"><span>玻璃效果</span><button class="'+(THEME.glass!==false?'on':'')+'" onclick="setTheme(\\'glass\\','+(THEME.glass===false)+')"><i></i></button></div></div>';
-}
-applyTheme();
-
+/* No theme options (20261227-38): fixed gray-white frosted glass,
+   blue globe; stored theme choices are ignored. */
 /* Globe top panel (20261227-31): 3x2 aggregate stats + dot-matrix globe.
    Marker city/coords come from Cloudflare's cf data on the agent report
    request (no agent change, no rerun); country centroid until first report. */
@@ -1482,9 +1468,9 @@ function drawGlobe(now){
  if(cv.width!==Math.round(w*dpr)){cv.width=w*dpr;cv.height=w*dpr}
  var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.clearRect(0,0,w,w);
- var R=w/2-11,cx=w/2,cy=w/2,day=true; /* gray-white globe in every mode */
+ var R=w/2-11,cx=w/2,cy=w/2; /* blue globe in every mode (20261227-38) */
  /* starfield behind the sphere */
- ctx.fillStyle='rgba(120,132,147,.4)';
+ ctx.fillStyle='rgba(70,140,205,.45)';
  for(var si=0;si<46;si++){
   var sx=((si*73.7)%w),sy=((si*41.3+17)%w);
   var dx=sx-cx,dy=sy-cy;
@@ -1495,14 +1481,14 @@ function drawGlobe(now){
  ctx.globalAlpha=1;
  /* atmosphere halo */
  var halo=ctx.createRadialGradient(cx,cy,R*0.92,cx,cy,R+10);
- halo.addColorStop(0,'rgba(150,162,176,.38)');
- halo.addColorStop(0.72,'rgba(170,180,192,.16)');
- halo.addColorStop(1,'rgba(170,180,192,0)');
+ halo.addColorStop(0,'rgba(56,150,230,.42)');
+ halo.addColorStop(0.72,'rgba(56,150,230,.18)');
+ halo.addColorStop(1,'rgba(56,150,230,0)');
  ctx.beginPath();ctx.arc(cx,cy,R+10,0,7);ctx.fillStyle=halo;ctx.fill();
  /* ocean sphere */
  var grad=ctx.createRadialGradient(cx-R*0.48,cy-R*0.52,R*0.08,cx,cy,R*1.05);
- if(day){grad.addColorStop(0,'#ffffff');grad.addColorStop(0.55,'#dde3e9');grad.addColorStop(1,'#aeb8c3')}
- else{grad.addColorStop(0,'#1d5a8c');grad.addColorStop(0.45,'#11406c');grad.addColorStop(0.8,'#0a2a4a');grad.addColorStop(1,'#051a30')}
+ grad.addColorStop(0,'#4aa8e8');grad.addColorStop(0.38,'#1d76c4');
+ grad.addColorStop(0.72,'#0d4f92');grad.addColorStop(1,'#073763')
  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle=grad;ctx.fill();
  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
  /* graticule */
@@ -1513,16 +1499,16 @@ function drawGlobe(now){
    if(!pen){ctx.moveTo(X,Y);pen=true}else ctx.lineTo(X,Y);
  });ctx.stroke()};
  for(var la=-60;la<=60;la+=20){var pts=[];for(var lo=-180;lo<=180;lo+=3)pts.push(proj(lo,la,GLOBE.lon0,GLOBE.lat0));
-  line(pts,'rgba(90,102,116,.16)')}
+  line(pts,'rgba(190,228,255,.28)')}
  for(var lo2=-180;lo2<180;lo2+=20){var pts2=[];for(var la2=-84;la2<=84;la2+=3)pts2.push(proj(lo2,la2,GLOBE.lon0,GLOBE.lat0));
-  line(pts2,'rgba(90,102,116,.16)')}
+  line(pts2,'rgba(190,228,255,.28)')}
  /* coastline glow under the dots */
  LAND.forEach(function(poly){
   var pp=poly.map(function(c){return proj(c[0],c[1],GLOBE.lon0,GLOBE.lat0)});
   pp.push(pp[0]);
-  line(pp,'rgba(95,107,121,.42)');
+  line(pp,'rgba(125,230,205,.55)');
  });
- /* land dots: teal at the rim to bright mint face-on, bright core */
+ /* land dots: deep teal at the rim to bright mint face-on, bright core */
  var dotR=Math.max(1.05,R/108);
  var pts3=landPts();
  for(var di=0;di<pts3.length;di++){
@@ -1530,7 +1516,7 @@ function drawGlobe(now){
   if(p.z<=0.03)continue;
   var X=cx+p.x*R,Y=cy-p.y*R;
   ctx.globalAlpha=0.3+0.7*p.z;
-  ctx.fillStyle=p.z>0.72?'#5f6b79':p.z>0.42?'#7d8a97':'#9aa6b3';
+  ctx.fillStyle=p.z>0.72?'#63e6c4':p.z>0.42?'#35c9a7':'#1f9d8a';
   ctx.beginPath();ctx.arc(X,Y,dotR*(0.65+0.55*p.z),0,7);ctx.fill();
   if(p.z>0.78){ctx.globalAlpha=0.85;ctx.fillStyle='#ffffff';
    ctx.beginPath();ctx.arc(X-dotR*0.25,Y-dotR*0.25,dotR*0.34,0,7);ctx.fill()}
@@ -1540,7 +1526,7 @@ function drawGlobe(now){
  var shade=ctx.createRadialGradient(cx-R*0.55,cy-R*0.6,R*0.2,cx+R*0.35,cy+R*0.45,R*1.55);
  shade.addColorStop(0,'rgba(255,255,255,0)');
  shade.addColorStop(0.62,'rgba(2,10,22,0)');
- shade.addColorStop(1,'rgba(70,82,96,.3)');
+ shade.addColorStop(1,'rgba(2,24,54,.42)');
  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle=shade;ctx.fill();
  var spec=ctx.createRadialGradient(cx-R*0.42,cy-R*0.48,0,cx-R*0.42,cy-R*0.48,R*0.62);
  spec.addColorStop(0,'rgba(255,255,255,.62)');
@@ -1554,15 +1540,15 @@ function drawGlobe(now){
   var ax=cx+A.x*R,ay=cy-A.y*R,bx=cx+B.x*R,by=cy-B.y*R;
   var qx=cx+(A.x+B.x)/2*R,qy=cy-Math.max(A.y,B.y)*R-R*0.2;
   var ag=ctx.createLinearGradient(ax,ay,bx,by);
-  ag.addColorStop(0,'rgba(110,122,136,.25)');
-  ag.addColorStop(0.5,'rgba(82,93,106,.9)');
-  ag.addColorStop(1,'rgba(110,122,136,.25)');
-  ctx.strokeStyle=ag;ctx.shadowColor='rgba(90,102,116,.5)';ctx.shadowBlur=6;
+  ag.addColorStop(0,'rgba(245,197,66,.25)');
+  ag.addColorStop(0.5,'rgba(245,197,66,.95)');
+  ag.addColorStop(1,'rgba(245,197,66,.25)');
+  ctx.strokeStyle=ag;ctx.shadowColor='rgba(245,197,66,.55)';ctx.shadowBlur=6;
   ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(qx,qy,bx,by);ctx.stroke();
   var u=(t*0.22+i*0.37)%1,iu=1-u;
   var px=iu*iu*ax+2*iu*u*qx+u*u*bx,py=iu*iu*ay+2*iu*u*qy+u*u*by;
   ctx.setLineDash([]);
-  ctx.beginPath();ctx.arc(px,py,2.4,0,7);ctx.fillStyle='#525d6a';ctx.fill();
+  ctx.beginPath();ctx.arc(px,py,2.4,0,7);ctx.fillStyle='#ffd95e';ctx.fill();
   ctx.setLineDash([5,5]);
  }
  ctx.setLineDash([]);ctx.shadowBlur=0;
@@ -1572,21 +1558,21 @@ function drawGlobe(now){
   if(m.on){
    var ph=(t*0.55+mi*0.31)%1;
    ctx.beginPath();ctx.arc(X,Y,4+ph*11,0,7);
-   ctx.strokeStyle='rgba(95,107,121,'+(0.55*(1-ph)).toFixed(3)+')';ctx.lineWidth=1.4;ctx.stroke();
+   ctx.strokeStyle='rgba(245,197,66,'+(0.6*(1-ph)).toFixed(3)+')';ctx.lineWidth=1.4;ctx.stroke();
   }
   ctx.beginPath();ctx.arc(X,Y,6.5,0,7);
-  ctx.fillStyle=m.on?'rgba(95,107,121,.28)':'rgba(160,170,182,.25)';ctx.fill();
-  ctx.shadowColor=m.on?'rgba(82,93,106,.75)':'transparent';ctx.shadowBlur=m.on?9:0;
+  ctx.fillStyle=m.on?'rgba(245,197,66,.30)':'rgba(190,210,228,.25)';ctx.fill();
+  ctx.shadowColor=m.on?'rgba(245,197,66,.85)':'transparent';ctx.shadowBlur=m.on?9:0;
   ctx.beginPath();ctx.arc(X,Y,3.2,0,7);
-  ctx.fillStyle=m.on?'#525d6a':'#a8b2bd';ctx.fill();
+  ctx.fillStyle=m.on?'#f5c542':'#b9c9d8';ctx.fill();
   ctx.shadowBlur=0;
   ctx.beginPath();ctx.arc(X-0.8,Y-0.8,1.25,0,7);ctx.fillStyle='#ffffff';ctx.fill();
  });
  ctx.restore();
  /* rim light */
  ctx.beginPath();ctx.arc(cx,cy,R,0,7);
- ctx.strokeStyle='rgba(120,132,147,.72)';ctx.lineWidth=1.3;
- ctx.shadowColor='rgba(120,132,147,.55)';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+ ctx.strokeStyle='rgba(110,195,255,.85)';ctx.lineWidth=1.3;
+ ctx.shadowColor='rgba(56,150,230,.65)';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
  bindGlobeDrag(cv);
  if(!GLOBE_ANIM&&!document.hidden){
   GLOBE_ANIM=true;
@@ -1772,7 +1758,7 @@ function visitorBar(){
 function render(){
  var list=S.servers||[];var on=list.filter(online);
  app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div>'
- +'<div class="head-right"><div class="head-actions"><div class="theme-wrap"><button class="theme-btn" onclick="toggleThemeMenu(event)">☾ 主题 ▾</button>'+themeMenu()+'</div><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
+ +'<div class="head-right"><div class="head-actions"><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
  +visitorBar()
  +(list.length?topPanel(list,on)+'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
