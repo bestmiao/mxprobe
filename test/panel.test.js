@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-50/);
+assert.match(page, /mxprobe 20261227-51/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -173,6 +173,20 @@ assert.match(page, /Settings text colour unified \(20261227-50\)/);
 assert.match(page, /body\[data-mode="day"\] \.settings-modal \.seg button,[\s\S]*?body\[data-mode="day"\] \.settings-modal \.close\{color:#232a33\}/);
 assert.match(page, /body\[data-mode="night"\] \.settings-modal \.seg button,[\s\S]*?body\[data-mode="night"\] \.settings-modal \.close\{color:#e2e8f0\}/);
 assert.doesNotMatch(page, /\.settings-modal \.seg button\{[^}]*color:#5d6876/);
+// Night colours unified deep gray-black (20261227-51): whole night UI
+// (bg/cards/pills/bars/toggle/buttons/submenus) neutral deep gray-black,
+// same black as settings accents; no blue accent left in night CSS.
+// Globe canvas stays blue (asserted above via #1d76c4).
+assert.match(page, /Night colours unified deep gray-black \(20261227-51\)/);
+assert.match(page, /linear-gradient\(165deg,#141619,#1e2126\);color:#e2e8f0/);
+assert.match(page, /body\[data-mode="night"\] \.mode-seg button\.on\{background:linear-gradient\(145deg,#2b333d,#141a21\)/);
+assert.match(page, /body\[data-mode="night"\] \.vis-cap\.cn\{background:linear-gradient\(145deg,#2b333d,#141a21\)/);
+assert.match(page, /body\[data-mode="night"\] \.vis-cap\.fg\{background:linear-gradient\(145deg,#2b333d,#141a21\)/);
+assert.match(page, /body\[data-mode="night"\] \.switch\.on\{background:#232a33/);
+{
+  const nightCss = page.slice(page.indexOf('body[data-mode="night"],body[data-mode="night"].wall{'), page.indexOf('</style>'));
+  assert.doesNotMatch(nightCss, /#2563eb|#1d4ed8|#38bdf8|#22d3ee|#0ea5e9|#6366f1|#a78bfa|#93c5fd|#7dd3fc|96,165,250|37,99,235/);
+}
 assert.match(page, /流量限制/); assert.match(page, /计数方式/);
 assert.match(page, /提醒阈值/); assert.match(page, /超限动作/);
 assert.match(page, /80% \+ 90%/); assert.match(page, /set-foot/);

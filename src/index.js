@@ -282,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-50 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-51 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1191,7 +1191,7 @@ input,select,code,.add .cmd-row code{
 /* Separate latency / loss hovers + day/night icon toggle (20261227-41):
    hovering the latency column shows only per-carrier latency, hovering
    the loss column shows only per-carrier loss. Day = gray-white frosted
-   glass (above), night = deep blue-black frosted glass. Toggle is
+   glass (above), night = deep gray-black frosted glass. Toggle is
    icon-only (sun / moon), no text. */
 .lat-col{position:relative;min-width:0;overflow:visible}
 .lat-col:hover,.lat-col:focus-within{z-index:7}
@@ -1207,103 +1207,110 @@ input,select,code,.add .cmd-row code{
 .mode-seg button svg{width:16px;height:16px;display:block}
 .mode-seg button.on{background:linear-gradient(145deg,#6b7684,#525d6a);color:#fff;
  box-shadow:0 2px 8px rgba(70,82,96,.35)}
+/* Night colours unified deep gray-black (20261227-51): background,
+   cards, panels, pills, bars, toggle, buttons and submenus all neutral
+   deep gray-black frosted glass (same black as settings accents);
+   only online/warn/over/danger keep a muted semantic colour and the
+   globe itself stays blue. */
 body[data-mode="night"],body[data-mode="night"].wall{
- background:radial-gradient(900px 520px at 12% -10%,rgba(37,99,235,.32),transparent 60%),
- radial-gradient(900px 520px at 92% 0,rgba(14,116,233,.22),transparent 62%),
- linear-gradient(165deg,#060d1a,#0a1626);color:#e8f2f8}
-body[data-mode="night"] .head:after{background:linear-gradient(90deg,transparent,rgba(96,165,250,.55),rgba(59,130,246,.3),transparent)}
-body[data-mode="night"] .head .logo,body[data-mode="night"] .hosted{background:none;color:#93c5fd}
+ background:radial-gradient(900px 520px at 12% -10%,rgba(160,168,178,.14),transparent 60%),
+ radial-gradient(900px 520px at 92% 0,rgba(160,168,178,.08),transparent 62%),
+ linear-gradient(165deg,#141619,#1e2126);color:#e2e8f0}
+body[data-mode="night"] .head:after{background:linear-gradient(90deg,transparent,rgba(160,168,178,.55),rgba(160,168,178,.18),transparent)}
+body[data-mode="night"] .head .logo,body[data-mode="night"] .hosted{background:none;color:#e2e8f0}
 body[data-mode="night"] .sub,body[data-mode="night"] .head-sum,body[data-mode="night"] .m2-detail,
 body[data-mode="night"] .cum-line,body[data-mode="night"] .f-label,body[data-mode="night"] .switch-row .sw-desc,
 body[data-mode="night"] .top-stat span,body[data-mode="night"] .top-stat .ts-detail,
 body[data-mode="night"] .top-stat .ts-peak,body[data-mode="night"] .vis-ua span,
-body[data-mode="night"] .pop .pop-route{color:#8fb3c7}
+body[data-mode="night"] .pop .pop-route{color:#9aa3ad}
 body[data-mode="night"].glass .card,body[data-mode="night"].glass .top-panel,
 body[data-mode="night"].glass .visitor-panel,body[data-mode="night"] .card,
 body[data-mode="night"] .top-panel,body[data-mode="night"] .visitor-panel{
- background:linear-gradient(160deg,rgba(23,48,76,.62),rgba(10,28,48,.55));
- backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
- border:1px solid rgba(96,165,250,.32);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.4);color:#e8f2f8}
+ background:linear-gradient(160deg,rgba(43,47,53,.62),rgba(28,31,36,.55));
+ backdrop-filter:blur(18px) saturate(1.05);-webkit-backdrop-filter:blur(18px) saturate(1.05);
+ border:1px solid rgba(160,168,178,.32);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.4);color:#e2e8f0}
 body[data-mode="night"] .top-stat,body[data-mode="night"] .vis-box,body[data-mode="night"] .top-summary{
- background:linear-gradient(160deg,rgba(30,58,92,.55),rgba(13,34,58,.45));
- border:1px solid rgba(96,165,250,.28);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.1);color:#e8f2f8}
+ background:linear-gradient(160deg,rgba(52,57,64,.5),rgba(34,38,44,.45));
+ border:1px solid rgba(160,168,178,.28);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.1);color:#e2e8f0}
 body[data-mode="night"] .top-stat b,body[data-mode="night"] .vis-box .vis-ip,
-body[data-mode="night"] .vis-ua b,body[data-mode="night"] .cum-line b{color:#f2f8fd}
-body[data-mode="night"] .top-summary{color:#a9c6d8}
-body[data-mode="night"] .top-summary .ts-item:first-child{color:#f2f8fd}
-body[data-mode="night"] .top-stat .ts-ic{color:#93c5fd;background:rgba(37,99,235,.22)}
-body[data-mode="night"] .top-stat .ts-bar{background:rgba(96,165,250,.18);box-shadow:inset 0 0 0 1px rgba(96,165,250,.18)}
-body[data-mode="night"] .top-stat .ts-bar i{background:linear-gradient(90deg,#2563eb,#38bdf8)}
-body[data-mode="night"] .top-stat .ts-bar i.rx{background:linear-gradient(90deg,#0ea5e9,#22d3ee)}
-body[data-mode="night"] .top-stat .ts-bar i.tx{background:linear-gradient(90deg,#6366f1,#a78bfa)}
-body[data-mode="night"] .srv-head,body[data-mode="night"] .latwrap,body[data-mode="night"] .foot2{border-color:rgba(96,165,250,.22)}
-body[data-mode="night"] .grid .card:hover{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.7),0 0 22px rgba(56,189,248,.35)}
-body[data-mode="night"] .ic,body[data-mode="night"] .rate-line .arr,body[data-mode="night"] .cum-line>span{color:#a9c6d8}
-body[data-mode="night"] .rate-line b,body[data-mode="night"] .foot-line b.on{color:#38bdf8}
-body[data-mode="night"] .foot-line b.off{color:#7d97ab}
-body[data-mode="night"] .metric2 .bar{background:rgba(96,165,250,.18);box-shadow:inset 0 0 0 1px rgba(96,165,250,.16)}
-body[data-mode="night"] .metric2 .bar i{background:linear-gradient(90deg,#2563eb,#22d3ee)}
-body[data-mode="night"] .metric2 .bar i.warn{background:#f5c542}
-body[data-mode="night"] .metric2 .bar i.over{background:#fb7185}
-body[data-mode="night"] .m2-head b.warn{color:#f5c542}body[data-mode="night"] .m2-head b.over{color:#fb7185}
-body[data-mode="night"] .squares i{background:rgba(96,165,250,.22)}
-body[data-mode="night"] .squares i.g{background:#22d3ee}
-body[data-mode="night"] .squares i.y{background:#f5c542}
-body[data-mode="night"] .squares i.r{background:#fb7185}
-body[data-mode="night"] .dot{background:#2ee6a8;box-shadow:0 0 0 3px rgba(46,230,168,.18)}
-body[data-mode="night"] .dot.off{background:#5b7183;box-shadow:none}
+body[data-mode="night"] .vis-ua b,body[data-mode="night"] .cum-line b{color:#f5f7f9}
+body[data-mode="night"] .top-summary{color:#aeb6bf}
+body[data-mode="night"] .top-summary .ts-item:first-child{color:#f5f7f9}
+body[data-mode="night"] .top-stat .ts-ic{color:#e2e8f0;background:rgba(255,255,255,.08)}
+body[data-mode="night"] .top-stat .ts-bar{background:rgba(160,168,178,.18);box-shadow:inset 0 0 0 1px rgba(160,168,178,.18)}
+body[data-mode="night"] .top-stat .ts-bar i{background:linear-gradient(90deg,#6b7684,#cfd6dd)}
+body[data-mode="night"] .top-stat .ts-bar i.rx{background:linear-gradient(90deg,#778391,#cfd6dd)}
+body[data-mode="night"] .top-stat .ts-bar i.tx{background:linear-gradient(90deg,#4a525c,#8a95a2)}
+body[data-mode="night"] .srv-head,body[data-mode="night"] .latwrap,body[data-mode="night"] .foot2{border-color:rgba(160,168,178,.22)}
+body[data-mode="night"] .grid .card:hover{border-color:#cfd6dd;box-shadow:0 0 0 1px rgba(174,182,191,.7),0 0 22px rgba(174,182,191,.35)}
+body[data-mode="night"] .ic,body[data-mode="night"] .rate-line .arr,body[data-mode="night"] .cum-line>span{color:#aeb6bf}
+body[data-mode="night"] .rate-line b,body[data-mode="night"] .foot-line b.on{color:#cfd6dd}
+body[data-mode="night"] .foot-line b.off{color:#7c8795}
+body[data-mode="night"] .metric2 .bar{background:rgba(160,168,178,.18);box-shadow:inset 0 0 0 1px rgba(160,168,178,.16)}
+body[data-mode="night"] .metric2 .bar i{background:linear-gradient(90deg,#6b7684,#cfd6dd)}
+body[data-mode="night"] .metric2 .bar i.warn{background:#d9b45c}
+body[data-mode="night"] .metric2 .bar i.over{background:#e08a93}
+body[data-mode="night"] .m2-head b.warn{color:#d9b45c}body[data-mode="night"] .m2-head b.over{color:#e08a93}
+body[data-mode="night"] .squares i{background:rgba(160,168,178,.22)}
+body[data-mode="night"] .squares i.g{background:#cfd6dd}
+body[data-mode="night"] .squares i.y{background:#d9b45c}
+body[data-mode="night"] .squares i.r{background:#e08a93}
+body[data-mode="night"] .dot{background:#58a37c;box-shadow:0 0 0 3px rgba(88,163,124,.18)}
+body[data-mode="night"] .dot.off{background:#6b7684;box-shadow:none}
 body[data-mode="night"] .ip-pill,body[data-mode="night"] .ip-pill.stack-dual,body[data-mode="night"] .ip-pill.stack-v6only{
- color:#7dd3fc;border:1px solid rgba(56,189,248,.55);background:rgba(14,60,100,.55)}
+ color:#cfd6dd;border:1px solid rgba(174,182,191,.55);background:rgba(255,255,255,.06)}
 body[data-mode="night"] .route-row .badge,body[data-mode="night"] .badge.route-gia,
 body[data-mode="night"] .badge.route-cu9929,body[data-mode="night"] .badge.route-cmi,
 body[data-mode="night"] .badge.route-cmin2,body[data-mode="night"] .badge.route-cngt,
 body[data-mode="night"] .badge.route-cn2mix,body[data-mode="night"] .badge.route-normal,
 body[data-mode="night"] .badge.route-intl,body[data-mode="night"] .badge.route-unknown{
- background:rgba(20,48,78,.6);border:1px solid rgba(96,165,250,.35);color:#a9c6d8}
+ background:rgba(255,255,255,.05);border:1px solid rgba(160,168,178,.35);color:#aeb6bf}
 body[data-mode="night"] .badge.route-gia,body[data-mode="night"] .badge.route-cu9929,
-body[data-mode="night"] .badge.route-cmin2{font-weight:800;color:#f2f8fd;border-color:rgba(147,197,253,.65)}
-body[data-mode="night"] .lat-pill{border:1px solid rgba(46,230,168,.6);color:#2ee6a8;background:rgba(10,46,38,.5)}
-body[data-mode="night"] .lat-pill.y{border-color:#f5c542;color:#f5c542;background:rgba(58,42,10,.5)}
-body[data-mode="night"] .lat-pill.r{border-color:#fb7185;color:#fb7185;background:rgba(66,22,34,.5)}
-body[data-mode="night"] .lat-pill.gray{border-color:#5b7183;color:#8fb3c7;background:rgba(40,52,64,.5)}
-body[data-mode="night"] .vis-box .vis-lab{color:#7dd3fc}
-body[data-mode="night"] .vis-cap.cn{background:linear-gradient(145deg,#059669,#047857);color:#fff}
-body[data-mode="night"] .vis-cap.fg{background:linear-gradient(145deg,#2563eb,#1d4ed8);color:#fff}
-body[data-mode="night"] .vis-ua>div+div{border-left-color:rgba(96,165,250,.3)}
-body[data-mode="night"] .globe-on{color:#2ee6a8}
-body[data-mode="night"] .mode-seg{background:rgba(16,42,70,.6);border-color:rgba(96,165,250,.4)}
-body[data-mode="night"] .mode-seg button{color:#8fb3c7}
-body[data-mode="night"] .mode-seg button.on{background:linear-gradient(145deg,#2563eb,#1d4ed8);color:#fff;
- box-shadow:0 2px 10px rgba(37,99,235,.5)}
-body[data-mode="night"] .manage-btn,body[data-mode="night"] .srv-ops button,
+body[data-mode="night"] .badge.route-cmin2{font-weight:800;color:#f5f7f9;border-color:rgba(207,214,221,.65)}
+body[data-mode="night"] .lat-pill{border:1px solid rgba(160,168,178,.55);color:#cfd6dd;background:rgba(255,255,255,.05)}
+body[data-mode="night"] .lat-pill.y{border-color:#d9b45c;color:#d9b45c;background:rgba(58,42,10,.5)}
+body[data-mode="night"] .lat-pill.r{border-color:#e08a93;color:#e08a93;background:rgba(66,22,34,.5)}
+body[data-mode="night"] .lat-pill.gray{border-color:#6b7684;color:#9aa3ad;background:rgba(255,255,255,.04)}
+body[data-mode="night"] .vis-box .vis-lab{color:#cfd6dd}
+body[data-mode="night"] .vis-cap.cn{background:linear-gradient(145deg,#2b333d,#141a21);color:#fff}
+body[data-mode="night"] .vis-cap.fg{background:linear-gradient(145deg,#2b333d,#141a21);color:#fff}
+body[data-mode="night"] .vis-ua>div+div{border-left-color:rgba(160,168,178,.3)}
+body[data-mode="night"] .globe-on{color:#58a37c}
+body[data-mode="night"] .mode-seg{background:rgba(28,31,36,.6);border-color:rgba(160,168,178,.4)}
+body[data-mode="night"] .mode-seg button{color:#9aa3ad}
+body[data-mode="night"] .mode-seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);color:#fff;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 2px 10px rgba(0,0,0,.5)}
+body[data-mode="night"] .manage-btn,body[data-mode="night"] .add .cmd-row button,body[data-mode="night"] .srv-ops button,
 body[data-mode="night"] .srv-ops button.ghost{
- background:rgba(22,52,84,.6);border:1px solid rgba(96,165,250,.4);color:#e8f2f8;
+ background:rgba(43,47,53,.6);border:1px solid rgba(160,168,178,.4);color:#e2e8f0;
  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-body[data-mode="night"] .srv-ops button.danger{background:rgba(90,36,48,.6);border:1px solid rgba(251,113,133,.45);color:#fda4af}
+body[data-mode="night"] .srv-ops button.danger{background:rgba(90,36,48,.6);border:1px solid rgba(224,138,147,.45);color:#e8a0a8}
 body[data-mode="night"] .pop,body[data-mode="night"].glass .pop,body[data-mode="night"] .modal,
 body[data-mode="night"] .loginCard{
- background:linear-gradient(160deg,rgba(18,44,72,.94),rgba(9,26,46,.92));
- backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25);
- border:1px solid rgba(96,165,250,.4);color:#e8f2f8;
+ background:linear-gradient(160deg,rgba(34,38,44,.94),rgba(22,25,29,.92));
+ backdrop-filter:blur(22px) saturate(1.05);-webkit-backdrop-filter:blur(22px) saturate(1.05);
+ border:1px solid rgba(160,168,178,.4);color:#e2e8f0;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.55)}
-body[data-mode="night"] .modalwrap,body[data-mode="night"] #lockwrap{background:rgba(2,10,22,.55)}
-body[data-mode="night"] .pop .prow2{border-color:rgba(96,165,250,.22)}
+body[data-mode="night"] .modalwrap,body[data-mode="night"] #lockwrap{background:rgba(0,0,0,.55)}
+body[data-mode="night"] .pop .prow2{border-color:rgba(160,168,178,.22)}
 body[data-mode="night"] .seg button,body[data-mode="night"] .switch-row{
- background:rgba(22,52,84,.55);border:1px solid rgba(96,165,250,.35);color:#c7dbe8}
-body[data-mode="night"] .seg button.on{background:linear-gradient(145deg,#2563eb,#1d4ed8);border-color:#2563eb;color:#fff}
-body[data-mode="night"] .seg button.on.red{background:rgba(90,36,48,.7);color:#fda4af;border-color:rgba(251,113,133,.5)}
-body[data-mode="night"] .switch{background:rgba(96,165,250,.3)}
-body[data-mode="night"] .switch.on{background:#2563eb}
+ background:rgba(43,47,53,.55);border:1px solid rgba(160,168,178,.35);color:#e2e8f0}
+body[data-mode="night"] .seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);border-color:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+body[data-mode="night"] .seg button.on.red{background:rgba(90,36,48,.7);color:#e8a0a8;border-color:rgba(224,138,147,.5)}
+body[data-mode="night"] .switch{background:rgba(160,168,178,.3)}
+body[data-mode="night"] .switch.on{background:#232a33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 body[data-mode="night"] input,body[data-mode="night"] select,body[data-mode="night"] code{
- background:rgba(8,24,42,.75);border:1px solid rgba(96,165,250,.4);color:#e8f2f8;color-scheme:dark}
+ background:rgba(18,20,23,.75);border:1px solid rgba(160,168,178,.4);color:#e2e8f0;color-scheme:dark}
 body[data-mode="night"] .modal .save,body[data-mode="night"] .loginBtn{
- background:linear-gradient(145deg,#2563eb,#0e7490);color:#fff;border:0}
-body[data-mode="night"] .modal .note,body[data-mode="night"] .loginMsg{color:#fda4af}
+ background:linear-gradient(145deg,#2b333d,#141a21);color:#fff;border:0}
+body[data-mode="night"] .modal .note,body[data-mode="night"] .loginMsg{color:#e8a0a8}
 body[data-mode="night"] .loginCard h3,body[data-mode="night"] .loginHead h2,
-body[data-mode="night"] .modal h2{color:#f2f8fd}
-body[data-mode="night"] .empty{color:#8fb3c7}
+body[data-mode="night"] .modal h2{color:#f5f7f9}
+body[data-mode="night"] .empty{color:#9aa3ad}
+body[data-mode="night"] .tbar{background:rgba(160,168,178,.18)}
+body[data-mode="night"] .tbar i{background:linear-gradient(90deg,#6b7684,#aeb6bf)}
 
 /* Merged settings + traffic-limit modal, shrunk 20261227-47 (640->520 wide, rows 46->36) (20261227-44, mockup
    probe-settings-merge-20261227ab): one dialog, label-left/control-right
@@ -1355,17 +1362,17 @@ body[data-mode="day"] .settings-modal .close{color:#232a33}
 body[data-mode="day"] .settings-modal .switch i{background:#fff}
 body[data-mode="night"] .settings-modal .close{color:#e2e8f0}
 body[data-mode="night"] .settings-modal .switch i{background:#fff}
-body[data-mode="night"] .set-head,body[data-mode="night"] .set-sec+.set-sec{border-color:rgba(96,165,250,.28)}
+body[data-mode="night"] .set-head,body[data-mode="night"] .set-sec+.set-sec{border-color:rgba(160,168,178,.28)}
 body[data-mode="night"] .set-sec-head h3{color:#e2e8f0}
 body[data-mode="night"] .set-lab,body[data-mode="night"] .settings-modal .switch-row{color:#e2e8f0}
 body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#e2e8f0}
-body[data-mode="night"] .settings-modal .seg{background:rgba(16,42,70,.62);border-color:rgba(96,165,250,.35)}
+body[data-mode="night"] .settings-modal .seg{background:rgba(28,31,36,.62);border-color:rgba(160,168,178,.35)}
 body[data-mode="night"] .settings-modal .seg button{background:transparent;border:0;color:#e2e8f0}
 body[data-mode="night"] .settings-modal .seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-body[data-mode="night"] .settings-modal .seg button.red{color:#fda4af}
-body[data-mode="night"] .settings-modal .seg button.on.red{background:rgba(90,36,48,.75);color:#fda4af}
+body[data-mode="night"] .settings-modal .seg button.red{color:#e8a0a8}
+body[data-mode="night"] .settings-modal .seg button.on.red{background:rgba(90,36,48,.75);color:#e8a0a8}
 body[data-mode="night"] .settings-modal .switch.on{background:#232a33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-body[data-mode="night"] .set-foot .cancel{background:rgba(22,52,84,.6);border-color:rgba(96,165,250,.4);color:#e2e8f0}
+body[data-mode="night"] .set-foot .cancel{background:rgba(43,47,53,.6);border-color:rgba(160,168,178,.4);color:#e2e8f0}
 body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradient(145deg,#2b333d,#141a21)}
 /* Settings colour fix (20261227-49): older body[data-mode="day"] rules
    outranked the .settings-modal rules above, so in day mode the seg
@@ -1427,7 +1434,7 @@ body[data-mode="day"] .settings-modal .seg button.on,body[data-mode="night"] .se
 body[data-mode="day"] .settings-modal .set-foot .save,body[data-mode="night"] .settings-modal .set-foot .save{color:#fff}
 body[data-mode="day"] .settings-modal .seg button.red{color:#d92d20}
 body[data-mode="day"] .settings-modal .seg button.on.red{color:#b4233a}
-body[data-mode="night"] .settings-modal .seg button.red,body[data-mode="night"] .settings-modal .seg button.on.red{color:#fda4af}
+body[data-mode="night"] .settings-modal .seg button.red,body[data-mode="night"] .settings-modal .seg button.on.red{color:#e8a0a8}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var HIST={};var RATE_HIST=[];function pingV(s){return 'v4'}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
