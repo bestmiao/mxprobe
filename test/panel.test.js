@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-19/);
+assert.match(page, /mxprobe 20261227-20/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -103,6 +103,8 @@ assert.match(agentPy, /INTERVAL = 5/);
 assert.match(agentPy, /GCP_INTERVAL = 60/);
 assert.match(agentPy, /def is_gcp/);
 assert.match(agentPy, /"reportInterval": interval/);
+assert.match(agentPy, /def three_net_enabled/); assert.match(agentPy, /"threeNet": three_net/);
+assert.match(page, /三网已关闭/); assert.match(page, /N\/A/);
 
 // Visitor IP bar: info piggybacks on /api/state (no extra requests),
 // from CF headers/cf object; page renders flag + IP + version badge.
@@ -245,5 +247,18 @@ assert.equal(v6s.ipStack, "v6only");
 assert.equal(v6s.ping.ct.v4, undefined);
 assert.equal(v6s.ping.ct.v6.ms, 88);
 assert.deepEqual(v6s.route, {});
+
+// GCP report-only (threeNet:false): stale ping + route cleared, rates kept.
+await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
+  body: JSON.stringify({ ...report, agentId: "gcp1", threeNet: true,
+    ping: { at: 1, ct: { v4: { ms: 178, loss: 0 } } } }) });
+await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
+  body: JSON.stringify({ ...report, agentId: "gcp1", threeNet: false, ping: {}, route: {} }) });
+r = await call("/api/state", { headers: { cookie } });
+data = await r.json();
+const gcps = data.servers.find(x => x.id === "gcp1");
+assert.equal(gcps.threeNet, false);
+assert.deepEqual(gcps.ping, {}); assert.deepEqual(gcps.route, {});
+assert.equal(gcps.rxRate, report.rxRate); // online + rates still reported
 
 console.log("panel tests passed");

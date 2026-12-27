@@ -120,7 +120,9 @@ export class Store {
       if (!id) return json({ error: "bad report" }, 400);
       const servers = await get("servers", {});
       const old = servers[id] || {};
-      let ping = b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {});
+      // GCP agents report only (threeNet:false): drop stale latency/route.
+      const threeNet = b.threeNet === false ? false : b.threeNet === true ? true : old.threeNet !== false;
+      let ping = !threeNet ? {} : b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {});
       const ipStack = sanitizeStack(b.ipStack) || old.ipStack || inferStack(ping);
       if (ipStack === "v6only") {
         // Shared IPv4 egress measurements describe the provider NAT
@@ -155,7 +157,8 @@ export class Store {
         reportInterval: Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
         ipStack,
         ping,
-        route: ipStack === "v6only" ? {} : (b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {})),
+        threeNet,
+        route: !threeNet || ipStack === "v6only" ? {} : (b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {})),
         expiry: validExpiry(old.expiry),
         at: Date.now(),
       };
@@ -192,7 +195,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-19 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-20 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -859,7 +862,7 @@ function latSection(s,on){
  }).join('');
  var r=s.route||{};
  var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');
- var pop='<div class="pop"><h4>近 1 小时平均延迟 · 最新探测</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
+ var pop='<div class="pop"><h4>'+(s.threeNet===false?'三网已关闭':'近 1 小时平均延迟 · 最新探测')+'</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
  return '<div class="latwrap" tabindex="0">'+pop+'<div class="dual">'
  +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms',v)+'</div>'
  +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss',v)+'</div>'
@@ -891,6 +894,7 @@ function routeRow(s,on){
   chips=['<div class="badge route-'+esc(r.kind||'unknown')+'" title="'+esc(tip2)+'">'+esc(routeShort(r.label))+'</div>'];
  }
  if(!chips.length)chips=names.map(function(n){
+  if(s.threeNet===false)return '<div class="badge route-unknown" title="三网已关闭，只上报">'+n[1]+' N/A</div>';
   return '<div class="badge route-unknown" title="回程线路 '+n[1]+'：未知'+esc(when)+'">'+n[1]+'未知</div>';
  });
  return '<div class="route-row">'+chips.join('')+'</div>';

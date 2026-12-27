@@ -168,6 +168,13 @@ try:
     assert agent.report_interval({"INTERVAL": "60"}) == 60
     assert agent.report_interval({"INTERVAL": "1"}) == 5
     assert agent.report_interval({"INTERVAL": "x"}) == 5
+    # GCP: three-net probing off (report only); explicit conf wins.
+    agent.is_gcp = lambda: True
+    assert agent.three_net_enabled({}) is False
+    assert agent.three_net_enabled({"THREE_NET": "on"}) is True
+    agent.is_gcp = lambda: False
+    assert agent.three_net_enabled({}) is True
+    assert agent.three_net_enabled({"THREE_NET": "off"}) is False
 finally:
     agent.is_gcp = _orig_gcp
 

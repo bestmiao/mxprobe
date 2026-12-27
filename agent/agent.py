@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MX probe agent: report every 5s (60s on Google Cloud, to save egress)."""
+"""MX probe agent: report every 5s (Google Cloud: 60s, three-net off)."""
 import hashlib
 import ipaddress
 import json
@@ -86,6 +86,7 @@ def load_conf():
     conf.setdefault("NAME", os.environ.get("MXPROBE_NAME", ""))
     conf.setdefault("INTERVAL", os.environ.get("MXPROBE_INTERVAL", ""))
     conf.setdefault("IP_STACK", os.environ.get("MXPROBE_IP_STACK", ""))
+    conf.setdefault("THREE_NET", os.environ.get("MXPROBE_THREE_NET", ""))
     return conf
 
 
@@ -111,6 +112,18 @@ def report_interval(conf):
     except ValueError:
         pass
     return GCP_INTERVAL if is_gcp() else INTERVAL
+
+
+def three_net_enabled(conf):
+    """Three-carrier latency/loss/route probing. Off on Google Cloud
+    (egress is billed; report only, rates/online still show); explicit
+    THREE_NET=on/off in conf wins."""
+    v = str(conf.get("THREE_NET") or "").strip().lower()
+    if v in ("off", "0", "no", "false"):
+        return False
+    if v in ("on", "1", "yes", "true"):
+        return True
+    return not is_gcp()
 
 
 def agent_id():
@@ -874,8 +887,10 @@ def main():
     state = load_state()
     if state.get("month") != month_key():
         state.update({"month": month_key(), "rx": 0, "tx": 0})
-    threading.Thread(target=ping_loop, daemon=True).start()
-    threading.Thread(target=route_loop, daemon=True).start()
+    three_net = three_net_enabled(conf)
+    if three_net:
+        threading.Thread(target=ping_loop, daemon=True).start()
+        threading.Thread(target=route_loop, daemon=True).start()
     prev_cpu = cpu_times()
     prev_net = net_bytes()
     prev_t = time.time()
@@ -951,8 +966,9 @@ def main():
             "uptime": uptime,
             "reportInterval": interval,
             "ipStack": ip_stack(conf),
-            "ping": ping_snapshot(),
-            "route": route_snapshot(),
+            "threeNet": three_net,
+            "ping": ping_snapshot() if three_net else {},
+            "route": route_snapshot() if three_net else {},
         }
         req = urllib.request.Request(
             panel + "/api/report",
