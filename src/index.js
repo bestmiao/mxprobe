@@ -278,7 +278,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-38 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-39 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -966,16 +966,16 @@ body[data-mode="day"] .badge.route-normal,body[data-mode="day"] .badge.route-int
  .foot2{margin-top:8px;padding-top:8px}
 }
 
-/* Globe top panel (20261227-31, mockup probe-globe-20261227v): 3x2 stats
+/* Globe top panel (20261227-39, mockup probe-globe-big-20261227z): big 368px globe, 3x2 stats
    left, dot-matrix globe right, contained in the panel (no overflow onto
    cards). Marker labels are HTML chips over the canvas. */
-.top-panel{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(225px,.8fr);gap:14px;align-items:center;background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:14px 18px;margin:6px 0 12px}
+.top-panel{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:14px;align-items:center;background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:14px 18px;margin:6px 0 12px}
 .top-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .top-stat{background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:12px;padding:11px 14px;min-width:0}
 .top-stat span{display:block;color:#8fb3c7;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-stat b{display:block;margin-top:5px;font-size:21px;line-height:1.15;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .globe-box{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
-.globe-wrap{position:relative;width:min(215px,100%);aspect-ratio:1}
+.globe-wrap{position:relative;width:min(368px,100%);aspect-ratio:1}
 .globe-wrap canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .globe-wrap canvas.dragging{cursor:grabbing}
 .globe-tag{position:absolute;transform:translate(-50%,-130%);background:linear-gradient(160deg,rgba(40,80,110,.55),rgba(8,28,46,.68));backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5);border:1px solid rgba(245,197,66,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(2,12,24,.4);color:#f5d67a;border-radius:8px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:2}
@@ -988,12 +988,12 @@ body[data-mode="day"] .top-stat span{color:#466a84}
 body[data-mode="day"] .top-stat b{color:#17344a}
 body[data-mode="day"] .globe-tag{background:rgba(255,255,255,.94);border-color:#d97706;color:#92400e}
 body[data-mode="day"] .globe-on{color:#047857}
-@media(max-width:1023px){.top-panel{grid-template-columns:minmax(0,1.5fr) minmax(195px,.85fr);padding:12px}.top-stat b{font-size:18px}.globe-wrap{width:min(185px,100%)}}
+@media(max-width:1023px){.top-panel{grid-template-columns:minmax(0,1fr) 264px;padding:12px}.top-stat b{font-size:18px}.globe-wrap{width:min(240px,100%)}}
 @media(max-width:760px){
  .top-panel{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;border-radius:15px}
  .top-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .top-stat{padding:11px 13px;border-radius:11px}.top-stat span{font-size:12px}.top-stat b{font-size:19px;margin-top:5px}
- .globe-wrap{width:min(185px,62vw)}
+ .globe-wrap{width:min(280px,78vw)}
 }
 
 /* Visitor dual-IP bar (20261227-32, mockup probe-visitor-dualip-20261227x):
