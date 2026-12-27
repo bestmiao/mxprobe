@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-47/);
+assert.match(page, /mxprobe 20261227-48/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -152,6 +152,13 @@ assert.match(page, /#1d76c4/); assert.match(page, /#63e6c4/); assert.doesNotMatc
 // one dialog, one card entry, label-left/control-right, equal cancel/save.
 assert.match(page, /settings-modal/); assert.match(page, /探测设置/);
 assert.match(page, /\.settings-modal\{max-width:520px;padding:16px 18px 14px\}/);
+// Settings colours unified (20261227-48): deep gray-black accents day and night, no blue switch/save/underline.
+assert.match(page, /\.settings-modal \.switch\.on\{background:#232a33\}/);
+assert.match(page, /\.settings-modal \.set-foot \.save\{width:auto;margin:0;background:linear-gradient\(145deg,#2b333d,#141a21\)/);
+assert.match(page, /body\[data-mode="day"\] \.set-lab,body\[data-mode="day"\] \.settings-modal \.switch-row\{color:#2b333d\}/);
+assert.match(page, /body\[data-mode="night"\] \.set-sec-head h3:after\{background:#232a33\}/);
+assert.match(page, /body\[data-mode="night"\] \.settings-modal \.switch\.on\{background:#232a33;box-shadow/);
+assert.match(page, /body\[data-mode="night"\] \.settings-modal \.set-foot \.save\{background:linear-gradient\(145deg,#2b333d,#141a21\)\}/);
 assert.match(page, /流量限制/); assert.match(page, /计数方式/);
 assert.match(page, /提醒阈值/); assert.match(page, /超限动作/);
 assert.match(page, /80% \+ 90%/); assert.match(page, /set-foot/);
