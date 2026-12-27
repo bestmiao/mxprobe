@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-1 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-2 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -286,6 +286,35 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .traffic-foot{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px;color:#8fb3c7;flex-wrap:wrap}
 .traffic-foot .used{color:#c99aff;font-weight:600}
 .traffic-foot .used.warn{color:#f5c542}.traffic-foot .used.over{color:#ff7a8a}
+/* 四卡每一行等高对齐：各区块定高，超长单行省略，不再顶偏下面行 */
+.grid{align-items:stretch}
+.grid .card{display:flex;flex-direction:column}
+.stat{min-height:76px}
+.srv-head{height:46px;flex:0 0 46px;overflow:hidden}
+.srv-head>div:nth-child(2){flex:1}
+.srv-name{height:23px;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srv-meta{height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.route-row{height:24px;flex:0 0 24px;align-items:stretch}
+.route-row .badge{display:flex;align-items:center;justify-content:center}
+.metric{height:29px;flex:0 0 29px}
+.metric-head{height:18px;line-height:18px;align-items:center}
+.metric-head>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rate-panel{height:96px;flex:0 0 96px}
+.rate-label{height:18px;line-height:18px}
+.pingwrap{height:130px;flex:0 0 130px;overflow:hidden}
+.ping-head{height:26px}
+.prow{height:28px}
+.prow-head{height:20px;line-height:20px;align-items:center}
+.traffic{height:53px;flex:0 0 53px;overflow:hidden}
+.traffic-head{height:18px;line-height:18px;flex-wrap:nowrap;align-items:center}
+.traffic-head span{white-space:nowrap}
+.traffic-head b{white-space:nowrap}
+.traffic-foot{height:17px;line-height:17px;flex-wrap:nowrap;align-items:center}
+.traffic-foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.traffic-foot span:last-child{text-align:right}
+.srv-foot{height:29px;flex:0 0 29px;line-height:20px}
+.srv-ops{height:36px;flex:0 0 36px}
+.srv-ops button{height:36px}
 .modalwrap{position:fixed;inset:0;background:rgba(4,12,22,.72);display:flex;align-items:center;justify-content:center;padding:14px;z-index:10;overflow-y:auto}
 .modal{width:100%;max-width:560px;margin:auto}
 .modal h2{margin:0;font-size:22px}
@@ -321,6 +350,13 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
  .rate-panel{gap:10px;margin-top:9px;padding:8px 10px 6px}.rate-label{font-size:12px}.rate-value{font-size:16px;line-height:20px;height:20px}.spark{height:22px;margin-top:3px}
  .srv-foot{font-size:13px;gap:5px;margin-top:8px;padding-top:7px}.pingwrap{margin-top:8px;padding:6px 10px}.ping-head .pingtabs{flex-basis:112px}.ping-head .expiry{font-size:12px}.pingtabs button{min-height:24px}.prow{padding:3px 0}.prow-head .pn{width:42px;font-size:13px}.prow-head .pms{font-size:15px}.prow-head .ploss{width:56px;font-size:13px}
  .srv-ops button{min-height:32px}
+ .stat{min-height:58px}
+ .srv-head{height:44px;flex-basis:44px}.srv-name{height:22px;line-height:22px}.srv-meta{height:14px;line-height:14px}
+ .metric{height:27px;flex-basis:27px}.metric-head{height:17px;line-height:17px}
+ .rate-panel{height:77px;flex-basis:77px}.rate-label{height:16px;line-height:16px}
+ .pingwrap{height:115px;flex-basis:115px}.ping-head{height:24px}.prow{height:25px}.prow-head{height:19px;line-height:19px}
+ .traffic{height:50px;flex-basis:50px}.srv-foot{height:27px;flex-basis:27px;line-height:20px}
+ .srv-ops{height:32px;flex-basis:32px}.srv-ops button{height:32px}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
@@ -348,7 +384,7 @@ async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');A
 function bar(label,p,detail){var hot=p>=60;return '<div class="metric"><div class="metric-head"><span>'+label+'</span>'+(detail?'<span class="detail">'+detail+'</span>':'')+'<b class="'+(hot?'hot':'')+'">'+pctText(p)+'</b></div><div class="bar"><i class="'+(hot?'hot':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div></div>'}
 function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
 function traffic(s){
- var l=s.limit;if(!l||!l.enabled)return '';
+ var l=s.limit;if(!l||!l.enabled)return '<div class="traffic"></div>';
  var used=limitUsed(s),total=l.gb*1024*1024*1024,p=total>0?used/total*100:0;
  var cls=p>=100?'over':p>=80?'warn':'';
  var status=p>=100?'已超限':p>=80?'接近上限':'正常';
@@ -396,7 +432,7 @@ function routeShort(label){
   .replace('电信 CN2混合','电信 CN2混合').replace('线路未知','未知');
 }
 function routeRow(s,on){
- if(!on)return '';
+ if(!on)return '<div class="route-row"></div>';
  var r=s.route||{};
  var when=r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'';
  var names=[['ct','电信'],['cu','联通'],['cm','移动']];
