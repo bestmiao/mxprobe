@@ -282,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-51 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-52 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1435,6 +1435,34 @@ body[data-mode="day"] .settings-modal .set-foot .save,body[data-mode="night"] .s
 body[data-mode="day"] .settings-modal .seg button.red{color:#d92d20}
 body[data-mode="day"] .settings-modal .seg button.on.red{color:#b4233a}
 body[data-mode="night"] .settings-modal .seg button.red,body[data-mode="night"] .settings-modal .seg button.on.red{color:#e8a0a8}
+/* Night settings surface fix (20261227-52): the generic night
+   .switch-row rule outranked the settings rule, painting the three
+   switch rows as one pale gray box; the seg container was darker than
+   its selected option, so the selection looked light gray instead of
+   black. Rows now sit directly on the modal, the seg track is a faint
+   lift, and switch-on / seg-selected / save are the same solid black. */
+body[data-mode="day"] .settings-modal .switch-row,
+body[data-mode="night"] .settings-modal .switch-row{
+ background:transparent;border:0;box-shadow:none}
+body[data-mode="night"] .settings-modal{
+ background:linear-gradient(160deg,rgba(34,38,44,.96),rgba(22,25,29,.95));
+ border-color:rgba(160,168,178,.32)}
+body[data-mode="night"] .settings-modal .set-head,
+body[data-mode="night"] .settings-modal .set-sec+.set-sec{border-color:rgba(160,168,178,.22)}
+body[data-mode="night"] .set-sec-head h3:after{background:#e2e8f0}
+body[data-mode="night"] .settings-modal .seg{
+ background:rgba(255,255,255,.05);border-color:rgba(160,168,178,.28)}
+body[data-mode="night"] .settings-modal .seg button{background:transparent;border:0;color:#e2e8f0}
+body[data-mode="night"] .settings-modal .seg button.on{
+ background:#111418;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+body[data-mode="night"] .settings-modal .switch{background:rgba(160,168,178,.25)}
+body[data-mode="night"] .settings-modal .switch.on{
+ background:#111418;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+body[data-mode="night"] .settings-modal input,body[data-mode="night"] .settings-modal select{
+ background:rgba(0,0,0,.28);border-color:rgba(160,168,178,.32)}
+body[data-mode="night"] .settings-modal .set-foot .cancel{
+ background:rgba(255,255,255,.05);border-color:rgba(160,168,178,.32)}
+body[data-mode="night"] .settings-modal .set-foot .save{background:#111418;color:#fff}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var HIST={};var RATE_HIST=[];function pingV(s){return 'v4'}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
