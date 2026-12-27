@@ -282,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-48 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-49 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1367,6 +1367,36 @@ body[data-mode="night"] .settings-modal .seg button.on.red{background:rgba(90,36
 body[data-mode="night"] .settings-modal .switch.on{background:#232a33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 body[data-mode="night"] .set-foot .cancel{background:rgba(22,52,84,.6);border-color:rgba(96,165,250,.4);color:#e8f2f8}
 body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradient(145deg,#2b333d,#141a21)}
+/* Settings colour fix (20261227-49): older body[data-mode="day"] rules
+   outranked the .settings-modal rules above, so in day mode the seg
+   buttons kept blue text/light-blue borders, inputs kept blue borders
+   and the seg-selected state stayed gray instead of black. Re-assert
+   every settings control at body[data-mode] specificity; night settings
+   borders/labels neutralised to slate gray, accents stay deep gray-black. */
+body[data-mode="day"] .settings-modal{color:#2b333d}
+body[data-mode="day"] .settings-modal .seg{background:rgba(226,232,238,.72);border-color:rgba(155,167,180,.5)}
+body[data-mode="day"] .settings-modal .seg button{background:transparent;border:0;color:#5d6876}
+body[data-mode="day"] .settings-modal .seg button.on{background:linear-gradient(145deg,#2b333d,#141a21);border-color:transparent;color:#fff}
+body[data-mode="day"] .settings-modal .seg button.red{color:#d92d20}
+body[data-mode="day"] .settings-modal .seg button.on.red{background:rgba(250,233,234,.92);color:#b4233a;box-shadow:inset 0 0 0 1px rgba(196,106,114,.55)}
+body[data-mode="day"] .settings-modal input,body[data-mode="day"] .settings-modal select{
+ background:rgba(255,255,255,.85);border:1px solid rgba(155,167,180,.6);color:#2b333d;color-scheme:light}
+body[data-mode="day"] .settings-modal .switch{background:rgba(205,213,222,.85)}
+body[data-mode="day"] .settings-modal .switch.on{background:#232a33}
+body[data-mode="night"] .settings-modal{border-color:rgba(148,163,184,.45)}
+body[data-mode="night"] .settings-modal .set-head,
+body[data-mode="night"] .settings-modal .set-sec+.set-sec{border-color:rgba(148,163,184,.35)}
+body[data-mode="night"] .set-lab,body[data-mode="night"] .settings-modal .switch-row{color:#e2e8f0}
+body[data-mode="night"] .settings-modal .close{color:#94a3b8}
+body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#94a3b8}
+body[data-mode="night"] .settings-modal .seg{border-color:rgba(148,163,184,.4)}
+body[data-mode="night"] .settings-modal .seg button{color:#cbd5e1}
+body[data-mode="night"] .settings-modal .switch{background:rgba(148,163,184,.35)}
+body[data-mode="night"] .settings-modal .switch.on{background:#232a33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+body[data-mode="night"] .settings-modal input,body[data-mode="night"] .settings-modal select{border-color:rgba(148,163,184,.45)}
+body[data-mode="night"] .settings-modal .set-foot .cancel{border-color:rgba(148,163,184,.45)}
+.settings-modal input:focus,.settings-modal select:focus{outline:2px solid rgba(35,42,51,.55);outline-offset:1px}
+body[data-mode="night"] .settings-modal input:focus,body[data-mode="night"] .settings-modal select:focus{outline-color:rgba(226,232,240,.6)}
 @media(max-width:640px){
  .settings-modal{padding:14px 13px 12px}
  .set-head h2{font-size:17px}

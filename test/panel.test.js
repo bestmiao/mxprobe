@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-48/);
+assert.match(page, /mxprobe 20261227-49/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -159,6 +159,13 @@ assert.match(page, /body\[data-mode="day"\] \.set-lab,body\[data-mode="day"\] \.
 assert.match(page, /body\[data-mode="night"\] \.set-sec-head h3:after\{background:#232a33\}/);
 assert.match(page, /body\[data-mode="night"\] \.settings-modal \.switch\.on\{background:#232a33;box-shadow/);
 assert.match(page, /body\[data-mode="night"\] \.settings-modal \.set-foot \.save\{background:linear-gradient\(145deg,#2b333d,#141a21\)\}/);
+// Settings colour fix (20261227-49): day seg/input re-asserted at body[data-mode]
+// specificity so older blue day rules cannot win; seg-selected black, not gray.
+assert.match(page, /body\[data-mode="day"\] \.settings-modal \.seg button\{background:transparent;border:0;color:#5d6876\}/);
+assert.match(page, /body\[data-mode="day"\] \.settings-modal \.seg button\.on\{background:linear-gradient\(145deg,#2b333d,#141a21\)/);
+assert.match(page, /body\[data-mode="day"\] \.settings-modal input,body\[data-mode="day"\] \.settings-modal select\{/);
+assert.match(page, /body\[data-mode="day"\] \.settings-modal \.switch\.on\{background:#232a33\}/);
+assert.match(page, /body\[data-mode="night"\] \.settings-modal \.switch\{background:rgba\(148,163,184,\.35\)\}/);
 assert.match(page, /流量限制/); assert.match(page, /计数方式/);
 assert.match(page, /提醒阈值/); assert.match(page, /超限动作/);
 assert.match(page, /80% \+ 90%/); assert.match(page, /set-foot/);
