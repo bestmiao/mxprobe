@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-14/);
+assert.match(page, /mxprobe 20261227-15/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -45,7 +45,7 @@ assert.match(page, /days>3650\?'长期'/);
 assert.match(page, /☾ 主题/); assert.match(page, /日间/); assert.match(page, /夜间/); assert.match(page, /系统/);
 assert.match(page, /配色/); assert.doesNotMatch(page, /壁纸/); assert.doesNotMatch(page, /玻璃效果/); assert.doesNotMatch(page, /theme-walls/); assert.doesNotMatch(page, /theme-glass/);
 assert.match(page, /\.head \.logo,\.hosted\{background:linear-gradient\(145deg,#2b8fe8,#1d6fd1\)\}/);
-assert.match(page, /mxprobe-theme/); assert.match(page, /prefers-color-scheme/); assert.doesNotMatch(page, /body\.glass/); assert.doesNotMatch(page, /data-wall/);
+assert.match(page, /mxprobe-theme/); assert.match(page, /prefers-color-scheme/); assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.doesNotMatch(page, /body\.glass/); assert.doesNotMatch(page, /data-wall/);
 assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
 assert.match(page, /近 1 小时平均延迟/);
 assert.match(page, /ICON\.down/); assert.match(page, /ICON\.up/); assert.match(page, /ICON\.cloudDown/); assert.match(page, /ICON\.cloudUp/); assert.doesNotMatch(page, /☁ ↓/); assert.doesNotMatch(page, /☁ ↑/); assert.match(page, /Mbps/);

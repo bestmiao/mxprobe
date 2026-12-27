@@ -173,7 +173,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-14 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-15 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -675,6 +675,20 @@ body[data-mode="day"] .theme-seg button{background:#eef5fa;border-color:#c3d9e8;
 body[data-mode="day"] .theme-seg button.on{background:#1d6fd1;color:#fff}
 body[data-mode="day"] .route-row .badge{background:#e8f1f8;color:#3d6079}
 body[data-mode="day"] code{background:#eef5fa;color:#17344a}
+body[data-mode="day"] .modal{color:#17344a}
+body[data-mode="day"] .modal .sub,body[data-mode="day"] .f-label{color:#466a84}
+body[data-mode="day"] .modal .close{color:#466a84}
+body[data-mode="day"] input,body[data-mode="day"] select{background:#ffffff;border-color:#b9d2e4;color:#17344a;color-scheme:light}
+body[data-mode="day"] .seg button{background:#eef5fa;color:#2c4f6b;border:1px solid #c3d9e8}
+body[data-mode="day"] .seg button.on{background:#1d6fd1;color:#fff;border-color:#1d6fd1}
+body[data-mode="day"] .seg button.on.red{background:#fde8ec;color:#b4233a;border-color:#f3b3c0}
+body[data-mode="day"] .switch-row{background:#eef5fa;border-color:#c3d9e8;color:#17344a}
+body[data-mode="day"] .modal .note{color:#b4233a}
+body[data-mode="day"] .pop{background:rgba(255,255,255,.98);border-color:#c3d9e8;color:#17344a;box-shadow:0 18px 44px rgba(23,52,74,.25)}
+body[data-mode="day"] .pop .prow2{border-color:#d4e4ef}
+body[data-mode="day"] .pop .pop-route{color:#5d7d94}
+body[data-mode="day"] .loginCard{background:#ffffff;border-color:#c3d9e8;color:#17344a}
+body[data-mode="day"] .head-sum{color:#466a84}
 @media(max-width:760px){.theme-menu{width:min(238px,86vw)}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
