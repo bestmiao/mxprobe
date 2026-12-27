@@ -173,7 +173,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-12 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-13 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -365,7 +365,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .head{align-items:center;padding:4px 2px 14px;margin-bottom:4px}.head:after{display:none}
 .head .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(145deg,#2b8fe8,#1d6fd1);border:0;color:#fff;box-shadow:none;font-size:21px}
 .head .logo:after{display:none}
-.hosted{background:#1d6fd1;border:0;color:#fff;border-radius:10px;padding:10px 15px;font-size:14px;box-shadow:none}
+.hosted{background:linear-gradient(145deg,#2b8fe8,#1d6fd1);border:0;color:#fff;border-radius:10px;padding:10px 15px;font-size:14px;box-shadow:none}
 .hosted .cloud{color:#fff}.hosted b{color:#fff}
 .head-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
 .head-sum{color:#a9c6d8;font-size:14px;white-space:nowrap}
@@ -663,6 +663,8 @@ body[data-accent="orange"] .rate-line b,body[data-accent="orange"] .foot-line b.
 body[data-accent="orange"] .metric2 .bar i,body[data-accent="orange"] .squares i.g,body[data-accent="orange"] .dot{background:#f97316}
 body[data-accent="orange"] .ip-pill{border-color:#fb923c}
 body[data-accent="orange"] .head .logo,body[data-accent="orange"] .hosted{background:linear-gradient(145deg,#ea580c,#c2410c)}
+/* MX logo + hosted badge: identical background in every accent */
+.head .logo,.hosted{background:linear-gradient(145deg,#2b8fe8,#1d6fd1)}
 /* wallpapers */
 body[data-wall="aurora"]{background:radial-gradient(900px 520px at 15% -10%,rgba(45,212,191,.35),transparent 60%),radial-gradient(900px 520px at 90% 0,rgba(59,130,246,.4),transparent 60%),linear-gradient(165deg,#04101d,#071a2c)}
 body[data-wall="grid"]{background:linear-gradient(rgba(56,150,200,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(56,150,200,.09) 1px,transparent 1px),linear-gradient(165deg,#04101d,#071a2c);background-size:34px 34px,34px 34px,100% 100%}
