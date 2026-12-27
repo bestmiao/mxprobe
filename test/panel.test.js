@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-10/);
+assert.match(page, /mxprobe 20261227-11/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -161,8 +161,8 @@ assert.equal(data.servers[0].route.cm.kind, "cmin2");
 assert.equal(pub.servers[0].route.cu.label, "联通国际");
 assert.equal(data.admin, true);
 assert.match(data.install, /install\.sh\) test-token/);
-assert.equal(data.uninstall, "bash <(curl -fsSL --retry 3 https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh || curl -fsSL https://cdn.jsdelivr.net/gh/bestmiao/mxprobe@main/install.sh) uninstall");
-assert.match(data.install, /cdn\.jsdelivr\.net\/gh\/bestmiao\/mxprobe@main\/install\.sh\) test-token/);
+assert.equal(data.uninstall, "bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) uninstall");
+assert.match(data.install, /raw\.githubusercontent\.com\/bestmiao\/mxprobe\/main\/install\.sh\) test-token/); assert.doesNotMatch(data.install, /jsdelivr/); assert.doesNotMatch(data.uninstall, /jsdelivr/);
 
 // Traffic limit: admin-only save, sanitized, directive returned to agent.
 assert.equal((await call("/api/servers", { method: "POST", body: JSON.stringify({ op: "limit", id: "abc123", limit: { enabled: true } }) })).status, 401);
