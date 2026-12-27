@@ -250,7 +250,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-34 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-35 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1433,7 +1433,8 @@ window.addEventListener('resize',drawGlobe);
    (script tag, GBK), bilibili getIpInfo and uapis.cn (CORS JSON), with the
    old echoes as last fallbacks. Only a result located in China (and not
    equal to the foreign exit) counts, so split routing shows the 山西
-   direct IP beside the proxy IP. Unmeasurable side shows —. */
+   direct IP beside the proxy IP. Global proxy (no domestic exit
+   measured): domestic box shows the same IP/place as foreign. */
 var REGION_ZH={'Shanxi':'山西','Shaanxi':'陕西','Beijing':'北京','Shanghai':'上海','Tianjin':'天津','Chongqing':'重庆','Hebei':'河北','Henan':'河南','Shandong':'山东','Jiangsu':'江苏','Zhejiang':'浙江','Anhui':'安徽','Fujian':'福建','Jiangxi':'江西','Hubei':'湖北','Hunan':'湖南','Guangdong':'广东','Guangxi':'广西','Hainan':'海南','Sichuan':'四川','Guizhou':'贵州','Yunnan':'云南','Liaoning':'辽宁','Jilin':'吉林','Heilongjiang':'黑龙江','Inner Mongolia':'内蒙古','Xinjiang':'新疆','Tibet':'西藏','Qinghai':'青海','Gansu':'甘肃','Ningxia':'宁夏','Hong Kong':'香港','Macau':'澳门','Taiwan':'台湾'};
 var CNIP;var FGIP;var VIS_FETCHED=false;var WIN_VER='';
 function uaInfo(){
@@ -1545,7 +1546,8 @@ function visitorBar(){
  var cn,fg;
  if(country&&country!=='CN'){
   fg={ip:v.ip,cap:cfPlace};
-  cn=CNIP===undefined?{ip:'检测中…',cap:''}:CNIP?{ip:CNIP.ip,cap:CNIP.loc||'国内'}:{ip:'—',cap:''};
+  // Global proxy: no separate domestic exit measured, domestic = foreign.
+  cn=CNIP===undefined?{ip:'检测中…',cap:''}:CNIP?{ip:CNIP.ip,cap:CNIP.loc||'国内'}:{ip:v.ip||'—',cap:v.ip?cfPlace:''};
  }else{
   cn={ip:(CNIP&&CNIP.ip)||v.ip,cap:(CNIP&&CNIP.loc)||cfCnPlace||'国内'};
   if(CNIP===undefined&&!v.ip)cn={ip:'检测中…',cap:''};
