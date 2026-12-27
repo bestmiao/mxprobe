@@ -26,9 +26,9 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-5/);
+assert.match(page, /mxprobe 20261227-7/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
-assert.match(page, /\.rate-line b\{font-size:14px\}/); assert.match(page, /\.srv-head\{height:44px/); assert.match(page, /\.metric2\{height:48px/);
+assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/);
 // Route badge (host -> China): colored per backbone, tooltip detail.
 assert.match(page, /routeRow\(s,on\)/);
@@ -36,8 +36,8 @@ assert.match(page, /\.badge\.route-gia\{/); assert.match(page, /\.badge\.route-c
 assert.match(page, /\.badge\.route-cmi\{/); assert.match(page, /\.badge\.route-normal\{/);
 assert.match(page, /回程线路/); assert.match(page, /未知/); assert.match(page, /route-cmin2/); assert.match(page, /route-row/);
 assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.match(page, /latSection\(s,on\)/); assert.match(page, /squares/); assert.match(page, /ip-pill/); assert.match(page, /head-sum/); assert.match(page, /到期/); assert.match(page, /丢包率/);
-assert.match(page, /\.grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px\}/);
-assert.match(page, /@media\(max-width:1279px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+assert.match(page, /\.grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
 assert.match(page, /近 1 小时平均延迟/);
 assert.match(page, /☁ ↓/); assert.match(page, /☁ ↑/); assert.match(page, /Mbps/);
 assert.match(page, /HIST/); assert.match(page, /h\.length>60/); assert.match(page, /recordHistory\(\);render\(\)/);

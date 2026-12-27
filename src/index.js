@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-5 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-7 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -494,6 +494,64 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
  .m2-head{font-size:12px}.m2-head b{font-size:12px}.ic{width:14px;height:14px;margin-right:3px}
  .rate-line b{font-size:14px}
 }
+
+/* Smaller + aligned, desktop 3 per row (20261227-7): fonts down a notch, tabular numbers,
+   fixed-width pills/arrows, everything vertically centred on its row */
+.card{font-variant-numeric:tabular-nums}
+.head .logo{width:38px;height:38px;font-size:15px;border-radius:10px}
+.hosted{padding:6px 11px;font-size:12px}
+.head-sum{font-size:11px;text-align:right}
+.manage-btn{min-height:28px;padding:3px 14px;font-size:12px}
+.srv-head{height:38px;flex:0 0 38px;padding:7px 13px;gap:8px}
+.srv-name{display:flex;align-items:center;gap:6px;height:18px;line-height:18px;font-size:14px;flex:1}
+.flag{width:23px;height:16px;margin:0;flex:0 0 auto}
+.ip-pill{min-height:22px;padding:1px 9px;font-size:11px;text-align:center}
+.dot{width:8px;height:8px}
+.card-body{padding:8px 13px 10px}
+.route-row{height:20px;flex:0 0 20px;margin:0 0 8px}
+.route-row .badge{font-size:10px;line-height:1;padding:0 3px}
+.dual{gap:12px}
+.metric2{height:42px;flex:0 0 42px}
+.m2-head{height:16px;line-height:16px;font-size:11px}
+.m2-head b{font-size:11px}
+.ic{width:12px;height:12px;margin-right:3px}
+.metric2 .bar{height:4px;margin-top:4px}
+.m2-detail{height:13px;line-height:13px;margin-top:2px;font-size:10px}
+.rates{margin-top:1px}
+.rate-line{height:20px;line-height:20px}
+.rate-line .arr{width:14px;text-align:center;font-size:12px}
+.rate-line b{font-size:13px}
+.cum-line{height:17px;line-height:17px;font-size:11px}
+.cum-line>span{width:26px;text-align:center;flex:0 0 auto}
+.cum-line b{font-size:12px}
+.latwrap{margin-top:7px;padding-top:7px}
+.lat-head{height:22px;font-size:11px}
+.lat-pill{width:54px;min-width:54px;padding:1px 0;font-size:11px;text-align:center}
+.squares{margin-top:5px;height:6px}
+.foot2{margin-top:7px;padding-top:7px}
+.foot-line{height:18px;font-size:11px}
+.foot-line b{font-size:12px}
+.srv-ops{margin-top:7px;height:28px;flex:0 0 28px}
+.srv-ops button{height:28px;min-height:28px;font-size:11px;text-align:center}
+.pop h4{font-size:12px}
+.pop .prow2{height:24px;font-size:12px}
+.pop .pop-route{font-size:11px}
+@media(max-width:760px){
+ .head .logo{width:34px;height:34px;font-size:14px}
+ .hosted{font-size:11px;padding:5px 9px}
+ .head-sum{top:42px;font-size:11px}
+ .srv-head{height:38px;flex-basis:38px;padding:7px 12px}
+ .srv-name{font-size:14px}
+ .card-body{padding:8px 12px 10px}
+ .dual{gap:12px}
+ .m2-head{font-size:11px}.m2-head b{font-size:11px}.ic{width:12px;height:12px}
+ .rate-line b{font-size:13px}
+}
+
+/* Desktop: 3 nodes per row; narrower screens step down 2 -> 1 */
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1023px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
