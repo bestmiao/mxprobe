@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-41/);
+assert.match(page, /mxprobe 20261227-42/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -81,6 +81,9 @@ assert.match(page, /三网延迟 · 最新探测/); assert.match(page, /三网�
 // Latency and loss hovers are separate columns, not one shared pop.
 assert.match(page, /lat-col" tabindex="0"/); assert.match(page, /lat-col lat-col-loss/);
 assert.match(page, /\.lat-col:hover \.pop/); assert.doesNotMatch(page, /\.latwrap:hover \.pop/);
+// 20261227-42: .dual>* has overflow:hidden, which clipped the pop inside
+// .lat-col so hover showed nothing; lat-col must overflow visible.
+assert.match(page, /\.lat-col\{position:relative;min-width:0;overflow:visible\}/);
 // Latency pill is the mean of responding carriers, not the min (min read
 // as the fastest carrier only and looked too low vs the detail rows).
 assert.doesNotMatch(page, /Math\.min\.apply\(null,vals\.map/);
