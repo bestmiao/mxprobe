@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-20/);
+assert.match(page, /mxprobe 20261227-21/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -39,6 +39,8 @@ assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.
 assert.match(page, /\.grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
 // Reference-sized cards (~600x485 admin) + hidden page scrollbar (wheel still scrolls).
 assert.match(page, /\.wrap\{max-width:1880px/); assert.match(page, /\.srv-head\{height:50px;flex:0 0 50px/); assert.match(page, /\.metric2\{height:64px;flex:0 0 64px/); assert.match(page, /\.card-body\{padding:16px 18px\}/); assert.match(page, /\.route-row\{height:24px;flex:0 0 24px;margin:0 0 12px\}/);
+assert.match(page, /\.srv-head\{height:48px;flex:0 0 48px/); assert.match(page, /\.metric2\{height:56px;flex:0 0 56px/); // compressed ~434 admin
+assert.match(page, /三网延迟 · 丢包/); assert.match(page, /上报间隔/); assert.match(page, /1 分钟/); assert.match(page, /probeCfg/);
 assert.match(page, /scrollbar-width:none/); assert.match(page, /::-webkit-scrollbar\{width:0/); assert.match(page, /body\{overflow-y:auto\}/);
 assert.match(page, /days>3650\?'长期'/);
 // Theme menu: day/night/system + accent only (wallpaper/glass removed 20261227-14).
@@ -102,16 +104,16 @@ assert.match(agentPy, /MX probe agent/);
 assert.match(agentPy, /INTERVAL = 5/);
 assert.match(agentPy, /GCP_INTERVAL = 60/);
 assert.match(agentPy, /def is_gcp/);
-assert.match(agentPy, /"reportInterval": interval/);
-assert.match(agentPy, /def three_net_enabled/); assert.match(agentPy, /"threeNet": three_net/);
-assert.match(page, /三网已关闭/); assert.match(page, /N\/A/);
+assert.match(agentPy, /"reportInterval": _probe/);
+assert.match(agentPy, /def three_net_enabled/); assert.match(agentPy, /"threeNet": bool\(_probe/); assert.match(agentPy, /apply_probe_directive/); assert.match(agentPy, /trace_hops6/); assert.match(agentPy, /origin6\.asn\.cymru\.com/);
+assert.match(page, /三网延迟已关闭/); assert.match(page, /回程线路已关闭/); assert.match(page, /N\/A/);
 
 // Visitor IP bar: info piggybacks on /api/state (no extra requests),
 // from CF headers/cf object; page renders flag + IP + version badge.
 assert.doesNotMatch(page, /visitorRow\(\)/);
 // Title drops 山西; latency+loss share one compact line, numbers shrink
 // instead of overflowing; long IPv6 stays on one line.
-assert.doesNotMatch(page, /三网延迟 · 丢包/); assert.doesNotMatch(page, /山西三网/); assert.match(page, /pms/);
+assert.doesNotMatch(page, /山西三网/); assert.match(page, /pms/);
 assert.match(page, /lat-pill/); assert.match(page, /latwrap/);
 
 r = await call("/api/state", { headers: { "cf-connecting-ip": "123.45.67.89", "cf-ipcountry": "CN" } });
@@ -238,7 +240,7 @@ assert.match(page, /\.grid \.card:hover\{border-color:#38bdf8;box-shadow:0 0 0 1
 assert.match(page, /pingV\(s\)/); assert.doesNotMatch(page, /var PINGV='v4'/);
 // v6only report: stale v4 ping + route (shared NAT egress) are dropped.
 await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
-  body: JSON.stringify({ ...report, agentId: "v6only1", ipStack: "v6only",
+  body: JSON.stringify({ ...report, agentId: "v6only1", ipStack: "v6only", route: {},
     ping: { at: 1, ct: { v4: { ms: 10, loss: 0 }, v6: { ms: 88, loss: 0 } } } }) });
 r = await call("/api/state", { headers: { cookie } });
 data = await r.json();
@@ -260,5 +262,33 @@ const gcps = data.servers.find(x => x.id === "gcp1");
 assert.equal(gcps.threeNet, false);
 assert.deepEqual(gcps.ping, {}); assert.deepEqual(gcps.route, {});
 assert.equal(gcps.rxRate, report.rxRate); // online + rates still reported
+
+
+// Panel toggles: settings probeCfg wins, directive returned to agent.
+r = await call("/api/servers", { method: "POST", headers: { cookie },
+  body: JSON.stringify({ op: "settings", id: "gcp1", name: "GCP", expiry: "",
+    probeCfg: { ping: false, route: true, traffic: false, interval: 20 } }) });
+assert.equal(r.status, 200);
+r = await call("/api/report", { method: "POST", headers: { authorization: "Bearer " + "test-token" },
+  body: JSON.stringify({ ...report, agentId: "gcp1", threeNet: true,
+    ping: { at: 2, ct: { v4: { ms: 50, loss: 0 } } } }) });
+data = await r.json();
+assert.deepEqual(data.probe, { ping: false, route: true, traffic: false, interval: 20 });
+r = await call("/api/state", { headers: { cookie } }); data = await r.json();
+const tg = data.servers.find(x => x.id === "gcp1");
+assert.equal(tg.pingEnabled, false); assert.deepEqual(tg.ping, {});
+assert.equal(tg.routeEnabled, true); assert.equal(tg.trafficStats, false);
+assert.equal(tg.reportInterval, 20);
+
+// v6only route measured over IPv6 is kept (not dropped as NAT egress).
+await call("/api/report", { method: "POST", headers: { authorization: "Bearer " + "test-token" },
+  body: JSON.stringify({ ...report, agentId: "v6only1", ipStack: "v6only",
+    route: { at: 3, ct: { label: "电信 163", kind: "normal", asn: 4134 },
+             cu: { label: "联通 9929", kind: "cu9929", asn: 9929 },
+             cm: { label: "移动 CMI", kind: "cmi", asn: 58453 } } }) });
+r = await call("/api/state", { headers: { cookie } }); data = await r.json();
+const v6r = data.servers.find(x => x.id === "v6only1");
+assert.equal(v6r.route.cu.label, "联通 9929");
+assert.equal(v6r.route.ct.asn, 4134);
 
 console.log("panel tests passed");

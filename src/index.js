@@ -34,6 +34,15 @@ function sanitizeLimit(b) {
     throttleMbps: Math.round(clamp(b.throttleMbps, 1, 10000, 10)),
   };
 }
+function sanitizeProbeCfg(b) {
+  // Per-server panel toggles; null = auto (GCP: ping/route off, 60s).
+  b = b && typeof b === "object" ? b : {};
+  const t = v => v === true ? true : v === false ? false : null;
+  return {
+    ping: t(b.ping), route: t(b.route), traffic: t(b.traffic),
+    interval: [5, 20, 60].includes(Number(b.interval)) ? Number(b.interval) : null,
+  };
+}
 function sanitizePing(b) {
   const out = {};
   if (!b || typeof b !== "object") return out;
@@ -120,9 +129,14 @@ export class Store {
       if (!id) return json({ error: "bad report" }, 400);
       const servers = await get("servers", {});
       const old = servers[id] || {};
-      // GCP agents report only (threeNet:false): drop stale latency/route.
-      const threeNet = b.threeNet === false ? false : b.threeNet === true ? true : old.threeNet !== false;
-      let ping = !threeNet ? {} : b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {});
+      // Panel toggles win over agent-reported state; null = agent auto
+      // (GCP report-only). Off clears stale latency/route immediately.
+      const probeCfg = sanitizeProbeCfg(old.probeCfg);
+      const pingEnabled = probeCfg.ping ?? (b.pingEnabled ?? b.threeNet) !== false;
+      const routeEnabled = probeCfg.route ?? (b.routeEnabled ?? b.threeNet) !== false;
+      const trafficStats = probeCfg.traffic ?? b.trafficStats !== false;
+      const threeNet = pingEnabled || routeEnabled;
+      let ping = !pingEnabled ? {} : b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {});
       const ipStack = sanitizeStack(b.ipStack) || old.ipStack || inferStack(ping);
       if (ipStack === "v6only") {
         // Shared IPv4 egress measurements describe the provider NAT
@@ -154,17 +168,22 @@ export class Store {
           error: String((b.limitState && b.limitState.error) || "").slice(0, 200),
         },
         uptime: num(b.uptime),
-        reportInterval: Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
+        reportInterval: probeCfg.interval ?? Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
         ipStack,
         ping,
         threeNet,
-        route: !threeNet || ipStack === "v6only" ? {} : (b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {})),
+        probeCfg, pingEnabled, routeEnabled, trafficStats,
+        // v6only: keep only route the agent just measured over IPv6;
+        // never resurrect a stale shared-NAT v4 route.
+        route: !routeEnabled ? {} : ipStack === "v6only"
+          ? (b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : {})
+          : (b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {})),
         expiry: validExpiry(old.expiry),
         at: Date.now(),
       };
       const keep = Object.entries(servers).sort((a, b2) => b2[1].at - a[1].at).slice(0, 50);
       await this.state.storage.put("servers", Object.fromEntries(keep));
-      return json({ ok: true, limit: limitDirective(servers[id]) });
+      return json({ ok: true, limit: limitDirective(servers[id]), probe: probeCfg });
     }
     if (url.pathname === "/servers" && req.method === "POST") {
       const b = await req.json();
@@ -178,6 +197,17 @@ export class Store {
         s.customName = String(b.name || "").trim().slice(0, 64);
         if (s.customName) s.name = s.customName;
         s.expiry = validExpiry(b.expiry);
+        if (b.probeCfg) {
+          s.probeCfg = sanitizeProbeCfg(b.probeCfg);
+          // Reflect toggles at once; agent applies on next report.
+          s.pingEnabled = s.probeCfg.ping ?? s.pingEnabled !== false;
+          s.routeEnabled = s.probeCfg.route ?? s.routeEnabled !== false;
+          s.trafficStats = s.probeCfg.traffic ?? s.trafficStats !== false;
+          s.threeNet = s.pingEnabled || s.routeEnabled;
+          if (!s.pingEnabled) s.ping = {};
+          if (!s.routeEnabled) s.route = {};
+          if (s.probeCfg.interval) s.reportInterval = s.probeCfg.interval;
+        }
       }
       else if (b.op === "rename") {
         s.customName = String(b.name || "").trim().slice(0, 64);
@@ -195,7 +225,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-20 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-21 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -796,6 +826,33 @@ body[data-mode="day"] .ip-pill.stack-v6only{color:#0f766e;background:#ccfbf1}
  .latwrap{margin-top:10px;padding-top:10px}
  .foot2{margin-top:10px;padding-top:10px}
 }
+/* Card height compressed further (20261227-21): admin ~434, public ~396.
+   head 48 + pad 28 + route 32 + metrics 56+8+56 + rates 12+24+20
+   + latency 12+12+24+7+7 + foot 12+12+22 + ops 10+30 + borders 2 = 434. */
+.srv-head{height:48px;flex:0 0 48px;padding:9px 16px}
+.card-body{padding:14px 16px}
+.route-row{height:22px;flex:0 0 22px;margin:0 0 10px}
+.metric2{height:56px;flex:0 0 56px}
+.card-body>.dual+.dual{margin-top:8px}
+.rates{margin-top:12px}
+.rate-line{height:24px;line-height:24px}
+.cum-line{height:20px;line-height:20px;margin-top:0}
+.latwrap{margin-top:12px;padding-top:12px}
+.lat-head{height:24px}
+.squares{margin-top:7px;height:7px}
+.foot2{margin-top:12px;padding-top:12px}
+.foot-line{height:22px}
+.srv-ops{margin-top:10px;height:30px;flex:0 0 30px}
+.srv-ops button{height:30px;min-height:30px}
+.switch-row .sw-desc{display:block;font-size:12px;color:#8fb3c7;font-weight:400;margin-top:2px}
+body[data-mode="day"] .switch-row .sw-desc{color:#5b7a90}
+@media(max-width:760px){
+ .srv-head{height:44px;flex-basis:44px;padding:8px 13px}
+ .card-body{padding:11px 13px}
+ .metric2{height:52px;flex-basis:52px}
+ .rates{margin-top:9px}.latwrap{margin-top:9px;padding-top:9px}
+ .foot2{margin-top:9px;padding-top:9px}
+}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
@@ -840,6 +897,7 @@ function metric2(icon,label,value,p,detail,cls,title){
 }
 function shortUsed(n){n=+n||0;if(n>=1073741824)return (n/1073741824).toFixed(1).replace(/\.0$/,'');if(n>=1048576)return Math.round(n/1048576)+'M';if(n>=1024)return Math.round(n/1024)+'K';return Math.round(n)+''}
 function monthMetric(s){
+ if(s.trafficStats===false)return metric2(ICON.month,'月度','—',0,'流量统计已关闭','');
  var l=s.limit;
  if(!l||!l.enabled)return metric2(ICON.month,'月度',fmt(s.monthRx+s.monthTx),0,'','');
  var used=limitUsed(s),total=l.gb*1024*1024*1024,p=total>0?used/total*100:0;
@@ -862,7 +920,7 @@ function latSection(s,on){
  }).join('');
  var r=s.route||{};
  var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');
- var pop='<div class="pop"><h4>'+(s.threeNet===false?'三网已关闭':'近 1 小时平均延迟 · 最新探测')+'</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
+ var pop='<div class="pop"><h4>'+(s.pingEnabled===false?'三网延迟已关闭':'近 1 小时平均延迟 · 最新探测')+'</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
  return '<div class="latwrap" tabindex="0">'+pop+'<div class="dual">'
  +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms',v)+'</div>'
  +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss',v)+'</div>'
@@ -894,7 +952,7 @@ function routeRow(s,on){
   chips=['<div class="badge route-'+esc(r.kind||'unknown')+'" title="'+esc(tip2)+'">'+esc(routeShort(r.label))+'</div>'];
  }
  if(!chips.length)chips=names.map(function(n){
-  if(s.threeNet===false)return '<div class="badge route-unknown" title="三网已关闭，只上报">'+n[1]+' N/A</div>';
+  if(s.routeEnabled===false)return '<div class="badge route-unknown" title="回程线路已关闭">'+n[1]+' N/A</div>';
   return '<div class="badge route-unknown" title="回程线路 '+n[1]+'：未知'+esc(when)+'">'+n[1]+'未知</div>';
  });
  return '<div class="route-row">'+chips.join('')+'</div>';
@@ -915,8 +973,8 @@ function card(s){
  +metric2(ICON.disk,'硬盘',pctText(pct(s.diskUsed,s.diskTotal)),pct(s.diskUsed,s.diskTotal),'合计 '+gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
  +monthMetric(s)
  +'</div>'
- +'<div class="rates dual"><div><div class="rate-line"><span class="arr">'+ICON.down+'</span><b>'+mbps2(s.rxRate)+'</b></div><div class="cum-line"><span>'+ICON.cloudDown+'</span><b>'+fmt(s.monthRx)+'</b></div></div>'
- +'<div><div class="rate-line"><span class="arr">'+ICON.up+'</span><b>'+mbps2(s.txRate)+'</b></div><div class="cum-line"><span>'+ICON.cloudUp+'</span><b>'+fmt(s.monthTx)+'</b></div></div></div>'
+ +'<div class="rates dual"><div><div class="rate-line"><span class="arr">'+ICON.down+'</span><b>'+(s.trafficStats===false?'—':mbps2(s.rxRate))+'</b></div><div class="cum-line"><span>'+ICON.cloudDown+'</span><b>'+(s.trafficStats===false?'—':fmt(s.monthRx))+'</b></div></div>'
+ +'<div><div class="rate-line"><span class="arr">'+ICON.up+'</span><b>'+(s.trafficStats===false?'—':mbps2(s.txRate))+'</b></div><div class="cum-line"><span>'+ICON.cloudUp+'</span><b>'+(s.trafficStats===false?'—':fmt(s.monthTx))+'</b></div></div></div>'
  +latSection(s,on)
  +'<div class="foot2 dual"><div class="foot-line"><span class="lab">'+ICON.cal+'到期</span><b>'+expiryText(s)+'</b></div>'
  +'<div class="foot-line"><span class="lab">'+ICON.clock+(on?'在线':'离线')+'</span><b class="'+(on?'on':'off')+'">'+(on?uptimeShort(s.uptime):'—')+'</b></div></div>'
@@ -980,21 +1038,41 @@ async function saveLimit(){
  closeLimit();
 }
 async function copyCmd(btn,kind){var t=kind==='uninstall'?S.uninstall:S.install;var label=btn.textContent;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent=label},1500)}
+var SET=null;
+function setSwitch(k){SET[k]=!SET[k];document.getElementById('set-sw-'+k).className='switch'+(SET[k]?' on':'')}
+function setIntervalSeg(v){SET.interval=v;[5,20,60].forEach(function(x){document.getElementById('set-iv-'+x).className=x===v?'on':''})}
+function switchRow(k,label,desc){
+ return '<div class="switch-row"><span>'+label+'<span class="sw-desc">'+desc+'</span></span>'
+ +'<button type="button" id="set-sw-'+k+'" class="switch'+(SET[k]?' on':'')+'" onclick="setSwitch(\\''+k+'\\')"><i></i></button></div>';
+}
 function openSettings(id){
  var s=(S.servers||[]).find(function(x){return x.id===id});if(!s)return;
  LIMIT_ID=id;
+ var cfg=s.probeCfg||{};
+ var iv=cfg.interval||(s.reportInterval<=5?5:s.reportInterval<=20?20:60);
+ SET={ping:cfg.ping!=null?cfg.ping:s.pingEnabled!==false,
+      route:cfg.route!=null?cfg.route:s.routeEnabled!==false,
+      traffic:cfg.traffic!=null?cfg.traffic:s.trafficStats!==false,
+      interval:iv};
  var w=document.createElement('div');w.id='limitwrap';w.className='modalwrap';
- w.innerHTML='<div class="card modal"><button class="close" onclick="closeLimit()">×</button><h2>服务器设置</h2>'
+ w.innerHTML='<div class="card modal"><button class="close" onclick="closeLimit()">×</button><h2>服务器设置 · '+esc(s.name)+'</h2>'
  +'<div class="f-label">名称</div><input id="set-name" value="'+esc(s.name)+'">'
  +'<div class="f-label">到期日期</div><input id="set-expiry" type="date" value="'+esc(s.expiry||'')+'">'
- +'<div class="sub" style="margin-top:12px">三网延迟和丢包自动测，不用填。到期日期留空就是不显示。</div>'
- +'<div class="f-row" style="margin-top:16px"><button class="ghost" style="flex:1;min-height:48px" onclick="closeLimit()">取消</button><button style="flex:1" onclick="saveSettings()">保存</button></div></div>';
+ +switchRow('ping','三网延迟 · 丢包','关了不测延迟，省流量')
+ +switchRow('route','回程线路','关了不测 GIA / 9929 等线路')
+ +switchRow('traffic','流量统计','速率和本月流量照常显示')
+ +'<div class="f-label">上报间隔</div><div class="seg">'
+ +[5,20,60].map(function(x){return '<button type="button" id="set-iv-'+x+'" class="'+(iv===x?'on':'')+'" onclick="setIntervalSeg('+x+')">'+(x===60?'1 分钟':x+' 秒')+'</button>'}).join('')
+ +'</div>'
+ +'<div class="sub" style="margin-top:12px">保存后下次上报生效，不用重跑命令（旧探针先重跑一次安装命令更新）。到期日期留空就是不显示。</div>'
+ +'<button class="save" onclick="saveSettings()">保存</button></div>';
  document.body.appendChild(w);
 }
 async function saveSettings(){
  var name=document.getElementById('set-name').value.trim();
  var expiry=document.getElementById('set-expiry').value;
- await api('/api/servers','POST',{op:'settings',id:LIMIT_ID,name:name,expiry:expiry});
+ await api('/api/servers','POST',{op:'settings',id:LIMIT_ID,name:name,expiry:expiry,
+   probeCfg:{ping:SET.ping,route:SET.route,traffic:SET.traffic,interval:SET.interval}});
  closeLimit();
 }
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}

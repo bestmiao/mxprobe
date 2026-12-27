@@ -191,3 +191,30 @@ assert agent.classify_ip_stack([("10.128.0.5", 20)], False, cloud_nat=True) == "
 assert agent.classify_ip_stack([("10.0.0.2", 24)], False) == "v4"           # NAT-only, v4 is all there is
 assert agent.ip_stack({"IP_STACK": "dual"}) == "dual"
 assert agent.ip_stack({"IP_STACK": "ipv6only"}) == "v6only"
+
+
+# Panel toggles: auto defaults (GCP off/60s), panel override, hard conf off.
+_orig_gcp = agent.is_gcp
+agent.is_gcp = lambda: True
+assert agent.apply_probe_directive({}, None) == {
+    "ping": False, "route": False, "traffic": True, "interval": 60}
+assert agent.apply_probe_directive(
+    {}, {"ping": True, "route": False, "traffic": False, "interval": 20}) == {
+    "ping": True, "route": False, "traffic": False, "interval": 20}
+agent.is_gcp = lambda: False
+assert agent.apply_probe_directive({}, None)["interval"] == 5
+assert agent.apply_probe_directive({"THREE_NET": "off"}, {"ping": True})["ping"] is False
+assert agent.apply_probe_directive({"INTERVAL": "30"}, {"interval": 20})["interval"] == 30
+agent.is_gcp = _orig_gcp
+
+# IPv6 route: traceroute6 parsing + ICMPv6 reply id/seq matching.
+out6 = ("traceroute to 2408:8899::8, 30 hops max\n"
+        " 1  2408:8000::1  1.0 ms\n 2  * * *\n 3  2408:8899::8  40 ms\n")
+assert agent.parse_traceroute6(out6) == ["2408:8000::1", "2408:8899::8"]
+import struct as _st6
+_echo6 = _st6.pack("!BBHHH", 129, 0, 0, 4242, 7)
+assert agent._parse_icmp6_reply(_echo6, 4242, 7) == 129
+assert agent._parse_icmp6_reply(_echo6, 4242, 8) is None
+_te6 = bytes([3, 0, 0, 0, 0, 0, 0, 0]) + bytes(40) + _st6.pack("!BBHHH", 128, 0, 0, 4242, 7)
+assert agent._parse_icmp6_reply(_te6, 4242, 7) == 3
+assert agent.asn_of("fe80::1") is None  # link-local never hits ASN lookup

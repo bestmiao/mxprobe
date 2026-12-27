@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""MX probe agent: report every 5s (Google Cloud: 60s, three-net off)."""
+"""MX probe agent: panel toggles for ping/route/traffic/interval.
+
+Defaults: report every 5s; Google Cloud 60s with three-net off (egress
+billed). Panel settings (server settings modal) override via the report
+response directive; explicit INTERVAL / THREE_NET=off in conf still win.
+"""
 import hashlib
 import ipaddress
 import json
@@ -68,6 +73,8 @@ ROUTE_EXTRA_TARGETS = {
 }
 _route_cache = {}
 _route_lock = threading.Lock()
+# Effective probe toggles, resolved from defaults + panel directive.
+_probe = {"ping": True, "route": True, "traffic": True, "interval": INTERVAL}
 _asn_cache = {}
 
 
@@ -124,6 +131,42 @@ def three_net_enabled(conf):
     if v in ("on", "1", "yes", "true"):
         return True
     return not is_gcp()
+
+
+def _conf_interval(conf):
+    try:
+        v = int(str(conf.get("INTERVAL") or "").strip())
+        return max(5, min(3600, v)) if v > 0 else None
+    except ValueError:
+        return None
+
+
+def apply_probe_directive(conf, directive):
+    """Resolve effective toggles: panel directive over auto defaults.
+
+    directive: {ping, route, traffic, interval} with None = auto.
+    Auto: GCP ping/route off + 60s, others on + 5s. Explicit conf
+    INTERVAL wins for interval; THREE_NET=off hard-disables ping+route.
+    Returns the resolved dict (also stored in the _probe global).
+    """
+    d = directive if isinstance(directive, dict) else {}
+    auto_net = three_net_enabled(conf)
+    hard_off = str(conf.get("THREE_NET") or "").strip().lower() in (
+        "off", "0", "no", "false")
+    def pick(key, auto):
+        v = d.get(key)
+        return auto if v is None else bool(v)
+    resolved = {
+        "ping": False if hard_off else pick("ping", auto_net),
+        "route": False if hard_off else pick("route", auto_net),
+        "traffic": pick("traffic", True),
+        "interval": _conf_interval(conf) or (
+            int(d["interval"]) if str(d.get("interval") or "").isdigit()
+            and 5 <= int(d["interval"]) <= 3600 else report_interval(conf)),
+    }
+    _probe.clear()
+    _probe.update(resolved)
+    return resolved
 
 
 def agent_id():
@@ -514,6 +557,11 @@ def ping_one(host, v6):
 
 def ping_loop():
     while True:
+        if not _probe.get("ping", True):
+            with _ping_lock:
+                _ping_cache.clear()
+            time.sleep(10)
+            continue
         try:
             result = {"at": int(time.time())}
             # v6only (shared IPv4 egress): v4 ping would measure the
@@ -665,15 +713,109 @@ def trace_hops(target):
     return hops
 
 
+def _parse_icmp6_reply(data, ident=None, seq=None):
+    """Return ICMPv6 type from a raw ICMPv6 packet, or None.
+
+    Echo reply (129) carries id/seq directly; time exceeded (3) embeds
+    the original IPv6 header (40 bytes) + ICMPv6 header.
+    """
+    if len(data) < 8:
+        return None
+    itype = data[0]
+    if ident is not None and itype in (129, 3):
+        if itype == 129:
+            rid, rseq = struct.unpack("!HH", data[4:8])
+        else:
+            inner = 8 + 40
+            if len(data) < inner + 8:
+                return None
+            rid, rseq = struct.unpack("!HH", data[inner + 4:inner + 8])
+        if rid != ident or (seq is not None and rseq != seq):
+            return None
+    return itype
+
+
+def trace_hops_icmp6(target, max_hops=30, wait=1.0):
+    """ICMPv6 traceroute (agent runs as root; kernel fills checksum)."""
+    hops = []
+    ident = os.getpid() & 0xFFFF
+    with socket.socket(socket.AF_INET6, socket.SOCK_RAW,
+                       socket.IPPROTO_ICMPV6) as s:
+        for ttl in range(1, max_hops + 1):
+            found = None
+            for attempt in range(2):
+                seq = ttl * 2 + attempt
+                payload = b"mxprobe-route" + struct.pack("!I", seq)
+                packet = struct.pack("!BBHHH", 128, 0, 0, ident, seq) + payload
+                s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_UNICAST_HOPS, ttl)
+                try:
+                    s.sendto(packet, (target, 0, 0, 0))
+                    deadline = time.time() + wait
+                    while time.time() < deadline:
+                        s.settimeout(max(0.05, deadline - time.time()))
+                        data, addr = s.recvfrom(2048)
+                        itype = _parse_icmp6_reply(data, ident, seq)
+                        if itype in (129, 3):
+                            found = (addr[0], itype)
+                            break
+                except (OSError, socket.timeout):
+                    pass
+                if found:
+                    break
+            if found:
+                hops.append(found[0])
+                if found[1] == 129 or found[0] == target:
+                    return hops
+    return hops
+
+
+def parse_traceroute6(out):
+    hops = []
+    for line in out.splitlines():
+        m = re.match(r"\s*\d+\s+.*?([0-9a-fA-F:]*:[0-9a-fA-F:]+)", line)
+        if m and ":" in m.group(1):
+            hops.append(m.group(1))
+    return hops
+
+
+def trace_hops6(target):
+    """IPv6 trace: raw ICMPv6 first, traceroute -6 binary fallback."""
+    hops = []
+    try:
+        hops = trace_hops_icmp6(target)
+    except OSError:
+        pass
+    if hops and hops[-1] == target:
+        return hops
+    exe = shutil.which("traceroute")
+    if not exe:
+        return hops
+    for extra in (["-6", "-I"], ["-6"]):
+        try:
+            out = subprocess.run(
+                [exe, "-n", "-q", "1", "-w", "1", "-m", "30"] + extra + [target],
+                capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        cand = parse_traceroute6(out)
+        if cand and cand[-1] == target:
+            return cand
+        if len(cand) > len(hops):
+            hops = cand
+    return hops
+
+
 def _dns_txt_query(name, server, timeout=2.0):
     """Minimal DNS TXT lookup (stdlib has no TXT resolver)."""
     txid = struct.unpack("!H", os.urandom(2))[0]
     qname = b"".join(struct.pack("B", len(p)) + p.encode()
                      for p in name.split(".")) + b"\0"
     query = struct.pack("!HHHHHH", txid, 0x0100, 1, 0, 0, 0) + qname + struct.pack("!HH", 16, 1)
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+    v6 = ":" in server
+    fam = socket.AF_INET6 if v6 else socket.AF_INET
+    with socket.socket(fam, socket.SOCK_DGRAM) as s:
         s.settimeout(timeout)
-        s.sendto(query, (server, 53))
+        s.sendto(query, (server, 53, 0, 0) if v6 else (server, 53))
         data = s.recv(4096)
     if len(data) < 12 or struct.unpack("!H", data[:2])[0] != txid:
         return []
@@ -717,11 +859,12 @@ def _nameservers():
         with open("/etc/resolv.conf") as f:
             for line in f:
                 parts = line.split()
-                if len(parts) >= 2 and parts[0] == "nameserver" and ":" not in parts[1]:
+                if len(parts) >= 2 and parts[0] == "nameserver":
                     servers.append(parts[1])
     except OSError:
         pass
-    return servers + ["223.5.5.5", "1.1.1.1"]
+    return servers + ["223.5.5.5", "1.1.1.1",
+                      "2400:3200::1", "2606:4700:4700::1111"]
 
 
 def asn_of(ip):
@@ -732,8 +875,16 @@ def asn_of(ip):
     try:
         addr = ipaddress.ip_address(ip)
         if addr.is_global:
-            name = ".".join(reversed(ip.split("."))) + ".origin.asn.cymru.com"
-            for server in list(dict.fromkeys(_nameservers()))[:6]:
+            if addr.version == 6:
+                # Team Cymru IPv6 origin: reversed nibbles + origin6 zone.
+                nib = addr.exploded.replace(":", "")
+                name = ".".join(reversed(nib)) + ".origin6.asn.cymru.com"
+            else:
+                name = ".".join(reversed(ip.split("."))) + ".origin.asn.cymru.com"
+            servers = list(dict.fromkeys(_nameservers()))
+            if addr.version == 6:  # v6-only hosts: query over IPv6 first
+                servers.sort(key=lambda x: ":" not in x)
+            for server in servers[:8]:
                 try:
                     texts = _dns_txt_query(name, server)
                 except OSError:
@@ -839,17 +990,20 @@ def route_check():
     unknown = {k: _route({"ct": "电信未知", "cu": "联通未知",
                            "cm": "移动未知"}[k], "unknown", 0)
                for k in PING_TARGETS}
-    if not _has_v4() or ip_stack(load_conf()) == "v6only":
-        # No native IPv4: a v4 traceroute would classify the shared
-        # NAT egress path, not this host. Route stays unknown.
+    v6only = ip_stack(load_conf()) == "v6only" or not _has_v4()
+    if v6only and not _has_v6():
         return {**unknown, "at": at}
     per = {}
     for key, targets in PING_TARGETS.items():
         result = unknown[key]
-        for target in (targets["v4"], ROUTE_EXTRA_TARGETS.get(key)):
+        # Pure-IPv6 host (shared IPv4 egress): trace over IPv6 to the
+        # carrier v6 targets; a v4 trace would classify the NAT exit.
+        cand = (targets["v6"],) if v6only else (
+            targets["v4"], ROUTE_EXTRA_TARGETS.get(key))
+        for target in cand:
             if not target:
                 continue
-            hops = trace_hops(target)
+            hops = trace_hops6(target) if v6only else trace_hops(target)
             # Keep hop order and repeats: GIA needs >=2 CN2 hops in order.
             asns = [hop_asn(h) for h in hops]
             result = classify_route(key, asns)
@@ -862,6 +1016,11 @@ def route_check():
 
 def route_loop():
     while True:
+        if not _probe.get("route", True):
+            with _route_lock:
+                _route_cache.clear()
+            time.sleep(10)
+            continue
         try:
             result = route_check()
             with _route_lock:
@@ -869,7 +1028,11 @@ def route_loop():
                 _route_cache.update(result)
         except Exception as e:
             print("route error:", e, flush=True)
-        time.sleep(ROUTE_INTERVAL)
+        # Hourly, but wake early if toggled off/on from the panel.
+        for _ in range(ROUTE_INTERVAL // 30):
+            if not _probe.get("route", True):
+                break
+            time.sleep(30)
 
 
 def route_snapshot():
@@ -883,19 +1046,18 @@ def main():
     if not panel or not token:
         raise SystemExit("missing PANEL/TOKEN in " + CONF)
     aid = agent_id()
-    interval = report_interval(conf)
     state = load_state()
+    apply_probe_directive(conf, state.get("probeCfg"))
     if state.get("month") != month_key():
         state.update({"month": month_key(), "rx": 0, "tx": 0})
-    three_net = three_net_enabled(conf)
-    if three_net:
-        threading.Thread(target=ping_loop, daemon=True).start()
-        threading.Thread(target=route_loop, daemon=True).start()
+    # Loops always run; panel toggles gate them dynamically.
+    threading.Thread(target=ping_loop, daemon=True).start()
+    threading.Thread(target=route_loop, daemon=True).start()
     prev_cpu = cpu_times()
     prev_net = net_bytes()
     prev_t = time.time()
     while True:
-        time.sleep(interval)
+        time.sleep(_probe.get("interval", INTERVAL))
         now = time.time()
         dt = max(0.1, now - prev_t)
         cur_cpu = cpu_times()
@@ -964,11 +1126,14 @@ def main():
                 "error": str(state.get("limitError") or "")[:200],
             },
             "uptime": uptime,
-            "reportInterval": interval,
+            "reportInterval": _probe.get("interval", INTERVAL),
             "ipStack": ip_stack(conf),
-            "threeNet": three_net,
-            "ping": ping_snapshot() if three_net else {},
-            "route": route_snapshot() if three_net else {},
+            "threeNet": bool(_probe.get("ping") or _probe.get("route")),
+            "pingEnabled": bool(_probe.get("ping")),
+            "routeEnabled": bool(_probe.get("route")),
+            "trafficStats": bool(_probe.get("traffic", True)),
+            "ping": ping_snapshot() if _probe.get("ping") else {},
+            "route": route_snapshot() if _probe.get("route") else {},
         }
         req = urllib.request.Request(
             panel + "/api/report",
@@ -985,6 +1150,10 @@ def main():
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 resp = json.loads(r.read() or b"{}")
+            if isinstance(resp.get("probe"), dict):
+                state["probeCfg"] = resp["probe"]
+                apply_probe_directive(conf, resp["probe"])
+                save_state(state)
             enforce_limit(state, resp.get("limit"))
         except Exception as e:  # keep reporting; enforce locally meanwhile
             print("report error:", e, flush=True)
