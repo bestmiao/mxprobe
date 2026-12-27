@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-52/);
+assert.match(page, /mxprobe 20261227-53/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -197,6 +197,7 @@ assert.match(page, /body\[data-mode="night"\] \.settings-modal \.seg button\.on\
 assert.match(page, /body\[data-mode="night"\] \.settings-modal \.switch\.on\{\s*background:#111418/);
 assert.match(page, /body\[data-mode="night"\] \.settings-modal \.set-foot \.save\{background:#111418/);
 assert.match(page, /body\[data-mode="night"\] \.set-sec-head h3:after\{background:#e2e8f0\}/);
+assert.match(page, /\.set-basic\{grid-template-columns:60px minmax\(0,1fr\);gap:6px 8px/); // mobile expiry label not overlapped (20261227-53)
 assert.match(page, /流量限制/); assert.match(page, /计数方式/);
 assert.match(page, /提醒阈值/); assert.match(page, /超限动作/);
 assert.match(page, /80% \+ 90%/); assert.match(page, /set-foot/);

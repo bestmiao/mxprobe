@@ -282,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-52 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-53 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1408,7 +1408,7 @@ body[data-mode="night"] .settings-modal input:focus,body[data-mode="night"] .set
  .settings-modal{padding:14px 13px 12px}
  .set-head h2{font-size:17px}
  .set-row{grid-template-columns:80px minmax(0,1fr);gap:8px;min-height:35px}
- .set-basic{grid-template-columns:36px minmax(0,1fr);gap:6px 8px;padding:4px 0}
+ .set-basic{grid-template-columns:60px minmax(0,1fr);gap:6px 8px;padding:4px 0} /* 20261227-53: 60px label col so 到期日期 is not overlapped by the date input on phones */
  .set-lab,.settings-modal .switch-row{font-size:13px}
  .settings-modal .seg button{font-size:12px;padding:4px 2px}
  .set-foot{gap:8px}
