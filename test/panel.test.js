@@ -26,23 +26,23 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-2/);
+assert.match(page, /mxprobe 20261227-3/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
-assert.match(page, /\.rate-value\{font-size:clamp\(16px,1\.25vw,18px\);line-height:22px;height:22px/);
-assert.match(page, /\.rate-value\{font-size:16px;line-height:20px;height:20px\}/);
+assert.match(page, /\.rate-line b\{color:#22d3ee;font-size:19px/);
+assert.match(page, /mbps2/); assert.match(page, /cum-line/);
 // Route badge (host -> China): colored per backbone, tooltip detail.
 assert.match(page, /routeRow\(s,on\)/);
 assert.match(page, /\.badge\.route-gia\{/); assert.match(page, /\.badge\.route-cu9929\{/);
 assert.match(page, /\.badge\.route-cmi\{/); assert.match(page, /\.badge\.route-normal\{/);
 assert.match(page, /回程线路/); assert.match(page, /未知/); assert.match(page, /route-cmin2/); assert.match(page, /route-row/);
-assert.match(page, /class="metric"/); assert.match(page, /rate-panel/);
+assert.match(page, /metric2/); assert.match(page, /class="rates dual"/); assert.match(page, /latSection\(s,on\)/); assert.match(page, /squares/); assert.match(page, /ip-pill/); assert.match(page, /head-sum/); assert.match(page, /到期/); assert.match(page, /丢包率/);
 assert.match(page, /\.grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px\}/);
 assert.match(page, /@media\(max-width:1279px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
-assert.match(page, /pingRow\(s,expiryRow\(s\)\)/);
-assert.match(page, /上行/); assert.match(page, /下行/); assert.match(page, /Mbps/);
+assert.match(page, /近 1 小时平均延迟/);
+assert.match(page, /☁ ↓/); assert.match(page, /☁ ↑/); assert.match(page, /Mbps/);
 assert.match(page, /HIST/); assert.match(page, /h\.length>60/); assert.match(page, /recordHistory\(\);render\(\)/);
 assert.match(page, /\.flag\{[^}]*border-radius:4px/); assert.doesNotMatch(page, /\.flag\{[^}]*border-radius:50%/);
-assert.match(page, /srv-foot/); assert.match(page, /本月 /);
+assert.match(page, /foot2/); assert.match(page, /本月流量 /);
 // Regression: inline page script must parse (a bad \' escape once killed
 // the whole UI and left a blank page).
 new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
@@ -65,21 +65,9 @@ assert.match(page, /loginCard/);assert.match(page, /输入密码/);assert.match(
 assert.match(page, /flag\(s\.region\)\+esc\(s\.name\)/);
 assert.match(page, /flagcdn\.com\/w80\//);
 assert.match(page, /ADMIN\?s\.ip:''/);
-// Top stats: centered, colored, rate on one line. Flex column centers
-// title/value/dot as boxes; only the title span is block, the rate
-// down/up spans stay inline so the rate cannot stack into two lines.
-assert.match(page, /\.stat\{[^}]*display:flex;flex-direction:column;align-items:center/);
-assert.match(page, /\.stat>span\{[^}]*width:100%;text-align:center/);
-assert.match(page, /\.stat b\{[^}]*width:max-content;max-width:100%;margin:5px auto 0/);
-assert.match(page, /\.stat b\.rate span\{display:inline\}/);
-assert.doesNotMatch(page, /\.stat span\{/);
-assert.match(page, /c-green/); assert.match(page, /c-cyan/); assert.match(page, /c-purple/);
-assert.match(page, /\.stat b\{[^}]*white-space:nowrap/);
-assert.match(page, /class="rate"/);
-// No full-width parentheses in the stat label: their side bearing made
-// "总流量（本月）" render visibly left of center on the phone.
-assert.match(page, /<span>本月总流量<\/span>/);
-assert.doesNotMatch(page, /总流量（本月）/);
+// Header summary per Gomami mockup; no stat cards.
+assert.match(page, /在线 '/);
+assert.doesNotMatch(page, /class="stats"/);
 // Traffic limit UI: progress on card, settings modal, polling paused while open.
 assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
 assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
@@ -105,12 +93,12 @@ assert.match(agentPy, /INTERVAL = 5/);
 
 // Visitor IP bar: info piggybacks on /api/state (no extra requests),
 // from CF headers/cf object; page renders flag + IP + version badge.
-assert.match(page, /你的 IP/); assert.match(page, /visitorRow\(\)/); assert.match(page, /vbadge/);
+assert.doesNotMatch(page, /visitorRow\(\)/);
 // Title drops 山西; latency+loss share one compact line, numbers shrink
 // instead of overflowing; long IPv6 stays on one line.
 assert.doesNotMatch(page, /三网延迟 · 丢包/); assert.doesNotMatch(page, /山西三网/); assert.match(page, /pms/);
-assert.match(page, /ploss/); assert.match(page, /pingwrap/); assert.match(page, /pingtabs/); assert.match(page, /dots/);
-assert.match(page, /\.visitor \.vip\{[^}]*white-space:nowrap/);
+assert.match(page, /lat-pill/); assert.match(page, /latwrap/);
+
 r = await call("/api/state", { headers: { "cf-connecting-ip": "123.45.67.89", "cf-ipcountry": "CN" } });
 let vis = (await r.json()).visitor;
 assert.equal(vis.ip, "123.45.67.89"); assert.equal(vis.version, "IPv4"); assert.equal(vis.country, "CN");

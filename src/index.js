@@ -172,7 +172,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-2 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-3 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -358,6 +358,80 @@ select{background:#0a1a2b;border:1px solid #27506e;color:#e8f2f8;border-radius:1
  .traffic{height:50px;flex-basis:50px}.srv-foot{height:27px;flex-basis:27px;line-height:20px}
  .srv-ops{height:32px;flex-basis:32px}.srv-ops button{height:32px}
 }
+
+/* Gomami style (mockup probe-gomami-20261227s) */
+body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60%),linear-gradient(165deg,#04101d,#06182a)}
+.head{align-items:center;padding:4px 2px 14px;margin-bottom:4px}.head:after{display:none}
+.head .logo{width:52px;height:52px;border-radius:13px;background:linear-gradient(145deg,#2b8fe8,#1d6fd1);border:0;color:#fff;box-shadow:none;font-size:21px}
+.head .logo:after{display:none}
+.hosted{background:#1d6fd1;border:0;color:#fff;border-radius:10px;padding:10px 15px;font-size:14px;box-shadow:none}
+.hosted .cloud{color:#fff}.hosted b{color:#fff}
+.head-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.head-sum{color:#a9c6d8;font-size:14px;white-space:nowrap}
+.manage-btn{background:#14344d;border:1px solid #1f425f;color:#e8f2f8;min-height:36px;padding:6px 22px;border-radius:10px;font-size:14px}
+.grid{gap:14px}
+.card{background:linear-gradient(165deg,#0d2a3f,#0a2236);border:1px solid #1d4258;border-radius:18px;padding:0;overflow:visible}
+.card.add{padding:16px}.card.modal{padding:20px}.card.empty{padding:28px 16px}
+.srv-head{height:60px;flex:0 0 60px;padding:14px 18px;border-bottom:1px solid #1d4258;align-items:center;overflow:visible}
+.srv-name{height:26px;line-height:26px;font-size:20px}
+.flag{width:32px;height:22px;border-radius:4px}
+.dot{width:13px;height:13px;background:#22d3ee;margin:0;flex:0 0 auto}
+.dot.off{background:#5b7183}
+.ip-pill{margin-left:auto;background:transparent;border:1.5px solid #22d3ee;color:#22d3ee;border-radius:999px;min-height:30px;padding:3px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.ip-pill.off{border-color:#5b7183;color:#8fb3c7}
+.card-body{padding:13px 18px 15px;display:flex;flex-direction:column}
+.route-row{margin:0 0 15px}
+.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.metric2{height:66px;flex:0 0 66px;min-width:0}
+.m2-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:24px;line-height:24px;font-size:15px;white-space:nowrap}
+.m2-head .lab{display:flex;align-items:center;min-width:0}
+.m2-head b{font-size:16px;font-weight:700;white-space:nowrap}
+.m2-head b.warn{color:#f5c542}.m2-head b.over{color:#ff7a8a}
+.ic{width:20px;height:20px;flex:0 0 auto;margin-right:7px;color:#d7e7f2}
+.metric2 .bar{height:5px;background:#35505f;margin-top:8px}
+.metric2 .bar i{background:#22d3ee}
+.metric2 .bar i.warn{background:#f5c542}.metric2 .bar i.over{background:#f43f5e}
+.m2-detail{height:18px;line-height:18px;margin-top:5px;text-align:right;color:#8fb3c7;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rates{margin-top:4px}
+.rate-line{display:flex;align-items:center;justify-content:space-between;height:32px;line-height:32px}
+.rate-line .arr{font-size:19px;color:#d7e7f2}
+.rate-line b{color:#22d3ee;font-size:19px;font-weight:800;white-space:nowrap}
+.cum-line{display:flex;align-items:center;justify-content:space-between;height:27px;line-height:27px;color:#a9c6d8;font-size:15px}
+.cum-line b{color:#e8f2f8;font-size:16px;white-space:nowrap}
+.latwrap{position:relative;border-top:1px solid #1d4258;margin-top:13px;padding-top:13px}
+.lat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:32px;font-size:15px;white-space:nowrap}
+.lat-head .lab{display:flex;align-items:center}
+.lat-pill{border:1.5px solid #2ee6a8;color:#2ee6a8;border-radius:9px;padding:3px 10px;min-width:66px;text-align:center;font-weight:700;font-size:15px;white-space:nowrap}
+.lat-pill.y{border-color:#f5c542;color:#f5c542}.lat-pill.r{border-color:#ff7a8a;color:#ff7a8a}.lat-pill.gray{border-color:#5b7183;color:#8fb3c7}
+.squares{display:flex;gap:3px;margin-top:11px;height:9px}
+.squares i{flex:1;border-radius:2px;background:#2b4657;min-width:0}
+.squares i.g{background:#22d3ee}.squares i.y{background:#f5c542}.squares i.r{background:#ff7a8a}
+.pop{display:none;position:absolute;left:0;bottom:calc(100% + 6px);width:min(310px,92%);background:rgba(8,28,44,.97);border:1px solid #27506e;border-radius:14px;padding:14px 16px;z-index:6;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.latwrap:hover .pop,.latwrap:focus-within .pop{display:block}
+.pop h4{margin:0 0 8px;font-size:15px}
+.pop .prow2{display:flex;align-items:center;height:34px;border-bottom:1px solid #1d4258;font-size:15px}
+.pop .prow2 .pn{flex:1}.pop .prow2 .pms2{width:84px;text-align:right}.pop .prow2 .pl2{width:52px;text-align:right}
+.pop .pop-route{margin-top:10px;color:#8fb3c7;font-size:13px}
+.foot2{border-top:1px solid #1d4258;margin-top:14px;padding-top:13px}
+.foot-line{display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px;font-size:15px;white-space:nowrap}
+.foot-line .lab{display:flex;align-items:center}
+.foot-line b{font-size:16px;white-space:nowrap}
+.foot-line b.on{color:#22d3ee}.foot-line b.off{color:#8fb3c7}
+.srv-ops{margin-top:12px}
+@media(max-width:760px){
+ .head{padding-bottom:34px}
+ .head .logo{width:48px;height:48px;font-size:19px}
+ .hosted{font-size:13px;padding:9px 12px}
+ .head-right{gap:0}
+ .head-sum{position:absolute;left:2px;top:62px;font-size:13px}
+ .manage-btn{padding:6px 18px}
+ .srv-head{height:58px;flex-basis:58px;padding:12px 15px}
+ .srv-name{font-size:19px}
+ .card-body{padding:12px 15px 14px}
+ .dual{gap:16px}
+ .m2-head{font-size:14px}.m2-head b{font-size:15px}.ic{width:18px;height:18px;margin-right:5px}
+ .rate-line b{font-size:18px}
+}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
@@ -368,10 +442,19 @@ function pct(used,total){return total>0?Math.min(100,used/total*100):0}
 function pctText(v){return (+v||0).toFixed(1)+'%'}
 function gbText(n){var v=(+n||0)/1073741824;return (v>=100?Math.round(v):v.toFixed(1).replace(/\.0$/,''))+' GB'}
 function mbps(n){var v=(+n||0)*8/1000000;return (v>=100?Math.round(v):v.toFixed(1))+' Mbps'}
-function recordHistory(){(S.servers||[]).forEach(function(s){var h=HIST[s.id]||(HIST[s.id]=[]);if(!h.length||h[h.length-1].at!==s.at){h.push({at:s.at,rx:+s.rxRate||0,tx:+s.txRate||0});if(h.length>60)h.splice(0,h.length-60)}})}
-function spark(id,key,color,fill){var h=(HIST[id]||[]).slice(-60);if(h.length<2)h=h.concat(h.length?h:[{rx:0,tx:0},{rx:0,tx:0}]);var max=Math.max.apply(null,h.map(function(x){return x[key]}).concat([1]));var pts=h.map(function(x,i){return (i/(h.length-1)*100).toFixed(2)+','+(44-(x[key]/max)*38).toFixed(2)}).join(' ');return '<svg class="spark" viewBox="0 0 100 48" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,48 '+pts+' 100,48" fill="'+fill+'"/><polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>'}
-function ratePanel(s){return '<div class="rate-panel"><div class="rate-box"><div class="rate-label">↗ 上行</div><div class="rate-value">'+mbps(s.txRate)+'</div>'+spark(s.id,'tx','#ff5c8a','rgba(255,92,138,.28)')+'</div><div class="rate-box"><div class="rate-label">↘ 下行</div><div class="rate-value">'+mbps(s.rxRate)+'</div>'+spark(s.id,'rx','#12d6b5','rgba(18,214,181,.28)')+'</div></div>'}
-function uptime(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return '运行 '+d+'d '+h+'h';if(h)return '运行 '+h+'h '+m+'m';return '运行 '+m+'m'}
+function pingAgg(s,v){var vals=['cu','ct','cm'].map(function(k){return ((s.ping||{})[k]||{})[v]}).filter(Boolean);var ms=vals.filter(function(e){return e.ms!=null}).map(function(e){return e.ms});return{ms:ms.length?Math.min.apply(null,ms):null,loss:vals.length?vals.reduce(function(a,e){return a+e.loss},0)/vals.length:null}}
+function recordHistory(){(S.servers||[]).forEach(function(s){var h=HIST[s.id]||(HIST[s.id]=[]);if(!h.length||h[h.length-1].at!==s.at){var a4=pingAgg(s,'v4'),a6=pingAgg(s,'v6');h.push({at:s.at,ms4:a4.ms,loss4:a4.loss,ms6:a6.ms,loss6:a6.loss});if(h.length>60)h.splice(0,h.length-60)}})}
+function squares(id,kind){var key=kind+(PINGV==='v6'?'6':'4');var h=(HIST[id]||[]).slice(-24);var out='';for(var i=0;i<24;i++){var e=h[i-(24-h.length)];var c='';if(e&&e[key]!=null){var v=e[key];c=kind==='ms'?(v<=200?'g':v<=300?'y':'r'):(v<=0?'g':v<=10?'y':'r')}out+='<i class="'+c+'"></i>'}return '<div class="squares">'+out+'</div>'}
+var ICON={
+ cpu:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+ mem:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v3M12 17v3M17 17v3M7 11h.01M12 11h.01M17 11h.01"/></svg>',
+ disk:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+ month:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 4.5" fill="currentColor" stroke="none" opacity=".85"/></svg>',
+ clock:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+ loss:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20v-6M9 20V10M14 20V6M19 20V3"/><path d="M3 4l18 17"/></svg>',
+ cal:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
+function mbps2(n){return ((+n||0)*8/1000000).toFixed(2)+' Mbps'}
+function uptimeShort(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return d+'d '+h+'h';if(h)return h+'h '+m+'m';return m+'m'}
 function online(s){return Date.now()-s.at<20000}
 function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toLowerCase();if(c==='xx'||c==='t1')return '';return '<img class="flag" src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.remove()">'}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
@@ -381,51 +464,47 @@ async function login(){var pw=document.getElementById('pw'),msg=document.getElem
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&LOCKED)closeLock()});
 async function logout(){await fetch('/api/logout',{method:'POST'});load()}
 async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;recordHistory();render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">加载失败，正在重试…</div></div>'}}
-function bar(label,p,detail){var hot=p>=60;return '<div class="metric"><div class="metric-head"><span>'+label+'</span>'+(detail?'<span class="detail">'+detail+'</span>':'')+'<b class="'+(hot?'hot':'')+'">'+pctText(p)+'</b></div><div class="bar"><i class="'+(hot?'hot':'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div></div>'}
 function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
-function traffic(s){
- var l=s.limit;if(!l||!l.enabled)return '<div class="traffic"></div>';
+function metric2(icon,label,value,p,detail,cls,title){
+ return '<div class="metric2"'+(title?' title="'+esc(title)+'"':'')+'><div class="m2-head"><span class="lab">'+icon+label+'</span><b class="'+(cls||'')+'">'+value+'</b></div>'
+ +'<div class="bar"><i class="'+(cls||'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div>'
+ +'<div class="m2-detail">'+detail+'</div></div>';
+}
+function shortUsed(n){n=+n||0;if(n>=1073741824)return (n/1073741824).toFixed(1).replace(/\.0$/,'');if(n>=1048576)return Math.round(n/1048576)+'M';if(n>=1024)return Math.round(n/1024)+'K';return Math.round(n)+''}
+function monthMetric(s){
+ var l=s.limit;
+ if(!l||!l.enabled)return metric2(ICON.month,'月度',fmt(s.monthRx+s.monthTx),0,'','');
  var used=limitUsed(s),total=l.gb*1024*1024*1024,p=total>0?used/total*100:0;
  var cls=p>=100?'over':p>=80?'warn':'';
  var status=p>=100?'已超限':p>=80?'接近上限':'正常';
  var act=l.action==='throttle'?(s.limitState&&s.limitState.throttled?' · 已限速 '+l.throttleMbps+' Mbps':' · 超限限速 '+l.throttleMbps+' Mbps'):l.action==='shutdown'?' · 超限自动关机':'';
- var err=s.limitState&&s.limitState.error?' · '+esc(s.limitState.error):'';
- return '<div class="traffic"><div class="traffic-head"><span>本月流量</span><b class="'+cls+'">'+fmt(used)+' / '+l.gb+' GB</b></div>'
- +'<div class="tbar"><i class="'+cls+'" style="width:'+Math.min(100,p)+'%"></i></div>'
- +'<div class="traffic-foot"><span class="used '+cls+'">已用 '+Math.round(p)+'% · '+status+act+err+'</span><span>剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置</span></div></div>';
+ var err=s.limitState&&s.limitState.error?' · '+s.limitState.error:'';
+ var detail=Math.round(p)+'%'+(cls?' · '+status:'');
+ return metric2(ICON.month,'月度',shortUsed(used)+'/'+l.gb+' GB',p,detail,cls,'本月流量 '+fmt(used)+' / '+l.gb+' GB · 已用 '+Math.round(p)+'% · '+status+act+err+' · 剩余 '+fmt(Math.max(0,total-used))+' · 每月'+l.resetDay+'日重置');
 }
-function pingCls(ms,loss){if(ms==null)return 'r';if(loss>10||ms>=150)return 'r';if(loss>0||ms>=80)return 'y';return 'g'}
-function dots(kind,x){
- var n=24,out='';
- for(var i=0;i<n;i++){
-  var c='';
-  if(x&&x.ms!=null){
-   if(kind==='ms'){var f=Math.max(1,Math.min(n,Math.round(x.ms/12.5)));if(i<f)c=x.ms>=150?'r':'y'}
-   else{var g=Math.round((100-x.loss)/100*n);c=i<g?'g':'r'}
-  }else if(x&&kind==='loss'){c='r'}
-  out+='<i class="'+c+'"></i>';
- }
- return '<div class="dots">'+out+'</div>';
+function latCls(ms,loss){if(ms==null)return 'gray';if(loss>10||ms>300)return 'r';if(loss>0&&loss>5||ms>200)return 'y';return ''}
+function latSection(s,on){
+ var agg=pingAgg(s,PINGV);
+ var msTxt=agg.ms==null?'— ms':agg.ms+' ms';
+ var lossTxt=agg.loss==null?'— %':agg.loss.toFixed(1)+' %';
+ var names=[['cu','联通'],['ct','电信'],['cm','移动']];
+ var rows=names.map(function(n){
+  var e=((s.ping||{})[n[0]]||{})[PINGV];
+  return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pms2">'+(!e?'—':e.ms==null?'不通':e.ms+' ms')+'</span><span class="pl2">'+(!e?'—':e.loss+'%')+'</span></div>';
+ }).join('');
+ var r=s.route||{};
+ var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');
+ var pop='<div class="pop"><h4>近 1 小时平均延迟 · 最新探测</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
+ return '<div class="latwrap" tabindex="0">'+pop+'<div class="dual">'
+ +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms')+'</div>'
+ +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss')+'</div>'
+ +'</div></div>';
 }
-function pingRow(s,expiryHtml){
- var p=s.ping||{};var names=[['cu','联通'],['ct','电信'],['cm','移动']];
- var tabs='<div class="pingtabs"><button class="'+(PINGV==='v4'?'on':'')+'" onclick="setPingV(\\'v4\\')">IPv4</button><button class="'+(PINGV==='v6'?'on':'')+'" onclick="setPingV(\\'v6\\')">IPv6</button></div>';
- return '<div class="pingwrap"><div class="ping-head">'+(expiryHtml||'<span style="flex:1"></span>')+tabs+'</div>'+names.map(function(n){
-  var e=(p[n[0]]||{})[PINGV];
-  var ms=!e?'—':e.ms==null?'不通':e.ms+'<small> ms</small>';
-  var loss=!e?'—':'丢 '+e.loss+'%';
-  var c=!e?'gray':pingCls(e.ms,e.loss);
-  return '<div class="prow"><div class="prow-head"><span class="pn">'+n[1]+'</span><span class="pms '+c+'">'+ms+'</span><span class="ploss '+c+'">'+loss+'</span></div></div>';
- }).join('')+'</div>';
-}
-function expiryRow(s){
- if(!s.expiry)return '';
+function expiryText(s){
+ if(!s.expiry)return '—';
  var today=new Date();today.setHours(0,0,0,0);
- var end=new Date(s.expiry+'T00:00:00');
- var days=Math.round((end-today)/86400000);
- var cls=days<=7?'r':days<=30?'y':'g';
- var txt=days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'剩 '+days+' 天';
- return '<div class="expiry"><span>到期 '+esc(s.expiry)+'</span><span class="left '+cls+'">'+txt+'</span></div>';
+ var days=Math.round((new Date(s.expiry+'T00:00:00')-today)/86400000);
+ return days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':'约 '+days+' 天';
 }
 function routeShort(label){
  return String(label||'未知').replace('电信 CN2 GIA','电信 GIA').replace('电信 CN2 GT','电信 GT')
@@ -454,34 +533,33 @@ function routeRow(s,on){
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
- var pingVals=['cu','ct','cm'].map(function(k){var e=((s.ping||{})[k]||{})[PINGV];return e&&e.ms!=null?e.ms:null}).filter(function(v){return v!=null});
- var lat=pingVals.length?Math.min.apply(null,pingVals)+' ms':'— ms';
- return '<div class="card"><div class="srv-head"><div class="dot'+(on?'':' off')+'"></div><div><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div><div class="srv-meta">'+esc(meta)+'</div></div>'+(on?'':'<div class="badge off">离线</div>')+'</div>'
+ var other=PINGV==='v4'?'IPv6':'IPv4';
+ return '<div class="card"><div class="srv-head"'+(meta?' title="'+esc(meta)+'"':'')+'><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div>'
+ +'<button class="ip-pill'+(on?'':' off')+'" onclick="setPingV(\\''+(PINGV==='v4'?'v6':'v4')+'\\')" title="切换 '+other+' 延迟">'+(PINGV==='v4'?'IPv4':'IPv6')+'</button>'
+ +'<div class="dot'+(on?'':' off')+'" title="'+(on?'在线':'离线')+'"></div></div>'
+ +'<div class="card-body">'
  +routeRow(s,on)
- +bar('CPU'+(s.cpuCores?' · '+s.cpuCores+' 核':''),+s.cpu||0)
- +bar('内存',pct(s.memUsed,s.memTotal),gbText(s.memUsed)+' / '+gbText(s.memTotal))
- +bar('磁盘',pct(s.diskUsed,s.diskTotal),gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
- +ratePanel(s)
- +pingRow(s,expiryRow(s))
- +traffic(s)
- +'<div class="srv-foot"><span class="lat">◉ '+lat+'</span><span class="run">'+uptime(s.uptime)+'</span><span class="month">本月 '+fmt(s.monthRx+s.monthTx)+'</span></div>'
- +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')+'</div>';
-}
-function countryName(c){if(!c)return '';try{return new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(c.toUpperCase())||c}catch(e){return c}}
-function visitorRow(){
- var v=S.visitor;if(!v||!v.ip)return '';
- var place=[countryName(v.country),[v.region,v.city].filter(Boolean).join(' '),v.isp].filter(Boolean).join(' · ');
- return '<div class="visitor"><div class="vlabel">你的 IP</div><div class="vrow">'+flag(v.country)+'<span class="vip">'+esc(v.ip)+'</span>'+(v.version?'<span class="vbadge">'+esc(v.version)+'</span>':'')+'</div>'+(place?'<div class="vmeta">'+esc(place)+'</div>':'')+'</div>';
+ +'<div class="dual">'
+ +metric2(ICON.cpu,'CPU',pctText(s.cpu),+s.cpu||0,s.cpuCores?s.cpuCores+' 核':'',(+s.cpu||0)>=90?'over':(+s.cpu||0)>=60?'warn':'')
+ +metric2(ICON.mem,'内存',pctText(pct(s.memUsed,s.memTotal)),pct(s.memUsed,s.memTotal),gbText(s.memUsed)+' / '+gbText(s.memTotal))
+ +'</div><div class="dual">'
+ +metric2(ICON.disk,'硬盘',pctText(pct(s.diskUsed,s.diskTotal)),pct(s.diskUsed,s.diskTotal),'合计 '+gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
+ +monthMetric(s)
+ +'</div>'
+ +'<div class="rates dual"><div><div class="rate-line"><span class="arr">↓</span><b>'+mbps2(s.rxRate)+'</b></div><div class="cum-line"><span>☁ ↓</span><b>'+fmt(s.monthRx)+'</b></div></div>'
+ +'<div><div class="rate-line"><span class="arr">↑</span><b>'+mbps2(s.txRate)+'</b></div><div class="cum-line"><span>☁ ↑</span><b>'+fmt(s.monthTx)+'</b></div></div></div>'
+ +latSection(s,on)
+ +'<div class="foot2 dual"><div class="foot-line"><span class="lab">'+ICON.cal+'到期</span><b>'+expiryText(s)+'</b></div>'
+ +'<div class="foot-line"><span class="lab">'+ICON.clock+(on?'在线':'离线')+'</span><b class="'+(on?'on':'off')+'">'+(on?uptimeShort(s.uptime):'—')+'</b></div></div>'
+ +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')
+ +'</div></div>';
 }
 function render(){
  var list=S.servers||[];var on=list.filter(online);
- var avg=on.length?Math.round(on.reduce(function(a,s){return a+s.cpu},0)/on.length):0;
  var month=list.reduce(function(a,s){return a+s.monthRx+s.monthTx},0);
- var rx=on.reduce(function(a,s){return a+s.rxRate},0),tx=on.reduce(function(a,s){return a+s.txRate},0);
- var pill=list.length===0?'暂无服务器':(on.length===list.length?on.length+' 台在线 · 全部正常':on.length+'/'+list.length+' 台在线');
- app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="pill'+(on.length===list.length&&list.length?'':' warn')+'">● '+pill+'</div><button class="ghost" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div>'
- +visitorRow()
- +'<div class="stats"><div class="stat c-green"><span>服务器</span><b>'+on.length+' 台在线</b><i class="dot2"></i></div><div class="stat c-cyan"><span>平均 CPU</span><b>'+avg+'%</b><i class="dot2"></i></div><div class="stat c-purple"><span>本月总流量</span><b>'+fmt(month)+'</b><i class="dot2"></i></div><div class="stat c-green"><span>当前总速率</span><b class="rate"><span class="down">↓ '+rate(rx)+'</span> <span class="up">↑ '+rate(tx)+'</span></b><i class="dot2"></i></div></div>'
+ var sum=list.length?'在线 '+on.length+' 台 · 本月流量 '+fmt(month):'暂无服务器';
+ app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div>'
+ +'<div class="head-right"><div class="head-sum">'+sum+'</div><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div>'
  +(list.length?'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
 }
