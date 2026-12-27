@@ -173,7 +173,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-15 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-16 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -689,6 +689,29 @@ body[data-mode="day"] .pop .prow2{border-color:#d4e4ef}
 body[data-mode="day"] .pop .pop-route{color:#5d7d94}
 body[data-mode="day"] .loginCard{background:#ffffff;border-color:#c3d9e8;color:#17344a}
 body[data-mode="day"] .head-sum{color:#466a84}
+/* Font colors paired per theme (20261227-16): white on blue badge, dark accents on white */
+.head .logo{color:#fff}.hosted{color:#eaf6ff}.hosted .cloud,.hosted b{color:#fff}
+body[data-mode="day"] .head-sum,body[data-mode="day"] .m2-detail,body[data-mode="day"] .cum-line,body[data-mode="day"] .theme-menu h5,body[data-mode="day"] .sub{color:#466a84}
+body[data-mode="day"] .ic,body[data-mode="day"] .rate-line .arr,body[data-mode="day"] .cum-line>span{color:#33566e}
+body[data-mode="day"] .rate-line b,body[data-mode="day"] .foot-line b.on{color:#0369a1}
+body[data-mode="day"] .foot-line b.off{color:#64748b}
+body[data-mode="day"] .m2-head b.warn{color:#b45309}body[data-mode="day"] .m2-head b.over{color:#be123c}
+body[data-mode="day"] .lat-pill{border-color:#059669;color:#047857;background:#ecfdf5}
+body[data-mode="day"] .lat-pill.y{border-color:#d97706;color:#b45309;background:#fffbeb}
+body[data-mode="day"] .lat-pill.r{border-color:#e11d48;color:#be123c;background:#fff1f2}
+body[data-mode="day"] .lat-pill.gray{border-color:#94a3b8;color:#64748b;background:#f8fafc}
+body[data-mode="day"] .ip-pill{color:#0369a1;border-color:#0284c7;background:#e0f2fe}
+body[data-mode="day"][data-accent="teal"] .rate-line b,body[data-mode="day"][data-accent="teal"] .foot-line b.on,body[data-mode="day"][data-accent="teal"] .ip-pill{color:#0f766e}
+body[data-mode="day"][data-accent="purple"] .rate-line b,body[data-mode="day"][data-accent="purple"] .foot-line b.on,body[data-mode="day"][data-accent="purple"] .ip-pill{color:#7e22ce}
+body[data-mode="day"][data-accent="green"] .rate-line b,body[data-mode="day"][data-accent="green"] .foot-line b.on,body[data-mode="day"][data-accent="green"] .ip-pill{color:#15803d}
+body[data-mode="day"][data-accent="orange"] .rate-line b,body[data-mode="day"][data-accent="orange"] .foot-line b.on,body[data-mode="day"][data-accent="orange"] .ip-pill{color:#c2410c}
+body[data-mode="day"] .badge.route-gia,body[data-mode="day"] .badge.route-cngt,body[data-mode="day"] .badge.route-cn2mix{background:#fef3c7;border-color:#d97706;color:#92400e}
+body[data-mode="day"] .badge.route-cu9929{background:#ffe4e6;border-color:#e11d48;color:#9f1239}
+body[data-mode="day"] .badge.route-cmi{background:#dbeafe;border-color:#2563eb;color:#1e40af}
+body[data-mode="day"] .badge.route-cmin2{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}
+body[data-mode="day"] .badge.route-normal,body[data-mode="day"] .badge.route-intl,body[data-mode="day"] .badge.route-unknown{background:#e8f1f8;border-color:#b9d2e4;color:#3d6079}
+body[data-mode="day"] .srv-ops button.ghost{background:#eef5fa;color:#2c4f6b;border:1px solid #c3d9e8}
+body[data-mode="day"] .srv-ops button.danger{background:#fde8ec;color:#b4233a;border:1px solid #f3b3c0}
 @media(max-width:760px){.theme-menu{width:min(238px,86vw)}}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
