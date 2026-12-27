@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-40/);
+assert.match(page, /mxprobe 20261227-41/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -66,14 +66,21 @@ assert.match(page, /\.srv-head\{height:48px;flex:0 0 48px/); assert.match(page, 
 assert.match(page, /三网延迟 · 丢包/); assert.match(page, /上报间隔/); assert.match(page, /1 分钟/); assert.match(page, /probeCfg/);
 assert.match(page, /scrollbar-width:none/); assert.match(page, /::-webkit-scrollbar\{width:0/); assert.match(page, /body\{overflow-y:auto\}/);
 assert.match(page, /days>3650\?'长期'/);
-// No theme options (20261227-38): no theme button/menu or stored choice;
-// fixed gray-white frosted glass with a blue globe.
+// Day/night icon-only toggle (20261227-41): sun/moon segmented control,
+// no text labels, no theme menu/accent/wallpaper options.
 assert.doesNotMatch(page, /☾ 主题/); assert.doesNotMatch(page, /toggleThemeMenu|themeMenu\(\)|setTheme|mxprobe-theme/);
-assert.match(page, /No theme options/); assert.match(page, /body\.glass \.card/); assert.match(page, /body\.wall\{/);
+assert.match(page, /mode-seg/); assert.match(page, /setMode/); assert.match(page, /mxprobe-mode/);
+assert.match(page, /aria-label="day"/); assert.match(page, /aria-label="night"/);
+assert.doesNotMatch(page, /mode-seg[^<]*>\s*(白天|晚上)/);
+assert.match(page, /body\[data-mode="night"\]/);
+assert.match(page, /Separate latency \/ loss hovers/); assert.match(page, /body\.glass \.card/); assert.match(page, /body\.wall\{/);
 assert.match(page, /\.head\{align-items:center;gap:10px\}/); assert.match(page, /\.head \.logo,\.hosted\{width:auto;height:auto;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-size:18px/); assert.match(page, /body\[data-accent="green"\] \.head \.logo,body\[data-accent="green"\] \.hosted\{background:none;color:#4ade80\}/); assert.match(page, /body\[data-mode="day"\]\[data-accent="green"\] \.head \.logo,body\[data-mode="day"\]\[data-accent="green"\] \.hosted\{color:#15803d\}/);
 assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.match(page, /\.hosted \.cloud,\.hosted b\{color:inherit;font-size:inherit\}/); assert.match(page, /body\[data-mode="day"\] \.rate-line b,body\[data-mode="day"\] \.foot-line b\.on\{color:#0369a1\}/); assert.doesNotMatch(page, /data-wall/);
 assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
-assert.match(page, /三网平均延迟 · 最新探测/);
+assert.match(page, /三网延迟 · 最新探测/); assert.match(page, /三网丢包率 · 最新探测/);
+// Latency and loss hovers are separate columns, not one shared pop.
+assert.match(page, /lat-col" tabindex="0"/); assert.match(page, /lat-col lat-col-loss/);
+assert.match(page, /\.lat-col:hover \.pop/); assert.doesNotMatch(page, /\.latwrap:hover \.pop/);
 // Latency pill is the mean of responding carriers, not the min (min read
 // as the fastest carrier only and looked too low vs the detail rows).
 assert.doesNotMatch(page, /Math\.min\.apply\(null,vals\.map/);

@@ -280,7 +280,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-40 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-41 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -518,7 +518,7 @@ body{background:radial-gradient(900px 500px at 85% -10%,#0d3350 0,transparent 60
 .squares i{flex:1;border-radius:2px;background:#2b4657;min-width:0}
 .squares i.g{background:#22d3ee}.squares i.y{background:#f5c542}.squares i.r{background:#ff7a8a}
 .pop{display:none;position:absolute;left:0;bottom:calc(100% + 6px);width:min(310px,92%);background:rgba(8,28,44,.97);border:1px solid #27506e;border-radius:14px;padding:14px 16px;z-index:6;box-shadow:0 18px 44px rgba(0,0,0,.5)}
-.latwrap:hover .pop,.latwrap:focus-within .pop{display:block}
+.lat-col:hover .pop,.lat-col:focus-within .pop{display:block}
 .pop h4{margin:0 0 8px;font-size:15px}
 .pop .prow2{display:flex;align-items:center;height:34px;border-bottom:1px solid #1d4258;font-size:15px}
 .pop .prow2 .pn{flex:1}.pop .prow2 .pms2{width:112px;text-align:right}.pop .prow2 .pl2{width:52px;text-align:right}
@@ -1185,9 +1185,125 @@ input,select,code,.add .cmd-row code{
 .modal .note{color:#a03d47}
 .loginCard h3,.loginHead h2,.modal h2{color:#252d37}
 .loginMsg{color:#a03d47}
+
+/* Separate latency / loss hovers + day/night icon toggle (20261227-41):
+   hovering the latency column shows only per-carrier latency, hovering
+   the loss column shows only per-carrier loss. Day = gray-white frosted
+   glass (above), night = deep blue-black frosted glass. Toggle is
+   icon-only (sun / moon), no text. */
+.lat-col{position:relative;min-width:0}
+.lat-col .pop{width:min(280px,calc(100vw - 48px));bottom:calc(100% + 8px)}
+.lat-col-loss .pop{left:auto;right:0}
+.pop,body.glass .pop,body[data-mode="day"].glass .pop{
+ background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(240,244,247,.92))}
+.mode-seg{display:flex;align-items:center;gap:2px;padding:2px;border-radius:9px;
+ background:rgba(255,255,255,.58);border:1px solid rgba(140,152,166,.55);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mode-seg button{width:36px;height:24px;min-height:24px;padding:0;border:0;border-radius:7px;
+ background:transparent;color:#7c8795;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mode-seg button svg{width:16px;height:16px;display:block}
+.mode-seg button.on{background:linear-gradient(145deg,#6b7684,#525d6a);color:#fff;
+ box-shadow:0 2px 8px rgba(70,82,96,.35)}
+body[data-mode="night"],body[data-mode="night"].wall{
+ background:radial-gradient(900px 520px at 12% -10%,rgba(37,99,235,.32),transparent 60%),
+ radial-gradient(900px 520px at 92% 0,rgba(14,116,233,.22),transparent 62%),
+ linear-gradient(165deg,#060d1a,#0a1626);color:#e8f2f8}
+body[data-mode="night"] .head:after{background:linear-gradient(90deg,transparent,rgba(96,165,250,.55),rgba(59,130,246,.3),transparent)}
+body[data-mode="night"] .head .logo,body[data-mode="night"] .hosted{background:none;color:#93c5fd}
+body[data-mode="night"] .sub,body[data-mode="night"] .head-sum,body[data-mode="night"] .m2-detail,
+body[data-mode="night"] .cum-line,body[data-mode="night"] .f-label,body[data-mode="night"] .switch-row .sw-desc,
+body[data-mode="night"] .top-stat span,body[data-mode="night"] .top-stat .ts-detail,
+body[data-mode="night"] .top-stat .ts-peak,body[data-mode="night"] .vis-ua span,
+body[data-mode="night"] .pop .pop-route{color:#8fb3c7}
+body[data-mode="night"].glass .card,body[data-mode="night"].glass .top-panel,
+body[data-mode="night"].glass .visitor-panel,body[data-mode="night"] .card,
+body[data-mode="night"] .top-panel,body[data-mode="night"] .visitor-panel{
+ background:linear-gradient(160deg,rgba(23,48,76,.62),rgba(10,28,48,.55));
+ backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+ border:1px solid rgba(96,165,250,.32);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.4);color:#e8f2f8}
+body[data-mode="night"] .top-stat,body[data-mode="night"] .vis-box,body[data-mode="night"] .top-summary{
+ background:linear-gradient(160deg,rgba(30,58,92,.55),rgba(13,34,58,.45));
+ border:1px solid rgba(96,165,250,.28);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.1);color:#e8f2f8}
+body[data-mode="night"] .top-stat b,body[data-mode="night"] .vis-box .vis-ip,
+body[data-mode="night"] .vis-ua b,body[data-mode="night"] .cum-line b{color:#f2f8fd}
+body[data-mode="night"] .top-summary{color:#a9c6d8}
+body[data-mode="night"] .top-summary .ts-item:first-child{color:#f2f8fd}
+body[data-mode="night"] .top-stat .ts-ic{color:#93c5fd;background:rgba(37,99,235,.22)}
+body[data-mode="night"] .top-stat .ts-bar{background:rgba(96,165,250,.18);box-shadow:inset 0 0 0 1px rgba(96,165,250,.18)}
+body[data-mode="night"] .top-stat .ts-bar i{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+body[data-mode="night"] .top-stat .ts-bar i.rx{background:linear-gradient(90deg,#0ea5e9,#22d3ee)}
+body[data-mode="night"] .top-stat .ts-bar i.tx{background:linear-gradient(90deg,#6366f1,#a78bfa)}
+body[data-mode="night"] .srv-head,body[data-mode="night"] .latwrap,body[data-mode="night"] .foot2{border-color:rgba(96,165,250,.22)}
+body[data-mode="night"] .grid .card:hover{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.7),0 0 22px rgba(56,189,248,.35)}
+body[data-mode="night"] .ic,body[data-mode="night"] .rate-line .arr,body[data-mode="night"] .cum-line>span{color:#a9c6d8}
+body[data-mode="night"] .rate-line b,body[data-mode="night"] .foot-line b.on{color:#38bdf8}
+body[data-mode="night"] .foot-line b.off{color:#7d97ab}
+body[data-mode="night"] .metric2 .bar{background:rgba(96,165,250,.18);box-shadow:inset 0 0 0 1px rgba(96,165,250,.16)}
+body[data-mode="night"] .metric2 .bar i{background:linear-gradient(90deg,#2563eb,#22d3ee)}
+body[data-mode="night"] .metric2 .bar i.warn{background:#f5c542}
+body[data-mode="night"] .metric2 .bar i.over{background:#fb7185}
+body[data-mode="night"] .m2-head b.warn{color:#f5c542}body[data-mode="night"] .m2-head b.over{color:#fb7185}
+body[data-mode="night"] .squares i{background:rgba(96,165,250,.22)}
+body[data-mode="night"] .squares i.g{background:#22d3ee}
+body[data-mode="night"] .squares i.y{background:#f5c542}
+body[data-mode="night"] .squares i.r{background:#fb7185}
+body[data-mode="night"] .dot{background:#2ee6a8;box-shadow:0 0 0 3px rgba(46,230,168,.18)}
+body[data-mode="night"] .dot.off{background:#5b7183;box-shadow:none}
+body[data-mode="night"] .ip-pill,body[data-mode="night"] .ip-pill.stack-dual,body[data-mode="night"] .ip-pill.stack-v6only{
+ color:#7dd3fc;border:1px solid rgba(56,189,248,.55);background:rgba(14,60,100,.55)}
+body[data-mode="night"] .route-row .badge,body[data-mode="night"] .badge.route-gia,
+body[data-mode="night"] .badge.route-cu9929,body[data-mode="night"] .badge.route-cmi,
+body[data-mode="night"] .badge.route-cmin2,body[data-mode="night"] .badge.route-cngt,
+body[data-mode="night"] .badge.route-cn2mix,body[data-mode="night"] .badge.route-normal,
+body[data-mode="night"] .badge.route-intl,body[data-mode="night"] .badge.route-unknown{
+ background:rgba(20,48,78,.6);border:1px solid rgba(96,165,250,.35);color:#a9c6d8}
+body[data-mode="night"] .badge.route-gia,body[data-mode="night"] .badge.route-cu9929,
+body[data-mode="night"] .badge.route-cmin2{font-weight:800;color:#f2f8fd;border-color:rgba(147,197,253,.65)}
+body[data-mode="night"] .lat-pill{border:1px solid rgba(46,230,168,.6);color:#2ee6a8;background:rgba(10,46,38,.5)}
+body[data-mode="night"] .lat-pill.y{border-color:#f5c542;color:#f5c542;background:rgba(58,42,10,.5)}
+body[data-mode="night"] .lat-pill.r{border-color:#fb7185;color:#fb7185;background:rgba(66,22,34,.5)}
+body[data-mode="night"] .lat-pill.gray{border-color:#5b7183;color:#8fb3c7;background:rgba(40,52,64,.5)}
+body[data-mode="night"] .vis-box .vis-lab{color:#7dd3fc}
+body[data-mode="night"] .vis-cap.cn{background:linear-gradient(145deg,#059669,#047857);color:#fff}
+body[data-mode="night"] .vis-cap.fg{background:linear-gradient(145deg,#2563eb,#1d4ed8);color:#fff}
+body[data-mode="night"] .vis-ua>div+div{border-left-color:rgba(96,165,250,.3)}
+body[data-mode="night"] .globe-on{color:#2ee6a8}
+body[data-mode="night"] .mode-seg{background:rgba(16,42,70,.6);border-color:rgba(96,165,250,.4)}
+body[data-mode="night"] .mode-seg button{color:#8fb3c7}
+body[data-mode="night"] .mode-seg button.on{background:linear-gradient(145deg,#2563eb,#1d4ed8);color:#fff;
+ box-shadow:0 2px 10px rgba(37,99,235,.5)}
+body[data-mode="night"] .manage-btn,body[data-mode="night"] .srv-ops button,
+body[data-mode="night"] .srv-ops button.ghost{
+ background:rgba(22,52,84,.6);border:1px solid rgba(96,165,250,.4);color:#e8f2f8;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body[data-mode="night"] .srv-ops button.danger{background:rgba(90,36,48,.6);border:1px solid rgba(251,113,133,.45);color:#fda4af}
+body[data-mode="night"] .pop,body[data-mode="night"].glass .pop,body[data-mode="night"] .modal,
+body[data-mode="night"] .loginCard{
+ background:linear-gradient(160deg,rgba(18,44,72,.94),rgba(9,26,46,.92));
+ backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25);
+ border:1px solid rgba(96,165,250,.4);color:#e8f2f8;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.55)}
+body[data-mode="night"] .modalwrap,body[data-mode="night"] #lockwrap{background:rgba(2,10,22,.55)}
+body[data-mode="night"] .pop .prow2{border-color:rgba(96,165,250,.22)}
+body[data-mode="night"] .seg button,body[data-mode="night"] .switch-row{
+ background:rgba(22,52,84,.55);border:1px solid rgba(96,165,250,.35);color:#c7dbe8}
+body[data-mode="night"] .seg button.on{background:linear-gradient(145deg,#2563eb,#1d4ed8);border-color:#2563eb;color:#fff}
+body[data-mode="night"] .seg button.on.red{background:rgba(90,36,48,.7);color:#fda4af;border-color:rgba(251,113,133,.5)}
+body[data-mode="night"] .switch{background:rgba(96,165,250,.3)}
+body[data-mode="night"] .switch.on{background:#2563eb}
+body[data-mode="night"] input,body[data-mode="night"] select,body[data-mode="night"] code{
+ background:rgba(8,24,42,.75);border:1px solid rgba(96,165,250,.4);color:#e8f2f8;color-scheme:dark}
+body[data-mode="night"] .modal .save,body[data-mode="night"] .loginBtn{
+ background:linear-gradient(145deg,#2563eb,#0e7490);color:#fff;border:0}
+body[data-mode="night"] .modal .note,body[data-mode="night"] .loginMsg{color:#fda4af}
+body[data-mode="night"] .loginCard h3,body[data-mode="night"] .loginHead h2,
+body[data-mode="night"] .modal h2{color:#f2f8fd}
+body[data-mode="night"] .empty{color:#8fb3c7}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
-var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};var RATE_HIST=[];function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
+var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};var RATE_HIST=[];function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -1249,16 +1365,22 @@ function latSection(s,on){
  var msTxt=agg.ms==null?'— ms':agg.ms+' ms';
  var lossTxt=agg.loss==null?'— %':agg.loss.toFixed(1)+' %';
  var names=[['cu','联通'],['ct','电信'],['cm','移动']];
- var rows=names.map(function(n){
+ var msRows=names.map(function(n){
   var e=((s.ping||{})[n[0]]||{})[v];
-  return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pms2">'+(!e?'—':e.ms==null?'不通':e.ms+' ms'+(e.via&&e.via!=='icmp'?' '+e.via.toUpperCase():''))+'</span><span class="pl2">'+(!e||e.ms==null?'—':e.loss+'%')+'</span></div>';
+  return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pms2">'+(!e?'—':e.ms==null?'不通':e.ms+' ms'+(e.via&&e.via!=='icmp'?' '+e.via.toUpperCase():''))+'</span></div>';
+ }).join('');
+ var lossRows=names.map(function(n){
+  var e=((s.ping||{})[n[0]]||{})[v];
+  return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pl2">'+(!e||e.ms==null?'—':e.loss+'%')+'</span></div>';
  }).join('');
  var r=s.route||{};
  var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');
- var pop='<div class="pop"><h4>'+(s.pingEnabled===false?'三网延迟已关闭':'三网平均延迟 · 最新探测')+'</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
- return '<div class="latwrap" tabindex="0">'+pop+'<div class="dual">'
- +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms',v)+'</div>'
- +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss',v)+'</div>'
+ var off=s.pingEnabled===false;
+ var popMs='<div class="pop"><h4>'+(off?'三网延迟已关闭':'三网延迟 · 最新探测')+'</h4>'+msRows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
+ var popLoss='<div class="pop"><h4>'+(off?'三网丢包已关闭':'三网丢包率 · 最新探测')+'</h4>'+lossRows+'</div>';
+ return '<div class="latwrap"><div class="dual">'
+ +'<div class="lat-col" tabindex="0">'+popMs+'<div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms',v)+'</div>'
+ +'<div class="lat-col lat-col-loss" tabindex="0">'+popLoss+'<div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss',v)+'</div>'
  +'</div></div>';
 }
 function expiryText(s){
@@ -1760,7 +1882,7 @@ function visitorBar(){
 function render(){
  var list=S.servers||[];var on=list.filter(online);
  app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div>'
- +'<div class="head-right"><div class="head-actions"><button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
+ +'<div class="head-right"><div class="head-actions">'+modeToggle()+'<button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
  +visitorBar()
  +(list.length?topPanel(list,on)+'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
  +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
