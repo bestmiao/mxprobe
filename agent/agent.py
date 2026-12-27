@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """MX probe agent: panel toggles for ping/route/traffic/interval.
 
-Defaults: report every 5s; Google Cloud 60s with three-net off (egress
-billed). Panel settings (server settings modal) override via the report
-response directive; explicit INTERVAL / THREE_NET=off in conf still win.
+Defaults for every host (no cloud-vendor special case): report every
+5s, three-net probing on. Panel settings (server settings modal)
+override via the report response directive; explicit INTERVAL /
+THREE_NET=off in conf still win.
 """
 import concurrent.futures
 import errno
@@ -22,11 +23,10 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-40"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-43"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
-GCP_INTERVAL = 60  # Google Cloud only: 1 report/minute; others stay 5s
 PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the report
 # ICMP ping to Shanxi provincial carrier DNS IPs (real in-province nodes).
 # Carrier websites sit on CDN anycast, so TCP to them reads near-node latency
@@ -61,6 +61,12 @@ PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
 # reply, even REFUSED, proves it). Only if all three are silent is the
 # carrier truly unmeasurable.
 TCP_PROBE_PORT = 53
+# CT/CU v6 anycast nodes seen silent on ICMP + TCP/53 + UDP DNS alike;
+# a SYN to 443/80 on the same IP still draws SYN-ACK/RST from the host
+# stack, and a UDP datagram to a closed high port draws ICMP port
+# unreachable -- both measure the same path without echo.
+TCP_PROBE_PORTS = (53, 443, 80)
+UDP_UNREACH_PORT = 33434  # traceroute-style closed port
 TCP_PROBE_COUNT = 10   # samples; loss in 10% steps
 TCP_PROBE_TIMEOUT = 2.0
 UDP_PROBE_COUNT = 5    # samples; loss in 20% steps
@@ -128,40 +134,28 @@ def load_conf():
     return conf
 
 
-def is_gcp():
-    """True on Google Compute Engine (DMI vendor/product), no network call."""
-    for path in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name",
-                 "/sys/devices/virtual/dmi/id/sys_vendor",
-                 "/sys/devices/virtual/dmi/id/product_name"):
-        try:
-            if "google" in open(path).read().lower():
-                return True
-        except OSError:
-            pass
-    return False
 
 
 def report_interval(conf):
-    """Seconds between reports: explicit INTERVAL conf wins; GCP 60, else 5."""
+    """Seconds between reports: explicit INTERVAL conf wins; else 5."""
     try:
         v = int(str(conf.get("INTERVAL") or "").strip())
         if v > 0:
             return max(5, min(3600, v))
     except ValueError:
         pass
-    return GCP_INTERVAL if is_gcp() else INTERVAL
+    return INTERVAL
 
 
 def three_net_enabled(conf):
-    """Three-carrier latency/loss/route probing. Off on Google Cloud
-    (egress is billed; report only, rates/online still show); explicit
-    THREE_NET=on/off in conf wins."""
+    """Three-carrier latency/loss/route probing, on by default on
+    every host; explicit THREE_NET=on/off in conf wins."""
     v = str(conf.get("THREE_NET") or "").strip().lower()
     if v in ("off", "0", "no", "false"):
         return False
     if v in ("on", "1", "yes", "true"):
         return True
-    return not is_gcp()
+    return True
 
 
 def _conf_interval(conf):
@@ -176,7 +170,7 @@ def apply_probe_directive(conf, directive):
     """Resolve effective toggles: panel directive over auto defaults.
 
     directive: {ping, route, traffic, interval} with None = auto.
-    Auto: GCP ping/route off + 60s, others on + 5s. Explicit conf
+    Auto: ping/route on + 5s on every host. Explicit conf
     INTERVAL wins for interval; THREE_NET=off hard-disables ping+route.
     Returns the resolved dict (also stored in the _probe global).
     """
@@ -623,7 +617,7 @@ def _parallel_samples(fn, count, stagger):
     return times
 
 
-def _tcp_sample(host, v6):
+def _tcp_sample(host, v6, port=None):
     """One TCP SYN round trip to port 53, ms or None.
 
     SYN-ACK (open) and RST (refused) both come from the target host
@@ -635,7 +629,7 @@ def _tcp_sample(host, v6):
     try:
         s.setblocking(False)
         start = time.monotonic()
-        err = s.connect_ex((host, TCP_PROBE_PORT))
+        err = s.connect_ex((host, port or TCP_PROBE_PORT))
         if err in (0, errno.ECONNREFUSED):
             return (time.monotonic() - start) * 1000
         if err not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY):
@@ -659,10 +653,42 @@ def _tcp_sample(host, v6):
         s.close()
 
 
-def tcp_probe(host, v6):
-    times = _parallel_samples(lambda i: _tcp_sample(host, v6),
+def tcp_probe(host, v6, port=None):
+    times = _parallel_samples(lambda i: _tcp_sample(host, v6, port),
                               TCP_PROBE_COUNT, 0.08)
     return _samples_result(times, TCP_PROBE_COUNT, "tcp")
+
+
+def _udp_unreach_sample(host, v6):
+    """One UDP datagram to a closed high port, ms or None.
+
+    The target host stack answers ICMP port unreachable, which a
+    connected UDP socket surfaces as ConnectionRefusedError on recv --
+    a real round trip to the target even when echo/53 are filtered.
+    A silent drop (firewall) times out -> None.
+    """
+    fam = socket.AF_INET6 if v6 else socket.AF_INET
+    s = socket.socket(fam, socket.SOCK_DGRAM)
+    try:
+        s.settimeout(UDP_PROBE_TIMEOUT)
+        s.connect((host, UDP_UNREACH_PORT))
+        start = time.monotonic()
+        s.send(b"\x00" * 32)
+        try:
+            s.recv(2048)
+        except ConnectionRefusedError:
+            pass  # ICMP port unreachable from the target host
+        return (time.monotonic() - start) * 1000
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
+def udp_unreach_probe(host, v6):
+    times = _parallel_samples(lambda i: _udp_unreach_sample(host, v6),
+                              UDP_PROBE_COUNT, 0.15)
+    return _samples_result(times, UDP_PROBE_COUNT, "udp")
 
 
 def _dns_query(ident, v6):
@@ -731,7 +757,12 @@ def ping_one(host, v6, fallback=None):
         r = _icmp_ping(fallback, v6)
         if r["ms"] is not None:
             return r
-    for probe in (tcp_probe, udp_dns_probe):
+    for port in TCP_PROBE_PORTS:
+        for h in hosts:
+            r = tcp_probe(h, v6, port)
+            if r is not None:
+                return r
+    for probe in (udp_dns_probe, udp_unreach_probe):
         for h in hosts:
             r = probe(h, v6)
             if r is not None:
@@ -766,7 +797,7 @@ def ping_loop():
                 result[key][ver] = ping_one(host, is6, fb)
             threads = [threading.Thread(target=run, args=(j,)) for j in jobs]
             for t in threads: t.start()
-            for t in threads: t.join(40)
+            for t in threads: t.join(80)  # silent carrier: icmp x2 + tcp ports + udp fallbacks
             with _ping_lock:
                 _ping_cache.clear()
                 _ping_cache.update(result)

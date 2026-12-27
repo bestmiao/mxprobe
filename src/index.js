@@ -35,7 +35,7 @@ function sanitizeLimit(b) {
   };
 }
 function sanitizeProbeCfg(b) {
-  // Per-server panel toggles; null = auto (GCP: ping/route off, 60s).
+  // Per-server panel toggles; null = auto (ping/route on, 5s, all hosts).
   b = b && typeof b === "object" ? b : {};
   const t = v => v === true ? true : v === false ? false : null;
   return {
@@ -55,7 +55,7 @@ function sanitizePing(b) {
         ms: x.ms == null ? null : Math.round(clamp(x.ms, 0, 10000, 0)),
         loss: Math.round(clamp(x.loss, 0, 100, 100)),
         // 禁ping fallback method: tcp/dns measured the same target.
-        via: ["icmp", "tcp", "dns"].includes(x.via) ? x.via : undefined,
+        via: ["icmp", "tcp", "dns", "udp"].includes(x.via) ? x.via : undefined,
       };
     }
   }
@@ -167,7 +167,7 @@ export class Store {
       const servers = await get("servers", {});
       const old = servers[id] || {};
       // Panel toggles win over agent-reported state; null = agent auto
-      // (GCP report-only). Off clears stale latency/route immediately.
+      // (on + 5s). Off clears stale latency/route immediately.
       const probeCfg = sanitizeProbeCfg(old.probeCfg);
       const pingEnabled = probeCfg.ping ?? (b.pingEnabled ?? b.threeNet) !== false;
       const routeEnabled = probeCfg.route ?? (b.routeEnabled ?? b.threeNet) !== false;
@@ -280,7 +280,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-42 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-43 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}

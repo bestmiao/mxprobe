@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-42/);
+assert.match(page, /mxprobe 20261227-43/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -170,8 +170,7 @@ r = await call("/agent.py");
 const agentPy = await r.text();
 assert.match(agentPy, /MX probe agent/);
 assert.match(agentPy, /INTERVAL = 5/);
-assert.match(agentPy, /GCP_INTERVAL = 60/);
-assert.match(agentPy, /def is_gcp/);
+assert.doesNotMatch(agentPy, /GCP_INTERVAL|def is_gcp/); // no GCP special case
 assert.match(agentPy, /"reportInterval": _probe/);
 assert.match(agentPy, /def three_net_enabled/); assert.match(agentPy, /"threeNet": bool\(_probe/); assert.match(agentPy, /apply_probe_directive/); assert.match(agentPy, /trace_hops6/); assert.match(agentPy, /origin6\.asn\.cymru\.com/);
 assert.match(page, /三网延迟已关闭/); assert.match(page, /回程线路已关闭/); assert.match(page, /N\/A/);
@@ -342,7 +341,7 @@ assert.equal(v6s.ping.cu.v6.via, undefined); // unknown method dropped
 assert.match(page, /e\.via\.toUpperCase\(\)/);
 assert.deepEqual(v6s.route, {});
 
-// GCP report-only (threeNet:false): stale ping + route cleared, rates kept.
+// threeNet:false (panel toggle off): stale ping + route cleared, rates kept.
 await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
   body: JSON.stringify({ ...report, agentId: "gcp1", threeNet: true,
     ping: { at: 1, ct: { v4: { ms: 178, loss: 0 } } } }) });

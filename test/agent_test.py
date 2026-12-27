@@ -95,15 +95,16 @@ assert _calls == ["240e:4c:4008::1", "240e:4c:4808::1"], _calls
 def _silent_run(cmd, **kw):
     return _PingOut("20 packets transmitted, 0 received, 100% packet loss")
 agent.subprocess.run = _silent_run
-_orig_tcp, _orig_udp = agent.tcp_probe, agent.udp_dns_probe
+_orig_tcp, _orig_udp, _orig_unreach = agent.tcp_probe, agent.udp_dns_probe, agent.udp_unreach_probe
+agent.udp_unreach_probe = lambda h, v6: None
 try:
-    agent.tcp_probe = lambda h, v6: {"ms": 18, "loss": 0, "via": "tcp"} \
+    agent.tcp_probe = lambda h, v6, port=None: {"ms": 18, "loss": 0, "via": "tcp"} \
         if h == "240e:4c:4008::1" else None
     agent.udp_dns_probe = lambda h, v6: (_ for _ in ()).throw(
         AssertionError("udp must not run when tcp answered"))
     r = agent.ping_one("240e:4c:4008::1", True, "240e:4c:4808::1")
     assert r == {"ms": 18, "loss": 0, "via": "tcp"}, r
-    agent.tcp_probe = lambda h, v6: None
+    agent.tcp_probe = lambda h, v6, port=None: None
     agent.udp_dns_probe = lambda h, v6: {"ms": 21, "loss": 20, "via": "dns"} \
         if h == "240e:4c:4808::1" else None
     r = agent.ping_one("240e:4c:4008::1", True, "240e:4c:4808::1")
@@ -113,7 +114,7 @@ try:
     assert r == {"ms": None, "loss": 100}, r
 finally:
     agent.subprocess.run = _orig_run
-    agent.tcp_probe, agent.udp_dns_probe = _orig_tcp, _orig_udp
+    agent.tcp_probe, agent.udp_dns_probe, agent.udp_unreach_probe = _orig_tcp, _orig_udp, _orig_unreach
 
 # TCP sample: SYN-ACK (open) and RST (refused) both measure; UDP DNS
 # sample: any reply with matching id measures.
@@ -129,6 +130,7 @@ try:
     assert agent._tcp_sample("127.0.0.1", False) is not None  # RST = reply
 finally:
     agent.TCP_PROBE_PORT = _orig_port
+assert agent._udp_unreach_sample("127.0.0.1", False) is not None  # ICMP port unreachable
 # UDP DNS query packet shape (sandbox blocks UDP send; live reply
 # path is _udp_dns_sample matching id + source host).
 _q = agent._dns_query(0x1234, True)
@@ -245,25 +247,16 @@ assert texts == [_txt.decode()], texts
 
 print("agent tests passed")
 
-# Report interval: GCP 60s, others 5s, explicit conf wins (clamped).
-_orig_gcp = agent.is_gcp
-try:
-    agent.is_gcp = lambda: True
-    assert agent.report_interval({}) == 60
-    agent.is_gcp = lambda: False
-    assert agent.report_interval({}) == 5
-    assert agent.report_interval({"INTERVAL": "60"}) == 60
-    assert agent.report_interval({"INTERVAL": "1"}) == 5
-    assert agent.report_interval({"INTERVAL": "x"}) == 5
-    # GCP: three-net probing off (report only); explicit conf wins.
-    agent.is_gcp = lambda: True
-    assert agent.three_net_enabled({}) is False
-    assert agent.three_net_enabled({"THREE_NET": "on"}) is True
-    agent.is_gcp = lambda: False
-    assert agent.three_net_enabled({}) is True
-    assert agent.three_net_enabled({"THREE_NET": "off"}) is False
-finally:
-    agent.is_gcp = _orig_gcp
+# Report interval / three-net: same defaults on every host (no GCP
+# special case); explicit conf wins (clamped).
+assert not hasattr(agent, "is_gcp") and not hasattr(agent, "GCP_INTERVAL")
+assert agent.report_interval({}) == 5
+assert agent.report_interval({"INTERVAL": "60"}) == 60
+assert agent.report_interval({"INTERVAL": "1"}) == 5
+assert agent.report_interval({"INTERVAL": "x"}) == 5
+assert agent.three_net_enabled({}) is True
+assert agent.three_net_enabled({"THREE_NET": "off"}) is False
+assert agent.three_net_enabled({"THREE_NET": "on"}) is True
 
 # IP stack: IPv6-only + shared IPv4 egress must not read as IPv4 host.
 assert agent.classify_ip_stack([("8.8.8.8", 24)], True) == "dual"
@@ -280,19 +273,15 @@ assert agent.ip_stack({"IP_STACK": "dual"}) == "dual"
 assert agent.ip_stack({"IP_STACK": "ipv6only"}) == "v6only"
 
 
-# Panel toggles: auto defaults (GCP off/60s), panel override, hard conf off.
-_orig_gcp = agent.is_gcp
-agent.is_gcp = lambda: True
+# Panel toggles: auto defaults on + 5s for all hosts, panel override,
+# hard conf off.
 assert agent.apply_probe_directive({}, None) == {
-    "ping": False, "route": False, "traffic": True, "interval": 60}
+    "ping": True, "route": True, "traffic": True, "interval": 5}
 assert agent.apply_probe_directive(
-    {}, {"ping": True, "route": False, "traffic": False, "interval": 20}) == {
-    "ping": True, "route": False, "traffic": False, "interval": 20}
-agent.is_gcp = lambda: False
-assert agent.apply_probe_directive({}, None)["interval"] == 5
+    {}, {"ping": False, "route": False, "traffic": False, "interval": 60}) == {
+    "ping": False, "route": False, "traffic": False, "interval": 60}
 assert agent.apply_probe_directive({"THREE_NET": "off"}, {"ping": True})["ping"] is False
 assert agent.apply_probe_directive({"INTERVAL": "30"}, {"interval": 20})["interval"] == 30
-agent.is_gcp = _orig_gcp
 
 # IPv6 route: traceroute6 parsing + ICMPv6 reply id/seq matching.
 out6 = ("traceroute to 2408:8899::8, 30 hops max\n"
