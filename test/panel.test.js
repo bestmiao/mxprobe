@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-45/);
+assert.match(page, /mxprobe 20261227-46/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -331,19 +331,23 @@ assert.match(r.headers.get("set-cookie"), /Max-Age=0/);
 assert.match(page, /stackBadge/); assert.match(page, /双栈/);
 assert.match(page, /\.grid \.card:hover\{border-color:#38bdf8;box-shadow:0 0 0 1px/);
 assert.match(page, /pingV\(s\)/); assert.doesNotMatch(page, /var PINGV='v4'/);
-// v6only report: stale v4 ping + route (shared NAT egress) are dropped.
+// All hosts measure the same three-carrier targets in the v4 slot
+// (v6-only via IPv4 egress / NAT64); old agents' v6 anycast latency
+// (nearest node) is dropped, never displayed.
 await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
   body: JSON.stringify({ ...report, agentId: "v6only1", ipStack: "v6only", route: {},
-    ping: { at: 1, ct: { v4: { ms: 10, loss: 0 }, v6: { ms: 88, loss: 0, via: "tcp" } },
-      cu: { v6: { ms: 90, loss: 20, via: "bogus" } } } }) });
+    ping: { at: 1, ct: { v4: { ms: 88, loss: 0, via: "tcp" }, v6: { ms: 14, loss: 0 } },
+      cu: { v4: { ms: 90, loss: 20, via: "bogus" }, v6: { ms: 15, loss: 0 } } } }) });
 r = await call("/api/state", { headers: { cookie } });
 data = await r.json();
 const v6s = data.servers.find(x => x.id === "v6only1");
 assert.equal(v6s.ipStack, "v6only");
-assert.equal(v6s.ping.ct.v4, undefined);
-assert.equal(v6s.ping.ct.v6.ms, 88);
-assert.equal(v6s.ping.ct.v6.via, "tcp"); // 禁ping fallback method kept
-assert.equal(v6s.ping.cu.v6.via, undefined); // unknown method dropped
+assert.equal(v6s.ping.ct.v4.ms, 88); // v6-only host keeps v4-slot latency
+assert.equal(v6s.ping.ct.v4.via, "tcp"); // 禁ping fallback method kept
+assert.equal(v6s.ping.ct.v6, undefined); // old anycast latency dropped
+assert.equal(v6s.ping.cu.v6, undefined);
+assert.equal(v6s.ping.cu.v4.via, undefined); // unknown method dropped
+assert.match(page, /function pingV\(s\)\{return 'v4'\}/); // fixed slot, no v6 toggle
 assert.match(page, /e\.via\.toUpperCase\(\)/);
 assert.deepEqual(v6s.route, {});
 

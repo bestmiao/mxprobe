@@ -321,3 +321,20 @@ assert set(_published) == {"ct", "cu", "cm"}
 assert agent.hop_asns(["2408:8000::1", "2408:8000::1", "x"]) == [4837, 4837, None]
 (agent.ip_stack, agent._has_v4, agent._has_v6,
  agent.trace_hops6, agent.hop_asn) = _orig
+
+# Latency jobs: every host measures the same three-carrier targets in
+# the v4 slot; v6-only without IPv4 egress uses NAT64 embedding of the
+# same target IPs, never carrier v6 anycast (nearest-node latency).
+assert agent.nat64_embed("219.149.135.188") == "64:ff9b::db95:87bc"
+_jobs = agent.ping_jobs(True, True)
+assert [(k, slot, is6) for k, slot, h, is6, fb in _jobs] == [
+    ("ct", "v4", False), ("cu", "v4", False), ("cm", "v4", False)]
+assert [h for k, slot, h, is6, fb in _jobs] == [
+    "219.149.135.188", "202.99.192.66", "211.138.106.2"]
+_jobs = agent.ping_jobs(False, True)
+assert all(slot == "v4" and is6 for k, slot, h, is6, fb in _jobs)
+assert [h for k, slot, h, is6, fb in _jobs] == [
+    agent.nat64_embed("219.149.135.188"),
+    agent.nat64_embed("202.99.192.66"),
+    agent.nat64_embed("211.138.106.2")]
+assert agent.ping_jobs(False, False) == []

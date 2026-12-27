@@ -23,7 +23,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-43"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-46"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -35,9 +35,15 @@ PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the report
 #   ct 219.149.135.188 (Shanxi CT DNS) / 240e:4c:4008::1 (CT v6 anycast)
 #   cu 202.99.192.66   (Shanxi CU DNS) / 2408:8899::8    (CU v6 anycast)
 #   cm 211.138.106.2   (Shanxi CM DNS) / 2409:8088::a    (CM v6 anycast)
-# No public Shanxi provincial v6 DNS exists, so v6 uses carrier anycast:
-# that answers at the nearest node, so v6 latency reads lower than the
-# true latency to Shanxi (HK host ~15ms) -- reference only, v4 is exact.
+# Latency/loss on EVERY host measures these Shanxi targets -- never
+# the carrier v6 anycast DNS (240e:4c:4008::1 / 2408:8899::8 /
+# 2409:8088::a), which answers at the nearest node and reads far
+# lower than the true latency to Shanxi (HK host ~14ms). No public
+# Shanxi provincial v6 DNS exists, so a v6-only host probes the same
+# Shanxi v4 targets through its provider IPv4 egress (same facility,
+# so the path to Shanxi is the host's own), or, with no IPv4 egress
+# at all, through NAT64 embedding of the same target IPs. The "v6"
+# entries below are route-check targets only, never latency targets.
 PING_TARGETS = {
     "ct": {"v4": "219.149.135.188", "v6": "240e:4c:4008::1"},
     "cu": {"v4": "202.99.192.66", "v6": "2408:8899::8"},
@@ -770,6 +776,33 @@ def ping_one(host, v6, fallback=None):
     return {"ms": None, "loss": 100}
 
 
+def nat64_embed(ip):
+    """Well-known NAT64 prefix embedding of an IPv4 target."""
+    return str(ipaddress.IPv6Address(
+        0x0064FF9B000000000000000000000000 | int(ipaddress.IPv4Address(ip))))
+
+
+def ping_jobs(has_v4, has_v6):
+    """(carrier, slot, host, is6, fallback) jobs: Shanxi targets only.
+
+    Every host -- dual, v4, or v6-only -- measures the same Shanxi
+    carrier DNS IPs, reported in the v4 slot. A v6-only host uses its
+    provider IPv4 egress when it has one; with no IPv4 egress at all
+    it reaches the same target IPs through NAT64 embedding. Carrier
+    v6 anycast is never a latency target (nearest-node latency).
+    """
+    jobs = []
+    for key, targets in PING_TARGETS.items():
+        if has_v4:
+            jobs.append((key, "v4", targets["v4"], False,
+                         PING_FALLBACK_V4.get(key)))
+        elif has_v6:
+            fb = PING_FALLBACK_V4.get(key)
+            jobs.append((key, "v4", nat64_embed(targets["v4"]), True,
+                         nat64_embed(fb) if fb else None))
+    return jobs
+
+
 def ping_loop():
     while True:
         if not _probe.get("ping", True):
@@ -779,19 +812,9 @@ def ping_loop():
             continue
         try:
             result = {"at": int(time.time())}
-            # v6only (shared IPv4 egress): v4 ping would measure the
-            # provider NAT exit, not this host -- probe v6 only.
-            v4 = _has_v4() and ip_stack(load_conf()) != "v6only"
-            v6 = _has_v6()
-            jobs = []
-            for key, targets in PING_TARGETS.items():
+            jobs = ping_jobs(_has_v4(), _has_v6())
+            for key in PING_TARGETS:
                 result[key] = {}
-                if v4:
-                    jobs.append((key, "v4", targets["v4"], False,
-                                 PING_FALLBACK_V4.get(key)))
-                if v6:
-                    jobs.append((key, "v6", targets["v6"], True,
-                                 ROUTE_EXTRA_TARGETS_V6.get(key)))
             def run(job):
                 key, ver, host, is6, fb = job
                 result[key][ver] = ping_one(host, is6, fb)

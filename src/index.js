@@ -175,12 +175,13 @@ export class Store {
       const threeNet = pingEnabled || routeEnabled;
       let ping = !pingEnabled ? {} : b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {});
       const ipStack = sanitizeStack(b.ipStack) || old.ipStack || inferStack(ping);
-      if (ipStack === "v6only") {
-        // Shared IPv4 egress measurements describe the provider NAT
-        // exit, not this host: drop stale v4 ping + route.
-        ping = JSON.parse(JSON.stringify(ping));
-        for (const k of ["ct", "cu", "cm"]) if (ping[k]) delete ping[k].v4;
-      }
+      // Latency/loss is the same three-carrier target set on every
+      // host, reported in the v4 slot (v6-only hosts probe it via
+      // their IPv4 egress / NAT64). Old agents reported carrier v6
+      // anycast latency in the v6 slot -- nearest-node, not the same
+      // target -- so drop it instead of displaying it.
+      ping = JSON.parse(JSON.stringify(ping));
+      for (const k of ["ct", "cu", "cm"]) if (ping[k]) delete ping[k].v6;
       servers[id] = {
         id,
         name: old.customName || String(b.name || b.host || id).slice(0, 64),
@@ -281,7 +282,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-45 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-46 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1369,7 +1370,7 @@ body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradie
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
-var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};var RATE_HIST=[];function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
+var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var HIST={};var RATE_HIST=[];function pingV(s){return 'v4'}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -1484,9 +1485,8 @@ function routeRow(s,on){
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
- var v=pingV(s);var other=v==='v4'?'IPv6':'IPv4';var dual=s.ipStack==='dual';
  return '<div class="card"><div class="srv-head"'+(meta?' title="'+esc(meta)+'"':'')+'><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div>'
- +'<button class="ip-pill stack-'+esc(s.ipStack||'v4')+(on?'':' off')+'"'+(dual?' onclick="setPingV(\\''+s.id+'\\',\\''+(v==='v4'?'v6':'v4')+'\\')" title="双栈 · 当前'+(v==='v4'?'IPv4':'IPv6')+'延迟，点击切换 '+other+'"':' title="'+stackBadge(s)+'"')+'>'+stackBadge(s)+'</button>'
+ +'<button class="ip-pill stack-'+esc(s.ipStack||'v4')+(on?'':' off')+'" title="'+stackBadge(s)+'">'+stackBadge(s)+'</button>'
  +'<div class="dot'+(on?'':' off')+'" title="'+(on?'在线':'离线')+'"></div></div>'
  +'<div class="card-body">'
  +routeRow(s,on)
