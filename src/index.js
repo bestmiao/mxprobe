@@ -192,7 +192,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-18 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-19 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -759,6 +759,40 @@ body[data-mode="day"].glass .theme-menu,body[data-mode="day"].glass .pop{backgro
 .ip-pill.stack-v6only{border-color:#2dd4bf;color:#5eead4;background:rgba(13,84,74,.35)}
 body[data-mode="day"] .ip-pill.stack-dual{color:#7e22ce;background:#f3e8ff}
 body[data-mode="day"] .ip-pill.stack-v6only{color:#0f766e;background:#ccfbf1}
+/* Match reference card size (20261227-19): ~600 wide, ~485 tall in admin view
+   (public view ~443, no ops row). Fixed row heights sum to 485 incl. borders:
+   head 50 + body pad 32 + route 36 + metrics 64+10+64 + rates 14+26+24
+   + latency 14+14+26+8+7 + foot 14+14+24 + ops 10+32 + borders 2 = 485. */
+.wrap{max-width:1880px;padding:12px 16px 24px}
+.grid{gap:16px}
+.srv-head{height:50px;flex:0 0 50px;padding:10px 18px}
+.srv-name{height:21px;line-height:21px;font-size:16px}
+.card-body{padding:16px 18px}
+.route-row{height:24px;flex:0 0 24px;margin:0 0 12px}
+.metric2{height:64px;flex:0 0 64px}
+.card-body>.dual+.dual{margin-top:10px}
+.rates{margin-top:14px}
+.rate-line{height:26px;line-height:26px}
+.cum-line{height:22px;line-height:22px;margin-top:2px}
+.latwrap{margin-top:14px;padding-top:14px}
+.lat-head{height:26px}
+.squares{margin-top:8px;height:7px}
+.foot2{margin-top:14px;padding-top:14px}
+.foot-line{height:24px}
+.srv-ops{margin-top:10px;height:32px;flex:0 0 32px}
+.srv-ops button{height:32px;min-height:32px}
+@media(max-width:760px){
+ .wrap{padding:10px 10px 20px}
+ .grid{gap:10px}
+ .srv-head{height:46px;flex-basis:46px;padding:9px 14px}
+ .card-body{padding:12px 14px}
+ .route-row{margin-bottom:10px}
+ .metric2{height:58px;flex-basis:58px}
+ .card-body>.dual+.dual{margin-top:8px}
+ .rates{margin-top:10px}
+ .latwrap{margin-top:10px;padding-top:10px}
+ .foot2{margin-top:10px;padding-top:10px}
+}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
