@@ -250,7 +250,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-33 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-34 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -971,8 +971,7 @@ body[data-mode="day"] .globe-on{color:#047857}
 /* Visitor dual-IP bar (20261227-32, mockup probe-visitor-dualip-20261227x):
    domestic exit (browser -> CN echo) + foreign exit (CF visitor) +
    browser/OS, three boxes in one panel above the globe panel. */
-.visitor-panel{background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:12px 18px 14px;margin:6px 0 12px}
-.visitor-panel>h4{margin:0 0 9px;font-size:13px;font-weight:600;color:#8fb3c7}
+.visitor-panel{background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:14px 18px;margin:6px 0 12px}
 .visitor-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,.92fr);gap:12px}
 .vis-box{display:flex;align-items:center;gap:14px;background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:12px;padding:12px 16px;min-width:0}
 .vis-box .vis-lab{color:#2dd4bf;font-weight:700;font-size:15px;white-space:nowrap}
@@ -990,7 +989,6 @@ body[data-accent="purple"] .vis-box .vis-lab{color:#c084fc}
 body[data-accent="green"] .vis-box .vis-lab{color:#4ade80}
 body[data-accent="orange"] .vis-box .vis-lab{color:#fb923c}
 body[data-mode="day"] .visitor-panel{background:linear-gradient(165deg,#ffffff,#f2f8fc);border-color:#c3d9e8}
-body[data-mode="day"] .visitor-panel>h4{color:#466a84}
 body[data-mode="day"] .vis-box{background:#eef5fa;border-color:#c3d9e8}
 body[data-mode="day"] .vis-box .vis-ip,body[data-mode="day"] .vis-ua b{color:#17344a}
 body[data-mode="day"] .vis-ua span{color:#466a84}
@@ -1426,11 +1424,16 @@ function bindGlobeDrag(cv){
 }
 window.addEventListener('resize',drawGlobe);
 
-/* Visitor dual-IP bar (20261227-32, mockup probe-visitor-dualip-20261227x).
+/* Visitor dual-IP bar (20261227-34, mockup probe-visitor-dualip-20261227x).
    Foreign exit = the IP Cloudflare sees on /api/state (no extra quota).
-   Domestic exit cannot come from Cloudflare: the browser asks a CN IP-echo
-   service once per page load, so split routing shows 山西 direct IP beside
-   the proxy IP. Unmeasurable side shows —, never a guessed IP. */
+   Domestic exit cannot come from Cloudflare, and plain CN echo services
+   (myip.ipip.net / 4.ipw.cn / ip.3322.net) send no CORS headers, so a
+   browser fetch() to them is blocked and the box stayed —. Instead race
+   cross-origin-capable CN endpoints once per page load: pconline JSONP
+   (script tag, GBK), bilibili getIpInfo and uapis.cn (CORS JSON), with the
+   old echoes as last fallbacks. Only a result located in China (and not
+   equal to the foreign exit) counts, so split routing shows the 山西
+   direct IP beside the proxy IP. Unmeasurable side shows —. */
 var REGION_ZH={'Shanxi':'山西','Shaanxi':'陕西','Beijing':'北京','Shanghai':'上海','Tianjin':'天津','Chongqing':'重庆','Hebei':'河北','Henan':'河南','Shandong':'山东','Jiangsu':'江苏','Zhejiang':'浙江','Anhui':'安徽','Fujian':'福建','Jiangxi':'江西','Hubei':'湖北','Hunan':'湖南','Guangdong':'广东','Guangxi':'广西','Hainan':'海南','Sichuan':'四川','Guizhou':'贵州','Yunnan':'云南','Liaoning':'辽宁','Jilin':'吉林','Heilongjiang':'黑龙江','Inner Mongolia':'内蒙古','Xinjiang':'新疆','Tibet':'西藏','Qinghai':'青海','Gansu':'甘肃','Ningxia':'宁夏','Hong Kong':'香港','Macau':'澳门','Taiwan':'台湾'};
 var CNIP;var FGIP;var VIS_FETCHED=false;var WIN_VER='';
 function uaInfo(){
@@ -1470,17 +1473,48 @@ function parseCnEcho(txt){
  }
  return{ip:m[1],loc:loc};
 }
+var CN_PROV=/北京|天津|上海|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|内蒙古|广西|西藏|宁夏|新疆/;
+function cnResult(ip,loc){
+ ip=String(ip||'').trim();
+ if(!/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(ip))return null;
+ loc=String(loc||'').replace(/省|市/g,'').trim();
+ if(!CN_PROV.test(loc))return null;
+ var v=(S&&S.visitor)||{};
+ if(v.ip&&ip===v.ip&&String(v.country||'').toUpperCase()!=='CN')return null;
+ var parts=loc.split(/[\\s·]+/).filter(Boolean);
+ return{ip:ip,loc:parts.slice(0,2).join(' · ')};
+}
+function cnJsonp(){
+ return new Promise(function(resolve,reject){
+  var done=false;
+  var finish=function(r){if(done)return;done=true;clearTimeout(t);try{delete window.IPCallBack}catch(e){window.IPCallBack=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc);r?resolve(r):reject(0)};
+  var t=setTimeout(function(){finish(null)},5000);
+  window.IPCallBack=function(d){finish(d?cnResult(d.ip,[d.pro,d.city].filter(Boolean).join(' ')):null)};
+  var sc=document.createElement('script');
+  sc.src='https://whois.pconline.com.cn/ipJson.jsp';
+  sc.charset='gbk';sc.referrerPolicy='no-referrer';
+  sc.onerror=function(){finish(null)};
+  document.head.appendChild(sc);
+ });
+}
+function cnFetchJson(url,pick){
+ return echoFetch(url).then(function(txt){var r=pick(JSON.parse(txt));if(!r)throw 0;return r});
+}
+function fetchCnIp(){
+ var jobs=[
+  cnJsonp(),
+  cnFetchJson('https://api.live.bilibili.com/xlive/web-room/v1/index/getIpInfo',function(j){
+   var d=(j&&j.data)||{};return d.country==='中国'?cnResult(d.addr,[d.province,d.city].filter(Boolean).join(' ')):null}),
+  cnFetchJson('https://uapis.cn/api/v1/network/myip',function(j){return cnResult(j&&j.ip,j&&j.region)}),
+  echoFetch('https://myip.ipip.net').then(function(txt){var r=parseCnEcho(txt);var c=r&&cnResult(r.ip,r.loc);if(!c)throw 0;return c}),
+  echoFetch('https://4.ipw.cn').then(function(txt){var r=parseCnEcho(txt);var v=(S&&S.visitor)||{};if(!r||(v.ip&&r.ip===v.ip&&String(v.country||'').toUpperCase()!=='CN'))throw 0;return{ip:r.ip,loc:'国内'}})
+ ];
+ return Promise.any(jobs);
+}
 function fetchVisitorIps(){
  if(VIS_FETCHED)return;VIS_FETCHED=true;
  var done=function(){var el=document.getElementById('visitor-panel');if(el)el.outerHTML=visitorBar()};
- var cnUrls=['https://myip.ipip.net','https://4.ipw.cn','https://ip.3322.net'];
- var tryCn=function(i){
-  if(i>=cnUrls.length){CNIP=null;done();return}
-  echoFetch(cnUrls[i]).then(function(txt){
-   var r=parseCnEcho(txt);if(!r)throw 0;CNIP=r;done();
-  }).catch(function(){tryCn(i+1)});
- };
- tryCn(0);
+ fetchCnIp().then(function(r){CNIP=r;done()}).catch(function(){CNIP=null;done()});
  var v=(S&&S.visitor)||{};
  if(String(v.country||'').toUpperCase()==='CN'){
   echoFetch('https://www.cloudflare.com/cdn-cgi/trace').then(function(txt){
@@ -1519,7 +1553,7 @@ function visitorBar(){
     :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:'国外'}:{ip:'—',cap:''};
  }
  var ua=uaInfo();
- return '<div class="visitor-panel" id="visitor-panel"><h4>访客 IP</h4><div class="visitor-grid">'
+ return '<div class="visitor-panel" id="visitor-panel"><div class="visitor-grid">'
   +visBox('国内 IP',cn.ip,cn.cap,'cn')
   +visBox('国外 IP',fg.ip,fg.cap,'fg')
   +'<div class="vis-box vis-ua"><div><span>浏览器</span><b>'+esc(ua.browser)+'</b></div>'

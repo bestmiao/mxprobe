@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-33/);
+assert.match(page, /mxprobe 20261227-34/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -157,6 +157,12 @@ assert.doesNotMatch(page, /visitorRow\(\)/);
 // Visitor dual-IP bar (mockup probe-visitor-dualip-20261227x): domestic exit
 // via CN echo once per load, foreign exit from CF visitor, browser/OS boxes.
 assert.match(page, /visitorBar\(\)/); assert.match(page, /国内 IP/); assert.match(page, /国外 IP/);
+assert.doesNotMatch(page, /<h4>访客 IP<\/h4>/); assert.doesNotMatch(page, /visitor-panel>h4/);
+// Domestic IP: plain CN echoes send no CORS headers (fetch blocked, box
+// stayed —), so race pconline JSONP + bilibili/uapis CORS JSON instead.
+assert.match(page, /whois\.pconline\.com\.cn\/ipJson\.jsp/); assert.match(page, /IPCallBack/);
+assert.match(page, /api\.live\.bilibili\.com\/xlive\/web-room\/v1\/index\/getIpInfo/);
+assert.match(page, /uapis\.cn\/api\/v1\/network\/myip/); assert.match(page, /Promise\.any/);
 assert.match(page, /myip\.ipip\.net/); assert.match(page, /4\.ipw\.cn/);
 assert.match(page, /class="visitor-panel"/); assert.match(page, /\.vis-cap\.cn/); assert.match(page, /\.vis-cap\.fg/);
 assert.match(page, /浏览器/); assert.match(page, /操作系统/); assert.match(page, /fetchVisitorIps\(\)/);
