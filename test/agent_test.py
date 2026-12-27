@@ -59,28 +59,37 @@ assert agent.PING_TARGETS["ct"]["v4"] == "219.149.135.188"
 assert agent.PING_TARGETS["cu"]["v4"] == "202.99.192.66"
 assert agent.PING_TARGETS["cm"]["v4"] == "211.138.106.2"
 
-# Route classification: per carrier, ordered hops, no cross-carrier best.
-# Telecom: GIA needs >=2 CN2 hops then <=1 163 delivery hop.
+# Route classification: forced binary per carrier, never unknown.
+# Telecom 163/GIA: any CN2/CTGNet evidence is GIA, else 163.
 assert agent.classify_route("ct", [23764, 4809, 4809, 4134]) == {"label": "电信 CN2 GIA", "kind": "gia", "asn": 4809}
-assert agent.classify_route("ct", [4809, 4809])["kind"] == "gia"
-assert agent.classify_route("ct", [4134, 4809, 4809])["label"] == "电信 CN2 GT"  # 163 before CN2
-assert agent.classify_route("ct", [4809, 4134, 4134])["label"] == "电信 CN2混合"
-assert agent.classify_route("ct", [4809])["label"] == "电信 CN2混合"  # one CN2 hop proves neither
+assert agent.classify_route("ct", [4134, 4809])["label"] == "电信 CN2 GIA"  # GT path reads GIA
+assert agent.classify_route("ct", [4809])["label"] == "电信 CN2 GIA"
+assert agent.classify_route("ct", [23764])["label"] == "电信 CN2 GIA"
 assert agent.classify_route("ct", [4134])["label"] == "电信 163"
-assert agent.classify_route("ct", [23764])["label"] == "电信 CTGNet"
-assert agent.classify_route("ct", [9929])["label"] == "电信未知"  # other carrier's ASN ignored
-# Unicom: 10099 alone is international only, never 9929.
+assert agent.classify_route("ct", [9929])["label"] == "电信 163"  # other carrier ignored
+assert agent.classify_route("ct", [])["label"] == "电信 163"
+# Unicom 4837/9929: any 9929 (or 10099 CUP intl) wins, else 4837.
 assert agent.classify_route("cu", [10099, 9929])["label"] == "联通 9929"
-assert agent.classify_route("cu", [10099, 4837])["label"] == "联通 4837"
-assert agent.classify_route("cu", [10099]) == {"label": "联通国际", "kind": "intl", "asn": 10099}
-assert agent.classify_route("cu", [10099, 4134])["label"] == "联通国际"  # 163 is Telecom's, ignored
-assert agent.classify_route("cu", [9929, 4837]) == {"label": "联通 9929", "kind": "cu9929", "asn": 9929}  # any 9929 wins
+assert agent.classify_route("cu", [9929, 4837]) == {"label": "联通 9929", "kind": "cu9929", "asn": 9929}
 assert agent.classify_route("cu", [4837, 9929])["label"] == "联通 9929"
-assert agent.classify_route("cu", [12345, None])["label"] == "联通未知"
-# Mobile: CMIN2 premium vs CMI ordinary.
+assert agent.classify_route("cu", [10099])["label"] == "联通 9929"
+assert agent.classify_route("cu", [10099, 4134])["label"] == "联通 9929"
+assert agent.classify_route("cu", [4837])["label"] == "联通 4837"
+assert agent.classify_route("cu", [12345, None])["label"] == "联通 4837"
+assert agent.classify_route("cu", [])["label"] == "联通 4837"
+# Mobile CMI/CMIN2.
 assert agent.classify_route("cm", [58807, 9808]) == {"label": "移动 CMIN2", "kind": "cmin2", "asn": 58807}
 assert agent.classify_route("cm", [58453])["label"] == "移动 CMI"
-assert agent.classify_route("cm", [9808])["label"] == "移动普通"
+assert agent.classify_route("cm", [9808])["label"] == "移动 CMI"
+assert agent.classify_route("cm", [])["label"] == "移动 CMI"
+# IPv6 carrier-space prefix fallback when ASN lookup fails.
+_orig_asn_of = agent.asn_of
+agent.asn_of = lambda ip: None
+assert agent.hop_asn("240e:4c::1") == 4134
+assert agent.hop_asn("2408:8120::1") == 9929
+assert agent.hop_asn("2408:8899::1") == 4837
+assert agent.hop_asn("2409:8088::1") == 58453
+agent.asn_of = _orig_asn_of
 assert agent.ROUTE_INTERVAL == 3600
 # Backbone prefix fallback when origin-ASN lookup fails.
 assert agent.hop_asn("218.105.1.1") == 9929

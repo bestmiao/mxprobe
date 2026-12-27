@@ -68,15 +68,33 @@ function sanitizeRouteOne(b) {
     kind: ROUTE_KINDS.includes(b.kind) ? b.kind : "unknown",
     asn: Math.round(clamp(b.asn, 0, 4294967295, 0)),
   };
-  // Old agents reported 9929+4837 as 联通混合; user rule: any 9929 is 9929.
-  if (out.label === "联通混合") return { label: "联通 9929", kind: "cu9929", asn: 9929 };
   return out;
+}
+// Forced classification, no unknown (user rule): 电信 163/GIA,
+// 联通 4837/9929, 移动 CMI/CMIN2. Old agents' unknown/GT/混合/国际/普通
+// labels map onto the binary badge; premium evidence wins.
+function forceRoute(key, e) {
+  if (!e) return null;
+  const L = e.label || "", A = e.asn || 0;
+  if (key === "ct") return /GIA|GT|CN2|CTGNet/.test(L) || [4809, 4847, 23764].includes(A)
+    ? { label: "电信 CN2 GIA", kind: "gia", asn: 4809 }
+    : { label: "电信 163", kind: "normal", asn: 4134 };
+  if (key === "cu") return /9929|混合|国际/.test(L) || [9929, 10099].includes(A)
+    ? { label: "联通 9929", kind: "cu9929", asn: 9929 }
+    : { label: "联通 4837", kind: "normal", asn: 4837 };
+  return /CMIN2/.test(L) || A === 58807
+    ? { label: "移动 CMIN2", kind: "cmin2", asn: 58807 }
+    : { label: "移动 CMI", kind: "cmi", asn: 58453 };
 }
 function sanitizeRoute(b) {
   if (!b || typeof b !== "object") return {};
   // Per-carrier only; top-level label/kind kept for old agents' single badge.
-  const one = b.label ? sanitizeRouteOne(b) : null;
-  const ct = sanitizeRouteOne(b.ct), cu = sanitizeRouteOne(b.cu), cm = sanitizeRouteOne(b.cm);
+  const raw = b.label ? sanitizeRouteOne(b) : null;
+  const one = raw ? forceRoute(
+    raw.label.startsWith("联通") ? "cu" : raw.label.startsWith("移动") ? "cm" : "ct", raw) : null;
+  const ct = forceRoute("ct", sanitizeRouteOne(b.ct));
+  const cu = forceRoute("cu", sanitizeRouteOne(b.cu));
+  const cm = forceRoute("cm", sanitizeRouteOne(b.cm));
   if (!one && !ct && !cu && !cm) return {};
   return { ...(one || {}), ct, cu, cm, at: num(b.at) };
 }
@@ -229,7 +247,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-25 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-26 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -996,14 +1014,14 @@ function expiryText(s){
  return days<0?'已到期 '+(-days)+' 天':days===0?'今天到期':days>3650?'长期':'约 '+days+' 天';
 }
 function routeShort(label){
- return String(label||'未知').replace('电信 CN2 GIA','电信 GIA').replace('电信 CN2 GT','电信 GT')
+ return String(label||'电信 163').replace('电信 CN2 GIA','电信 GIA').replace('电信 CN2 GT','电信 GT')
   .replace('电信 CN2混合','电信 CN2混合').replace('线路未知','未知');
 }
 function routeRow(s,on){
  if(!on)return '<div class="route-row"></div>';
  var r=s.route||{};
  var when=(r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'')+(s.agentVer?' · Agent '+s.agentVer:'');
- var names=[['ct','电信'],['cu','联通'],['cm','移动']];
+ var names=[['ct','电信','电信 163','normal'],['cu','联通','联通 4837','normal'],['cm','移动','移动 CMI','cmi']];
  if(r.label&&!r.ct&&!r.cu&&!r.cm){ // old agent: single badge spanning the row, do not invent carriers
   var tip2='主机到中国线路：'+r.label+(r.asn?' (AS'+r.asn+')':'')+when;
   return '<div class="route-row"><div class="badge route-single route-'+esc(r.kind||'unknown')+'" title="'+esc(tip2)+'">'+esc(routeShort(r.label))+'</div></div>';
@@ -1014,9 +1032,9 @@ function routeRow(s,on){
   var e=r[n[0]];
   if(!e){
    if(s.routeEnabled===false)return '<div class="badge route-unknown" title="回程线路已关闭">'+n[1]+' N/A</div>';
-   return '<div class="badge route-unknown" title="回程线路 '+n[1]+'：未知'+esc(when)+'">'+n[1]+'未知</div>';
+   return '<div class="badge route-'+n[3]+'" title="回程线路 '+n[1]+'：'+n[2]+esc(when)+'">'+routeShort(n[2])+'</div>';
   }
-  var tip='回程线路 '+n[1]+'：'+(e.label||'未知')+(e.asn?' (AS'+e.asn+')':'')+when;
+  var tip='回程线路 '+n[1]+'：'+(e.label||n[2])+(e.asn?' (AS'+e.asn+')':'')+when;
   return '<div class="badge route-'+esc(e.kind||'unknown')+'" title="'+esc(tip)+'">'+esc(routeShort(e.label))+'</div>';
  });
  return '<div class="route-row">'+chips.join('')+'</div>';

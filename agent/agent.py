@@ -20,7 +20,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-25"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-26"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -72,6 +72,11 @@ ROUTE_EXTRA_TARGETS = {
     "ct": "202.96.209.133",   # Shanghai CT DNS
     "cu": "202.106.0.20",     # Beijing CU DNS
     "cm": "211.136.112.50",   # Guangdong CM DNS
+}
+ROUTE_EXTRA_TARGETS_V6 = {
+    "ct": "240e:4c:4808::1",  # CT v6 DNS #2
+    "cu": "2408:8888::8",     # CU v6 DNS #2
+    "cm": "2409:8088::b",     # CM v6 DNS #2
 }
 _route_cache = {}
 _route_lock = threading.Lock()
@@ -1009,6 +1014,19 @@ def hop_asns(hops):
     return [found.get(h) for h in hops]
 
 
+# IPv6 carrier space, used only when the origin-ASN lookup fails: a hop
+# inside 240e/2408:8/2409:8 is that carrier's backbone even if Cymru and
+# RIPEstat both miss it (the usual reason IPv6 ct/cu read unknown while
+# cm measured fine). Ordinary ASN on purpose: premium needs real ASN
+# evidence, except the known 9929 core block.
+ROUTE_PREFIXES_V6 = [
+    ("2408:8120::/32", 9929),
+    ("240e::/20", 4134),
+    ("2408:8000::/20", 4837),
+    ("2409:8000::/20", 58453),
+]
+
+
 def hop_asn(ip):
     """ASN for a hop: origin lookup, else known backbone prefix."""
     asn = asn_of(ip)
@@ -1017,6 +1035,14 @@ def hop_asn(ip):
     for prefix, pasn in ROUTE_PREFIXES:
         if ip.startswith(prefix):
             return pasn
+    if ":" in ip:
+        try:
+            addr = ipaddress.ip_address(ip)
+            for net, pasn in ROUTE_PREFIXES_V6:
+                if addr in ipaddress.ip_network(net):
+                    return pasn
+        except ValueError:
+            pass
     return None
 
 
@@ -1025,57 +1051,46 @@ def _route(label, kind, asn):
 
 
 def classify_ct(asns):
-    """Telecom return path from the ordered ASN hop sequence.
+    """Telecom: forced 163 or GIA, never unknown (user rule).
 
-    CN2 GIA: at least two AS4809 (59.43) hops, then at most one AS4134
-    delivery hop. CN2 GT: AS4134 appears before AS4809 (163 first, CN2
-    only for part). Anything else with 4809 is CN2 mixed. AS4134/202.97
-    alone is 163; AS23764 alone is just the CTGNet international segment.
+    Any CN2 evidence (AS4809/AS4847, incl. GT/mixed paths) reads GIA;
+    AS23764 CTGNet is Telecom's international premium segment, also GIA.
+    No premium evidence defaults to 163.
     """
     seq = [a for a in asns if a]
-    if 4809 in seq or 4847 in seq:
-        first_cn2 = min(i for i, a in enumerate(seq) if a in (4809, 4847))
-        if 4134 in seq[:first_cn2]:
-            return _route("电信 CN2 GT", "cngt", 4809)
-        cn2_hops = sum(1 for a in seq if a == 4809)
-        after = seq[first_cn2:]
-        if cn2_hops >= 2 and after.count(4134) <= 1:
-            return _route("电信 CN2 GIA", "gia", 4809)
-        return _route("电信 CN2混合", "cn2mix", 4809)
-    if 4134 in seq:
-        return _route("电信 163", "normal", 4134)
-    if 23764 in seq:
-        return _route("电信 CTGNet", "intl", 23764)
-    return _route("电信未知", "unknown", 0)
+    if any(a in seq for a in (4809, 4847, 23764)):
+        return _route("电信 CN2 GIA", "gia", 4809)
+    return _route("电信 163", "normal", 4134)
 
 
 def classify_cu(asns):
-    """Unicom return path. AS10099 alone is only Unicom international and
-    does not prove 9929; the post-entry 9929/4837 hops decide."""
+    """Unicom: forced 4837 or 9929, never unknown (user rule).
+
+    Any AS9929 hop is 9929 even with 4837 hops too; AS10099 (CUP
+    international segment) also reads 9929. Otherwise 4837.
+    """
     seq = [a for a in asns if a]
-    # User rule: any 9929 hop means the badge is 9929, even if 4837
-    # hops also appear on the path (no "联通混合" label).
-    if 9929 in seq:
+    if 9929 in seq or 10099 in seq:
         return _route("联通 9929", "cu9929", 9929)
-    if 4837 in seq:
-        return _route("联通 4837", "normal", 4837)
-    if 10099 in seq:
-        return _route("联通国际", "intl", 10099)
-    if 17621 in seq:
-        return _route("联通普通", "normal", 17621)
-    return _route("联通未知", "unknown", 0)
+    return _route("联通 4837", "normal", 4837)
 
 
 def classify_cm(asns):
-    """Mobile return path: 58807 CMIN2 premium, 58453 CMI ordinary."""
+    """Mobile: forced CMI or CMIN2, never unknown (user rule)."""
     seq = [a for a in asns if a]
     if 58807 in seq:
         return _route("移动 CMIN2", "cmin2", 58807)
-    if 58453 in seq:
-        return _route("移动 CMI", "cmi", 58453)
-    if 9808 in seq:
-        return _route("移动普通", "normal", 9808)
-    return _route("移动未知", "unknown", 0)
+    return _route("移动 CMI", "cmi", 58453)
+
+
+# Backbone ASNs that count as real evidence for a carrier; without any,
+# route_check tries the extra target before settling for the default.
+ROUTE_EVIDENCE = {
+    "ct": {4809, 4847, 4134, 23764},
+    "cu": {9929, 4837, 10099, 17621},
+    "cm": {58807, 58453, 9808},
+}
+ROUTE_PREMIUM = {"gia", "cu9929", "cmin2"}
 
 
 CLASSIFIERS = {"ct": classify_ct, "cu": classify_cu, "cm": classify_cm}
@@ -1096,27 +1111,35 @@ def route_check(publish=None):
     ASN lookups took minutes, leaving the panel on unknown.
     """
     at = int(time.time())
-    unknown = {k: _route({"ct": "电信未知", "cu": "联通未知",
-                           "cm": "移动未知"}[k], "unknown", 0)
-               for k in PING_TARGETS}
+    # Forced classification: no unknown badge, default is the ordinary
+    # backbone (163 / 4837 / CMI) until premium evidence shows.
+    default = {k: classify_route(k, []) for k in PING_TARGETS}
     v6only = ip_stack(load_conf()) == "v6only" or not _has_v4()
     if v6only and not _has_v6():
-        return {**unknown, "at": at}
+        return {**default, "at": at}
 
     def one(key, targets):
-        result = unknown[key]
+        result = default[key]
         # Pure-IPv6 host (shared IPv4 egress): trace over IPv6 to the
         # carrier v6 targets; a v4 trace would classify the NAT exit.
-        cand = (targets["v6"],) if v6only else (
+        # Second v6 DNS per carrier: one anycast target often shows no
+        # ct/cu backbone hops at all (cm measured, ct/cu unknown).
+        cand = (targets["v6"], ROUTE_EXTRA_TARGETS_V6.get(key)) if v6only else (
             targets["v4"], ROUTE_EXTRA_TARGETS.get(key))
         for target in cand:
             if not target:
                 continue
             hops = trace_hops6(target) if v6only else trace_hops(target)
-            # Keep hop order and repeats: GIA needs >=2 CN2 hops in order.
-            result = classify_route(key, hop_asns(hops))
-            if result["kind"] != "unknown":
+            asns = hop_asns(hops)
+            got = classify_route(key, asns)
+            if got["kind"] in ROUTE_PREMIUM:
+                result = got
                 break
+            if ROUTE_EVIDENCE[key] & {a for a in asns if a}:
+                result = got
+                break
+            # No backbone evidence on this target: try the extra one,
+            # keep the ordinary default if neither shows anything.
         if publish:
             publish(key, result, at)
         return key, result
