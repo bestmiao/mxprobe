@@ -26,7 +26,8 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-28/);
+assert.match(page, /mxprobe 20261227-29/);
+assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
 assert.match(page, /filter\(function\(e\)\{return e&&e\.ms!=null\}\)/);
@@ -71,7 +72,10 @@ assert.match(page, /配色/); assert.match(page, /壁纸/); assert.match(page, /
 assert.match(page, /\.head\{align-items:center;gap:10px\}/); assert.match(page, /\.head \.logo,\.hosted\{width:auto;height:auto;background:none;border:0;border-radius:0;box-shadow:none;padding:0;font-size:18px/); assert.match(page, /body\[data-accent="green"\] \.head \.logo,body\[data-accent="green"\] \.hosted\{background:none;color:#4ade80\}/); assert.match(page, /body\[data-mode="day"\]\[data-accent="green"\] \.head \.logo,body\[data-mode="day"\]\[data-accent="green"\] \.hosted\{color:#15803d\}/);
 assert.match(page, /mxprobe-theme/); assert.match(page, /prefers-color-scheme/); assert.match(page, /body\[data-mode="day"\] input,body\[data-mode="day"\] select\{background:#ffffff/); assert.match(page, /body\[data-mode="day"\] \.f-label\{color:#466a84\}/); assert.match(page, /\.hosted \.cloud,\.hosted b\{color:inherit;font-size:inherit\}/); assert.match(page, /body\[data-mode="day"\] \.rate-line b,body\[data-mode="day"\] \.foot-line b\.on\{color:#0369a1\}/); assert.doesNotMatch(page, /data-wall/);
 assert.match(page, /@media\(max-width:1023px\)\{\.grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
-assert.match(page, /近 1 小时平均延迟/);
+assert.match(page, /三网平均延迟 · 最新探测/);
+// Latency pill is the mean of responding carriers, not the min (min read
+// as the fastest carrier only and looked too low vs the detail rows).
+assert.doesNotMatch(page, /Math\.min\.apply\(null,vals\.map/);
 assert.match(page, /ICON\.down/); assert.match(page, /ICON\.up/); assert.match(page, /ICON\.cloudDown/); assert.match(page, /ICON\.cloudUp/); assert.doesNotMatch(page, /☁ ↓/); assert.doesNotMatch(page, /☁ ↑/); assert.match(page, /Mbps/);
 assert.match(page, /HIST/); assert.match(page, /h\.length>60/); assert.match(page, /recordHistory\(\);render\(\)/);
 assert.match(page, /\.flag\{[^}]*border-radius:4px/); assert.doesNotMatch(page, /\.flag\{[^}]*border-radius:50%/);

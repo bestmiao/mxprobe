@@ -55,6 +55,18 @@ r = agent.parse_ping("20 packets transmitted, 18 received, 10% packet loss\n"
 assert r == {"ms": 164, "loss": 10}, r
 r = agent.parse_ping("20 packets transmitted, 0 received, 100% packet loss")
 assert r == {"ms": None, "loss": 100}, r
+# Median, not avg: one jitter spike must not drag the reported latency.
+r = agent.parse_ping(
+    "64 bytes from 202.99.192.66: icmp_seq=1 ttl=50 time=10.0 ms\n"
+    "64 bytes from 202.99.192.66: icmp_seq=2 ttl=50 time=11.0 ms\n"
+    "64 bytes from 202.99.192.66: icmp_seq=3 ttl=50 time=12.0 ms\n"
+    "64 bytes from 202.99.192.66: icmp_seq=4 ttl=50 time=900.0 ms\n"
+    "20 packets transmitted, 4 received, 80% packet loss\n"
+    "rtt min/avg/max/mdev = 10.0/233.2/900.0/380.0 ms")
+assert r == {"ms": 12, "loss": 80}, r
+# v4 ping fallback stays in Shanxi (secondary provincial DNS).
+assert agent.PING_FALLBACK_V4 == {
+    "ct": "59.49.49.49", "cu": "202.99.192.68", "cm": "211.138.106.3"}
 assert agent.PING_TARGETS["ct"]["v4"] == "219.149.135.188"
 assert agent.PING_TARGETS["cu"]["v4"] == "202.99.192.66"
 assert agent.PING_TARGETS["cm"]["v4"] == "211.138.106.2"
@@ -110,7 +122,7 @@ assert agent.hop_asn("2408:8120::1") == 9929
 assert agent.hop_asn("2408:8899::1") == 4837
 assert agent.hop_asn("2409:8088::1") == 58453
 agent.asn_of = _orig_asn_of
-assert agent.ROUTE_INTERVAL == 3600
+assert agent.ROUTE_INTERVAL == 30 * 24 * 3600  # install once, then monthly
 # Backbone prefix fallback when origin-ASN lookup fails.
 assert agent.hop_asn("218.105.1.1") == 9929
 assert agent.hop_asn("210.51.1.1") == 9929

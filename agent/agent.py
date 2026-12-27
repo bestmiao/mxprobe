@@ -20,7 +20,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-28"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-29"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -33,17 +33,27 @@ PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the report
 #   ct 219.149.135.188 (Shanxi CT DNS) / 240e:4c:4008::1 (CT v6 anycast)
 #   cu 202.99.192.66   (Shanxi CU DNS) / 2408:8899::8    (CU v6 anycast)
 #   cm 211.138.106.2   (Shanxi CM DNS) / 2409:8088::a    (CM v6 anycast)
-# No public Shanxi provincial v6 DNS exists, so v6 uses carrier anycast.
+# No public Shanxi provincial v6 DNS exists, so v6 uses carrier anycast:
+# that answers at the nearest node, so v6 latency reads lower than the
+# true latency to Shanxi (HK host ~15ms) -- reference only, v4 is exact.
 PING_TARGETS = {
     "ct": {"v4": "219.149.135.188", "v6": "240e:4c:4008::1"},
     "cu": {"v4": "202.99.192.66", "v6": "2408:8899::8"},
     "cm": {"v4": "211.138.106.2", "v6": "2409:8088::a"},
 }
+# v4 fallback when the primary is silent on ICMP: the carrier's Shanxi
+# secondary DNS, NOT another city (route extra targets are Shanghai /
+# Beijing / Guangdong -- pinging those would not be Shanxi latency).
+PING_FALLBACK_V4 = {
+    "ct": "59.49.49.49",     # Shanxi CT DNS #2
+    "cu": "202.99.192.68",   # Shanxi CU DNS #2
+    "cm": "211.138.106.3",   # Shanxi CM DNS #2
+}
 PING_COUNT = 20     # packets per round; loss in 5% steps
 PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
 _ping_cache = {}
 _ping_lock = threading.Lock()
-ROUTE_INTERVAL = 3600  # host -> China route check hourly; rides the report
+ROUTE_INTERVAL = 30 * 24 * 3600  # route check once at startup (install), then monthly
 # Return-path (host -> China) backbone ASNs, classified PER CARRIER from the
 # ordered hop sequence. Never merge carriers into one "best" badge: a GIA
 # hop toward Telecom says nothing about the Unicom path.
@@ -539,13 +549,25 @@ def ip_stack(conf=None):
 
 
 def parse_ping(out):
-    """Parse ping summary: {ms avg or None, loss %}."""
+    """Parse ping output: {ms median or None, loss %}.
+
+    Median of per-reply times, not the summary avg: one rate-limit /
+    jitter spike (e.g. a 900ms reply among 10ms ones) drags avg far
+    from the typical latency. Falls back to summary avg when the
+    output has no per-reply lines.
+    """
     m = re.search(r"(\d+(?:\.\d+)?)% packet loss", out)
     loss = round(float(m.group(1))) if m else 100
-    m = re.search(r"rtt min/avg/max/mdev = [\d.]+/([\d.]+)/", out)
-    if not m:
-        m = re.search(r"round-trip min/avg/max = [\d.]+/([\d.]+)/", out)
-    ms = round(float(m.group(1))) if m else None
+    times = sorted(float(x) for x in re.findall(r"time[=<]([\d.]+) ?ms", out))
+    if times:
+        n = len(times)
+        ms = round(times[n // 2] if n % 2
+                   else (times[n // 2 - 1] + times[n // 2]) / 2)
+    else:
+        m = re.search(r"rtt min/avg/max/mdev = [\d.]+/([\d.]+)/", out)
+        if not m:
+            m = re.search(r"round-trip min/avg/max = [\d.]+/([\d.]+)/", out)
+        ms = round(float(m.group(1))) if m else None
     if ms is None:
         loss = 100
     return {"ms": ms, "loss": loss}
@@ -585,7 +607,7 @@ def ping_loop():
                 result[key] = {}
                 if v4:
                     jobs.append((key, "v4", targets["v4"], False,
-                                 ROUTE_EXTRA_TARGETS.get(key)))
+                                 PING_FALLBACK_V4.get(key)))
                 if v6:
                     jobs.append((key, "v6", targets["v6"], True,
                                  ROUTE_EXTRA_TARGETS_V6.get(key)))
@@ -946,7 +968,7 @@ def _nameservers():
 
 
 def asn_of(ip):
-    """Origin ASN of a hop IP via Team Cymru DNS (no API key, hourly only)."""
+    """Origin ASN of a hop IP via Team Cymru DNS (no API key, monthly only)."""
     if ip in _asn_cache:
         return _asn_cache[ip]
     asn = None
@@ -1180,7 +1202,8 @@ def route_loop():
                 _route_cache.update(result)
         except Exception as e:
             print("route error:", e, flush=True)
-        # Hourly, but wake early if toggled off/on from the panel.
+        # Monthly, but wake early if toggled off/on from the panel
+        # (toggling back on re-checks immediately).
         for _ in range(ROUTE_INTERVAL // 30):
             if not _probe.get("route", True):
                 break

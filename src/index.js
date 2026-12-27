@@ -247,7 +247,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-28 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-29 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -944,7 +944,7 @@ function pct(used,total){return total>0?Math.min(100,used/total*100):0}
 function pctText(v){return (+v||0).toFixed(1)+'%'}
 function gbText(n){var v=(+n||0)/1073741824;return (v>=100?Math.round(v):v.toFixed(1).replace(/\.0$/,''))+' GB'}
 function mbps(n){var v=(+n||0)*8/1000000;return (v>=100?Math.round(v):v.toFixed(1))+' Mbps'}
-function pingAgg(s,v){var vals=['cu','ct','cm'].map(function(k){return ((s.ping||{})[k]||{})[v]}).filter(function(e){return e&&e.ms!=null});return{ms:vals.length?Math.min.apply(null,vals.map(function(e){return e.ms})):null,loss:vals.length?vals.reduce(function(a,e){return a+e.loss},0)/vals.length:null}}
+function pingAgg(s,v){var vals=['cu','ct','cm'].map(function(k){return ((s.ping||{})[k]||{})[v]}).filter(function(e){return e&&e.ms!=null});return{ms:vals.length?Math.round(vals.reduce(function(a,e){return a+e.ms},0)/vals.length):null,loss:vals.length?vals.reduce(function(a,e){return a+e.loss},0)/vals.length:null}}
 function recordHistory(){(S.servers||[]).forEach(function(s){var h=HIST[s.id]||(HIST[s.id]=[]);if(!h.length||h[h.length-1].at!==s.at){var a4=pingAgg(s,'v4'),a6=pingAgg(s,'v6');h.push({at:s.at,ms4:a4.ms,loss4:a4.loss,ms6:a6.ms,loss6:a6.loss});if(h.length>60)h.splice(0,h.length-60)}})}
 function squares(id,kind,v){var key=kind+(v==='v6'?'6':'4');var h=(HIST[id]||[]).slice(-24);var out='';for(var i=0;i<24;i++){var e=h[i-(24-h.length)];var c='';if(e&&e[key]!=null){var v=e[key];c=kind==='ms'?(v<=200?'g':v<=300?'y':'r'):(v<=0?'g':v<=10?'y':'r')}out+='<i class="'+c+'"></i>'}return '<div class="squares">'+out+'</div>'}
 var ICON={
@@ -1001,7 +1001,7 @@ function latSection(s,on){
  }).join('');
  var r=s.route||{};
  var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');
- var pop='<div class="pop"><h4>'+(s.pingEnabled===false?'三网延迟已关闭':'近 1 小时平均延迟 · 最新探测')+'</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
+ var pop='<div class="pop"><h4>'+(s.pingEnabled===false?'三网延迟已关闭':'三网平均延迟 · 最新探测')+'</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
  return '<div class="latwrap" tabindex="0">'+pop+'<div class="dual">'
  +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms',v)+'</div>'
  +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss',v)+'</div>'
@@ -1141,7 +1141,7 @@ function openSettings(id){
  +'<div class="f-label">名称</div><input id="set-name" value="'+esc(s.name)+'">'
  +'<div class="f-label">到期日期</div><input id="set-expiry" type="date" value="'+esc(s.expiry||'')+'">'
  +switchRow('ping','三网延迟 · 丢包','关了不测延迟，省流量')
- +switchRow('route','回程线路','关了不测 GIA / 9929 等线路')
+ +switchRow('route','回程线路','安装后测一次，之后每月测一次')
  +switchRow('traffic','流量统计','速率和本月流量照常显示')
  +'<div class="f-label">上报间隔</div><div class="seg">'
  +[5,20,60].map(function(x){return '<button type="button" id="set-iv-'+x+'" class="'+(iv===x?'on':'')+'" onclick="setIntervalSeg('+x+')">'+(x===60?'1 分钟':x+' 秒')+'</button>'}).join('')
