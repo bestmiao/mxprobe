@@ -226,7 +226,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-23 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-24 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -871,6 +871,48 @@ body[data-mode="day"][data-accent="purple"] .head .logo,body[data-mode="day"][da
 body[data-mode="day"][data-accent="green"] .head .logo,body[data-mode="day"][data-accent="green"] .hosted{color:#15803d}
 body[data-mode="day"][data-accent="orange"] .head .logo,body[data-mode="day"][data-accent="orange"] .hosted{color:#c2410c}
 @media(max-width:760px){.head .logo,.hosted{font-size:15px}}
+/* Day progress track + route badges (20261227-24): pale track/badges vanished on
+   white glass cards (bar looked broken, badge looked like plain text), and a
+   partly-measured route rendered one chip in the first column (misaligned).
+   Darker track/empty squares/badge borders in day mode; route row always
+   three equal slots (missing carrier = unknown placeholder in its slot). */
+body[data-mode="day"] .metric2 .bar{background:#a9c6da;box-shadow:inset 0 0 0 1px rgba(51,86,110,.3)}
+body[data-mode="day"].glass .metric2 .bar{background:rgba(70,106,132,.45)}
+body[data-mode="day"] .squares i{background:#a9c6da}
+body[data-mode="day"].glass .squares i{background:rgba(70,106,132,.4)}
+body[data-mode="day"] .route-row .badge{background:#dbe9f4;border:1px solid #7fa8c4;color:#2c4f6b}
+body[data-mode="day"] .badge.route-normal,body[data-mode="day"] .badge.route-intl,body[data-mode="day"] .badge.route-unknown{background:#dbe9f4;border-color:#7fa8c4;color:#2c4f6b}
+.route-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.route-row .badge{width:100%;box-sizing:border-box}
+.route-row .badge.route-single{grid-column:1/-1}
+/* Card height compressed again (20261227-24): admin ~434 -> ~377, public ~339.
+   head 44 + pad 22 + route 28 + metrics 50+6+50 + rates 9+22+18
+   + latency 9+9+22+5+7 + foot 9+9+20 + ops 8+28 + borders 2 = 377. */
+.srv-head{height:44px;flex:0 0 44px;padding:8px 16px}
+.card-body{padding:11px 16px}
+.route-row{height:20px;flex:0 0 20px;margin:0 0 8px}
+.metric2{height:50px;flex:0 0 50px}
+.m2-head{height:18px;line-height:18px}
+.metric2 .bar{margin-top:6px}
+.m2-detail{height:14px;line-height:14px;margin-top:3px}
+.card-body>.dual+.dual{margin-top:6px}
+.rates{margin-top:9px}
+.rate-line{height:22px;line-height:22px}
+.cum-line{height:18px;line-height:18px}
+.latwrap{margin-top:9px;padding-top:9px}
+.lat-head{height:22px}
+.squares{margin-top:5px}
+.foot2{margin-top:9px;padding-top:9px}
+.foot-line{height:20px}
+.srv-ops{margin-top:8px;height:28px;flex:0 0 28px}
+.srv-ops button{height:28px;min-height:28px}
+@media(max-width:760px){
+ .srv-head{height:42px;flex-basis:42px;padding:7px 13px}
+ .card-body{padding:10px 13px}
+ .metric2{height:48px;flex-basis:48px}
+ .rates{margin-top:8px}.latwrap{margin-top:8px;padding-top:8px}
+ .foot2{margin-top:8px;padding-top:8px}
+}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
@@ -910,7 +952,7 @@ async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');A
 function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
 function metric2(icon,label,value,p,detail,cls,title){
  return '<div class="metric2"'+(title?' title="'+esc(title)+'"':'')+'><div class="m2-head"><span class="lab">'+icon+label+'</span><b class="'+(cls||'')+'">'+value+'</b></div>'
- +'<div class="bar"><i class="'+(cls||'')+'" style="width:'+Math.min(100,Math.max(0,p))+'%"></i></div>'
+ +'<div class="bar"><i class="'+(cls||'')+'" style="width:'+(p>0?Math.max(2.5,Math.min(100,p)):0)+'%"></i></div>'
  +'<div class="m2-detail">'+detail+'</div></div>';
 }
 function shortUsed(n){n=+n||0;if(n>=1073741824)return (n/1073741824).toFixed(1).replace(/\.0$/,'');if(n>=1048576)return Math.round(n/1048576)+'M';if(n>=1024)return Math.round(n/1024)+'K';return Math.round(n)+''}
@@ -959,19 +1001,20 @@ function routeRow(s,on){
  var r=s.route||{};
  var when=(r.at?' · '+new Date(r.at*1000).toLocaleString('zh-CN')+' 检测':'')+(s.agentVer?' · Agent '+s.agentVer:'');
  var names=[['ct','电信'],['cu','联通'],['cm','移动']];
+ if(r.label&&!r.ct&&!r.cu&&!r.cm){ // old agent: single badge spanning the row, do not invent carriers
+  var tip2='主机到中国线路：'+r.label+(r.asn?' (AS'+r.asn+')':'')+when;
+  return '<div class="route-row"><div class="badge route-single route-'+esc(r.kind||'unknown')+'" title="'+esc(tip2)+'">'+esc(routeShort(r.label))+'</div></div>';
+ }
+ // Always three equal slots in carrier order: a carrier not measured yet
+ // keeps its slot as unknown/N/A instead of collapsing the row to one chip.
  var chips=names.map(function(n){
   var e=r[n[0]];
-  if(!e)return null;
+  if(!e){
+   if(s.routeEnabled===false)return '<div class="badge route-unknown" title="回程线路已关闭">'+n[1]+' N/A</div>';
+   return '<div class="badge route-unknown" title="回程线路 '+n[1]+'：未知'+esc(when)+'">'+n[1]+'未知</div>';
+  }
   var tip='回程线路 '+n[1]+'：'+(e.label||'未知')+(e.asn?' (AS'+e.asn+')':'')+when;
   return '<div class="badge route-'+esc(e.kind||'unknown')+'" title="'+esc(tip)+'">'+esc(routeShort(e.label))+'</div>';
- }).filter(Boolean);
- if(!chips.length&&r.label){ // old agent: single badge, do not invent carriers
-  var tip2='主机到中国线路：'+r.label+(r.asn?' (AS'+r.asn+')':'')+when;
-  chips=['<div class="badge route-'+esc(r.kind||'unknown')+'" title="'+esc(tip2)+'">'+esc(routeShort(r.label))+'</div>'];
- }
- if(!chips.length)chips=names.map(function(n){
-  if(s.routeEnabled===false)return '<div class="badge route-unknown" title="回程线路已关闭">'+n[1]+' N/A</div>';
-  return '<div class="badge route-unknown" title="回程线路 '+n[1]+'：未知'+esc(when)+'">'+n[1]+'未知</div>';
  });
  return '<div class="route-row">'+chips.join('')+'</div>';
 }

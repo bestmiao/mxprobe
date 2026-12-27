@@ -26,7 +26,25 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-23/);
+assert.match(page, /mxprobe 20261227-24/);
+// Day track/badges visible on white glass + route row always 3 equal slots
+// + card compressed again (~377 admin).
+assert.match(page, /body\[data-mode="day"\] \.metric2 \.bar\{background:#a9c6da/);
+assert.match(page, /body\[data-mode="day"\]\.glass \.metric2 \.bar\{background:rgba\(70,106,132,\.45\)\}/);
+assert.match(page, /body\[data-mode="day"\] \.squares i\{background:#a9c6da\}/);
+assert.match(page, /body\[data-mode="day"\] \.badge\.route-normal,body\[data-mode="day"\] \.badge\.route-intl,body\[data-mode="day"\] \.badge\.route-unknown\{background:#dbe9f4;border-color:#7fa8c4/);
+assert.match(page, /Always three equal slots/); assert.match(page, /route-single/);
+assert.match(page, /\.srv-head\{height:44px;flex:0 0 44px/); assert.match(page, /\.metric2\{height:50px;flex:0 0 50px/);
+assert.match(page, /p>0\?Math\.max\(2\.5,Math\.min\(100,p\)\):0/);
+// Partial route (only mobile measured, IPv6) still renders 3 chips in order.
+{
+  const src = page.match(/function routeShort[\s\S]*?(?=\nfunction card\()/)[0];
+  const esc = (s) => String(s == null ? "" : s);
+  const routeRow = new Function("esc", src + ";return routeRow;")(esc);
+  const html = routeRow({ route: { cm: { label: "移动 CMIN2", kind: "cmin2" } } }, true);
+  assert.equal((html.match(/class="badge /g) || []).length, 3);
+  assert.ok(html.indexOf("电信未知") < html.indexOf("联通未知") && html.indexOf("联通未知") < html.indexOf("移动 CMIN2"));
+}
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
