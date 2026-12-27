@@ -157,3 +157,16 @@ finally:
 assert texts == [_txt.decode()], texts
 
 print("agent tests passed")
+
+# Report interval: GCP 60s, others 5s, explicit conf wins (clamped).
+_orig_gcp = agent.is_gcp
+try:
+    agent.is_gcp = lambda: True
+    assert agent.report_interval({}) == 60
+    agent.is_gcp = lambda: False
+    assert agent.report_interval({}) == 5
+    assert agent.report_interval({"INTERVAL": "60"}) == 60
+    assert agent.report_interval({"INTERVAL": "1"}) == 5
+    assert agent.report_interval({"INTERVAL": "x"}) == 5
+finally:
+    agent.is_gcp = _orig_gcp

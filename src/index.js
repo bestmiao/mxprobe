@@ -134,6 +134,7 @@ export class Store {
           error: String((b.limitState && b.limitState.error) || "").slice(0, 200),
         },
         uptime: num(b.uptime),
+        reportInterval: Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
         ping: b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {}),
         route: b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {}),
         expiry: validExpiry(old.expiry),
@@ -172,7 +173,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-9 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-10 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -604,7 +605,7 @@ var ICON={
  cloudUp:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/><path d="M16 16l-4-4-4 4M12 21v-9"/></svg>'};
 function mbps2(n){return ((+n||0)*8/1000000).toFixed(2)+' Mbps'}
 function uptimeShort(s){s=+s||0;var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);if(d)return d+'d '+h+'h';if(h)return h+'h '+m+'m';return m+'m'}
-function online(s){return Date.now()-s.at<20000}
+function online(s){var iv=Math.max(5,Math.min(3600,s.reportInterval||5));return Date.now()-s.at<Math.max(20000,(iv*2+10)*1000)}
 function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return '';var c=m[1].toLowerCase();if(c==='xx'||c==='t1')return '';return '<img class="flag" src="https://flagcdn.com/w80/'+c+'.png" alt="" onerror="this.remove()">'}
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
 function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<section class="loginCard"><button class="loginClose" onclick="closeLock()" aria-label="关闭">✕</button><div class="loginHead"><div class="logo">MX</div><h2>MX 探针</h2></div><h3>输入密码</h3><input id="pw" type="password" placeholder="访问密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><button class="loginBtn" onclick="login()">进入</button><p class="loginMsg" id="loginMsg"></p></section>';w.onclick=function(e){if(e.target===w)closeLock()};document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}

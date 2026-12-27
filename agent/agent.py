@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MX probe agent: report CPU / memory / disk / traffic every 5 seconds."""
+"""MX probe agent: report every 5s (60s on Google Cloud, to save egress)."""
 import hashlib
 import ipaddress
 import json
@@ -17,7 +17,8 @@ import urllib.request
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
-PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the 5s report
+GCP_INTERVAL = 60  # Google Cloud only: 1 report/minute; others stay 5s
+PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the report
 # ICMP ping to Shanxi provincial carrier DNS IPs (real in-province nodes).
 # Carrier websites sit on CDN anycast, so TCP to them reads near-node latency
 # (HK CU 3ms / LA CU 56ms) -- not Shanxi. DNS UDP queries from overseas get
@@ -35,7 +36,7 @@ PING_COUNT = 20     # packets per round; loss in 5% steps
 PING_GAP = "0.5"    # seconds between packets; faster trips DNS rate-limit
 _ping_cache = {}
 _ping_lock = threading.Lock()
-ROUTE_INTERVAL = 3600  # host -> China route check hourly; rides the 5s report
+ROUTE_INTERVAL = 3600  # host -> China route check hourly; rides the report
 # Return-path (host -> China) backbone ASNs, classified PER CARRIER from the
 # ordered hop sequence. Never merge carriers into one "best" badge: a GIA
 # hop toward Telecom says nothing about the Unicom path.
@@ -83,7 +84,32 @@ def load_conf():
     conf.setdefault("PANEL", os.environ.get("MXPROBE_PANEL", ""))
     conf.setdefault("TOKEN", os.environ.get("MXPROBE_TOKEN", ""))
     conf.setdefault("NAME", os.environ.get("MXPROBE_NAME", ""))
+    conf.setdefault("INTERVAL", os.environ.get("MXPROBE_INTERVAL", ""))
     return conf
+
+
+def is_gcp():
+    """True on Google Compute Engine (DMI vendor/product), no network call."""
+    for path in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name",
+                 "/sys/devices/virtual/dmi/id/sys_vendor",
+                 "/sys/devices/virtual/dmi/id/product_name"):
+        try:
+            if "google" in open(path).read().lower():
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def report_interval(conf):
+    """Seconds between reports: explicit INTERVAL conf wins; GCP 60, else 5."""
+    try:
+        v = int(str(conf.get("INTERVAL") or "").strip())
+        if v > 0:
+            return max(5, min(3600, v))
+    except ValueError:
+        pass
+    return GCP_INTERVAL if is_gcp() else INTERVAL
 
 
 def agent_id():
@@ -749,6 +775,7 @@ def main():
     if not panel or not token:
         raise SystemExit("missing PANEL/TOKEN in " + CONF)
     aid = agent_id()
+    interval = report_interval(conf)
     state = load_state()
     if state.get("month") != month_key():
         state.update({"month": month_key(), "rx": 0, "tx": 0})
@@ -758,7 +785,7 @@ def main():
     prev_net = net_bytes()
     prev_t = time.time()
     while True:
-        time.sleep(INTERVAL)
+        time.sleep(interval)
         now = time.time()
         dt = max(0.1, now - prev_t)
         cur_cpu = cpu_times()
@@ -827,6 +854,7 @@ def main():
                 "error": str(state.get("limitError") or "")[:200],
             },
             "uptime": uptime,
+            "reportInterval": interval,
             "ping": ping_snapshot(),
             "route": route_snapshot(),
         }

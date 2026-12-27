@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-9/);
+assert.match(page, /mxprobe 20261227-10/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -51,10 +51,11 @@ new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
 assert.match(page, /async function load\(\)\{if\(LOCKED\|\|LIMIT_ID\)return;/);
 assert.match(page, /closeLock\(\);load\(\)/);
-// 5-second cadence: page polls every 5s and a server stays "online"
-// for 20s so it does not flap offline between reports.
+// 5-second cadence: page polls every 5s; online window follows the
+// agent's report interval (5s -> 20s, GCP 60s -> 130s, no offline flap).
 assert.match(page, /setInterval\(load,5000\)/);
-assert.match(page, /Date\.now\(\)-s\.at<20000/);
+assert.match(page, /s\.reportInterval\|\|5/);
+assert.match(page, /Math\.max\(20000,\(iv\*2\+10\)\*1000\)/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
 assert.match(page, /ADMIN=!!S\.admin/);
 assert.match(page, /退出管理/);
@@ -90,6 +91,9 @@ r = await call("/agent.py");
 const agentPy = await r.text();
 assert.match(agentPy, /MX probe agent/);
 assert.match(agentPy, /INTERVAL = 5/);
+assert.match(agentPy, /GCP_INTERVAL = 60/);
+assert.match(agentPy, /def is_gcp/);
+assert.match(agentPy, /"reportInterval": interval/);
 
 // Visitor IP bar: info piggybacks on /api/state (no extra requests),
 // from CF headers/cf object; page renders flag + IP + version badge.
@@ -125,7 +129,7 @@ const report = {
   agentId: "abc123", name: "香港", host: "hk", os: "Alpine Linux v3.25",
   cpu: 23, cpuCores: 2, load: [0.1, 0.2, 0.3],
   memTotal: 1000, memUsed: 580, diskTotal: 2000, diskUsed: 820,
-  rxRate: 3200000, txRate: 800000, monthRx: 100, monthTx: 28, uptime: 518400,
+  rxRate: 3200000, txRate: 800000, monthRx: 100, monthTx: 28, uptime: 518400, reportInterval: 60,
   route: { at: 1798260000,
            ct: { label: "电信 CN2 GIA", kind: "gia", asn: 4809 },
            cu: { label: "联通国际", kind: "intl", asn: 10099 },
@@ -205,6 +209,7 @@ r = await call("/api/state", { headers: { cookie } });
 data = await r.json();
 assert.equal(data.servers[0].name, "阿里云香港");
 assert.equal(data.servers[0].cpu, 30);
+assert.equal(data.servers[0].reportInterval, 60); // kept when old agent omits it
 assert.equal(data.servers[0].route.ct.label, "电信 CN2 GIA"); // kept when agent omits it
 r = await call("/api/servers", { method: "POST", headers: { cookie }, body: JSON.stringify({ op: "delete", id: "abc123" }) });
 assert.equal(r.status, 200);
