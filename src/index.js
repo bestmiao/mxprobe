@@ -250,7 +250,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-30 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-31 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -938,20 +938,20 @@ body[data-mode="day"] .badge.route-normal,body[data-mode="day"] .badge.route-int
  .foot2{margin-top:8px;padding-top:8px}
 }
 
-/* Globe top panel (20261227-30, mockup probe-globe-20261227v): 3x2 stats
+/* Globe top panel (20261227-31, mockup probe-globe-20261227v): 3x2 stats
    left, dot-matrix globe right, contained in the panel (no overflow onto
    cards). Marker labels are HTML chips over the canvas. */
-.top-panel{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:18px;align-items:center;background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:18px;padding:20px 22px;margin:6px 0 14px}
-.top-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.top-stat{background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:14px;padding:16px 18px;min-width:0}
+.top-panel{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(225px,.8fr);gap:14px;align-items:center;background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:16px;padding:14px 18px;margin:6px 0 12px}
+.top-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.top-stat{background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:12px;padding:11px 14px;min-width:0}
 .top-stat span{display:block;color:#8fb3c7;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-stat b{display:block;margin-top:8px;font-size:26px;line-height:1.15;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.globe-box{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-.globe-wrap{position:relative;width:min(300px,100%);aspect-ratio:1}
+.top-stat b{display:block;margin-top:5px;font-size:21px;line-height:1.15;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.globe-box{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.globe-wrap{position:relative;width:min(215px,100%);aspect-ratio:1}
 .globe-wrap canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .globe-wrap canvas.dragging{cursor:grabbing}
 .globe-tag{position:absolute;transform:translate(-50%,-130%);background:rgba(6,24,40,.88);border:1px solid rgba(245,197,66,.65);color:#f5d67a;border-radius:7px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:2}
-.globe-on{color:#2ee6a8;font-size:14px;font-weight:700;white-space:nowrap}
+.globe-on{color:#2ee6a8;font-size:13px;font-weight:700;white-space:nowrap}
 body.glass .top-panel{background:rgba(16,44,66,.55);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-color:rgba(120,190,230,.35)}
 body[data-mode="day"] .top-panel{background:linear-gradient(165deg,#ffffff,#f2f8fc);border-color:#c3d9e8}
 body[data-mode="day"].glass .top-panel{background:rgba(255,255,255,.55);border-color:rgba(90,150,195,.4)}
@@ -960,12 +960,12 @@ body[data-mode="day"] .top-stat span{color:#466a84}
 body[data-mode="day"] .top-stat b{color:#17344a}
 body[data-mode="day"] .globe-tag{background:rgba(255,255,255,.94);border-color:#d97706;color:#92400e}
 body[data-mode="day"] .globe-on{color:#047857}
-@media(max-width:1023px){.top-panel{grid-template-columns:minmax(0,1.3fr) minmax(230px,1fr);padding:16px}.top-stat b{font-size:21px}.globe-wrap{width:min(240px,100%)}}
+@media(max-width:1023px){.top-panel{grid-template-columns:minmax(0,1.5fr) minmax(195px,.85fr);padding:12px}.top-stat b{font-size:18px}.globe-wrap{width:min(185px,100%)}}
 @media(max-width:760px){
  .top-panel{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;border-radius:15px}
  .top-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .top-stat{padding:11px 13px;border-radius:11px}.top-stat span{font-size:12px}.top-stat b{font-size:19px;margin-top:5px}
- .globe-wrap{width:min(230px,78vw)}
+ .globe-wrap{width:min(185px,62vw)}
 }
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
@@ -1114,7 +1114,7 @@ function themeMenu(){
 }
 applyTheme();
 
-/* Globe top panel (20261227-30): 3x2 aggregate stats + dot-matrix globe.
+/* Globe top panel (20261227-31): 3x2 aggregate stats + dot-matrix globe.
    Marker city/coords come from Cloudflare's cf data on the agent report
    request (no agent change, no rerun); country centroid until first report. */
 var CITY_ZH={'Hong Kong':'香港','Singapore':'新加坡','Tokyo':'东京','Osaka':'大阪','Seoul':'首尔','Taipei':'台北','Shanghai':'上海','Beijing':'北京','Guangzhou':'广州','Shenzhen':'深圳','Los Angeles':'洛杉矶','San Jose':'圣何塞','San Francisco':'旧金山','Seattle':'西雅图','Portland':'波特兰','The Dalles':'达尔斯','Dallas':'达拉斯','Chicago':'芝加哥','New York':'纽约','Ashburn':'阿什本','Phoenix':'凤凰城','Denver':'丹佛','Miami':'迈阿密','Atlanta':'亚特兰大','Toronto':'多伦多','Vancouver':'温哥华','Montreal':'蒙特利尔','London':'伦敦','Frankfurt':'法兰克福','Nuremberg':'纽伦堡','Falkenstein':'法尔肯施泰因','Amsterdam':'阿姆斯特丹','Paris':'巴黎','Sydney':'悉尼','Melbourne':'墨尔本','Perth':'珀斯','Brisbane':'布里斯班','Auckland':'奥克兰','Mumbai':'孟买','Delhi':'德里','Bangkok':'曼谷','Kuala Lumpur':'吉隆坡','Jakarta':'雅加达','Manila':'马尼拉','Hanoi':'河内','Ho Chi Minh City':'胡志明','Dubai':'迪拜','Istanbul':'伊斯坦布尔','Warsaw':'华沙','Stockholm':'斯德哥尔摩','Helsinki':'赫尔辛基','Zurich':'苏黎世','Madrid':'马德里','Milan':'米兰','Johannesburg':'约翰内斯堡','Sao Paulo':'圣保罗','Mexico City':'墨西哥城','Oregon':'俄勒冈','Virginia':'弗吉尼亚','Ohio':'俄亥俄','Iowa':'爱荷华'};
@@ -1171,15 +1171,19 @@ function topPanel(list,on){
   ['累计流量',fmt(sum(function(s){return (s.monthRx||0)+(s.monthTx||0)}))],
   ['本月流量',fmt(sum(function(s){return (s.periodRx!=null?s.periodRx:s.monthRx||0)+(s.periodTx!=null?s.periodTx:s.monthTx||0)}))]];
  var markers=globeMarkers(list);
- /* Centre longitude that shows the most markers (Asia preferred on ties),
-    so HK/SG and US-west both land on the visible face like the mockup. */
- var bestLon=155,bestScore=-1;
- for(var cand=-180;cand<180;cand+=5){
-  var score=0;markers.forEach(function(m){if(proj(m.lon,m.lat,cand,28).z>0.08)score+=m.n});
-  score-=Math.abs(((cand-155+540)%360)-180)/10000;
+ /* Initial centre: weight each marker by how face-on it is (z), online
+    machines full weight. Counting only visible markers scored a rim
+    marker the same as a centred one, so the globe opened on Africa with
+    HK/SG stuck on the edge; z-weighting centres the fleet (Pacific view,
+    HK/SG and US-west on the same face, none on the rim). */
+ var mw=function(m){return m.on+(m.n-m.on)*0.2};
+ var bestLon=155,bestScore=-1e9;
+ for(var cand=-180;cand<180;cand+=2){
+  var score=0;markers.forEach(function(m){score+=mw(m)*proj(m.lon,m.lat,cand,25).z});
+  score-=Math.abs(((cand-155+540)%360)-180)/100000;
   if(score>bestScore){bestScore=score;bestLon=cand}
  }
- var lat0=markers.length?Math.max(-10,Math.min(45,markers.reduce(function(a,m){return a+m.lat*m.n},0)/markers.reduce(function(a,m){return a+m.n},0))):28;
+ var lat0=markers.length?Math.max(0,Math.min(40,markers.reduce(function(a,m){return a+m.lat*mw(m)},0)/markers.reduce(function(a,m){return a+mw(m)},0))):25;
  if(GLOBE_ROT){bestLon=GLOBE_ROT.lon0;lat0=GLOBE_ROT.lat0}
  GLOBE={lon0:bestLon,lat0:lat0,markers:markers.map(function(m){
    var p=proj(m.lon,m.lat,bestLon,lat0);

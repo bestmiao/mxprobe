@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-30/);
+assert.match(page, /mxprobe 20261227-31/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -114,6 +114,11 @@ assert.match(page, /CITY_ZH/); assert.match(page, /inLand/);
 // Globe drag-rotate: pointer drag turns lon/lat, rotation survives re-render.
 assert.match(page, /bindGlobeDrag/); assert.match(page, /pointerdown/); assert.match(page, /pointermove/);
 assert.match(page, /GLOBE_ROT/); assert.match(page, /cursor:grab/); assert.match(page, /touch-action:pan-y/);
+// Globe shrunk (215px) and initial centre z-weighted, not visible-count
+// (which opened on Africa with HK/SG on the rim).
+assert.match(page, /\.globe-wrap\{position:relative;width:min\(215px,100%\)/);
+assert.match(page, /score\+=mw\(m\)\*proj\(m\.lon,m\.lat,cand,25\)\.z/);
+assert.doesNotMatch(page, /width:min\(300px,100%\)/);
 // Traffic limit UI: progress on card, settings modal, polling paused while open.
 assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
 assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
