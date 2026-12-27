@@ -252,6 +252,7 @@ export class Store {
         s.customName = String(b.name || "").trim().slice(0, 64);
         if (s.customName) s.name = s.customName;
         s.expiry = validExpiry(b.expiry);
+        if (b.limit) s.limit = sanitizeLimit(b.limit);
         if (b.probeCfg) {
           s.probeCfg = sanitizeProbeCfg(b.probeCfg);
           // Reflect toggles at once; agent applies on next report.
@@ -280,7 +281,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-43 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-44 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1302,6 +1303,70 @@ body[data-mode="night"] .modal .note,body[data-mode="night"] .loginMsg{color:#fd
 body[data-mode="night"] .loginCard h3,body[data-mode="night"] .loginHead h2,
 body[data-mode="night"] .modal h2{color:#f2f8fd}
 body[data-mode="night"] .empty{color:#8fb3c7}
+
+/* Merged settings + traffic-limit modal (20261227-44, mockup
+   probe-settings-merge-20261227ab): one dialog, label-left/control-right
+   rows, section heads with blue underline, equal cancel/save. */
+.settings-modal{max-width:640px;padding:24px 28px 22px}
+.set-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding-bottom:14px;border-bottom:1px solid rgba(140,152,166,.45)}
+.set-head h2{font-size:23px;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-head .close{float:none;flex:0 0 auto;font-size:26px;line-height:1}
+.set-sec{padding:4px 0 2px}
+.set-sec+.set-sec{border-top:1px solid rgba(140,152,166,.45);margin-top:8px}
+.set-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px}
+.set-sec-head h3{margin:0;font-size:17px;color:#252d37}
+.set-sec-head h3:after{content:"";display:block;width:30px;height:3px;margin-top:3px;
+ border-radius:2px;background:#2563eb}
+.set-row{display:grid;grid-template-columns:128px minmax(0,1fr);align-items:center;
+ gap:14px;min-height:46px}
+.set-basic{display:grid;grid-template-columns:44px minmax(0,1fr) 68px minmax(0,1fr);align-items:center;gap:10px;min-height:52px}
+.set-lab{font-size:15px;color:#39434f;white-space:nowrap}
+.set-ctl{min-width:0}
+.set-ctl input,.set-ctl select{width:100%;height:40px;min-height:40px;border-radius:9px;
+ padding:0 12px;font-size:15px;box-sizing:border-box}
+.set-unit{display:flex;align-items:center;gap:10px}
+.set-unit input{flex:1;min-width:0}
+.set-unit span{font-size:14px;font-weight:600;color:#6d7886;white-space:nowrap}
+.settings-modal .switch-row{background:none;border:0;border-radius:0;box-shadow:none;
+ padding:5px 0;margin:0;min-height:46px;font-size:15px;font-weight:400;color:#39434f}
+.settings-modal .switch{flex:0 0 auto}
+.settings-modal .switch.on{background:#2563eb}
+.settings-modal .seg{gap:4px;padding:3px;border-radius:10px;
+ background:rgba(226,232,238,.72);border:1px solid rgba(155,167,180,.5)}
+.settings-modal .seg button{flex:1 1 0;min-width:0;min-height:36px;padding:6px 4px;
+ border:0;border-radius:7px;background:transparent;color:#5d6876;font-size:14px;white-space:nowrap}
+.settings-modal .seg button.on{background:linear-gradient(145deg,#3d4a5c,#2c3847);
+ border-color:transparent;color:#fff;font-weight:700}
+.settings-modal .seg button.red{color:#d92d20}
+.settings-modal .seg button.on.red{background:rgba(250,233,234,.92);color:#b4233a;
+ box-shadow:inset 0 0 0 1px rgba(196,106,114,.55)}
+.set-note{font-size:12px;line-height:1.5;color:#7c8795;margin:10px 0 0}
+.set-foot{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.set-foot button{height:46px;min-height:46px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+.set-foot .cancel{background:rgba(255,255,255,.62);border:1px solid rgba(140,152,166,.6);color:#39434f}
+.settings-modal .set-foot .save{width:auto;margin:0;background:linear-gradient(145deg,#2f6df0,#1d4ed8);color:#fff;border:0}
+body[data-mode="night"] .set-head,body[data-mode="night"] .set-sec+.set-sec{border-color:rgba(96,165,250,.28)}
+body[data-mode="night"] .set-sec-head h3{color:#f2f8fd}
+body[data-mode="night"] .set-lab,body[data-mode="night"] .settings-modal .switch-row{color:#dbeafe}
+body[data-mode="night"] .set-unit span,body[data-mode="night"] .set-note{color:#8fb3c7}
+body[data-mode="night"] .settings-modal .seg{background:rgba(16,42,70,.62);border-color:rgba(96,165,250,.35)}
+body[data-mode="night"] .settings-modal .seg button{background:transparent;border:0;color:#a9c6d8}
+body[data-mode="night"] .settings-modal .seg button.on{background:linear-gradient(145deg,#2563eb,#1d4ed8);color:#fff}
+body[data-mode="night"] .settings-modal .seg button.red{color:#fda4af}
+body[data-mode="night"] .settings-modal .seg button.on.red{background:rgba(90,36,48,.75);color:#fda4af}
+body[data-mode="night"] .settings-modal .switch.on{background:#2563eb}
+body[data-mode="night"] .set-foot .cancel{background:rgba(22,52,84,.6);border-color:rgba(96,165,250,.4);color:#e8f2f8}
+body[data-mode="night"] .settings-modal .set-foot .save{background:linear-gradient(145deg,#2563eb,#1d4ed8)}
+@media(max-width:640px){
+ .settings-modal{padding:18px 16px 16px}
+ .set-head h2{font-size:20px}
+ .set-row{grid-template-columns:92px minmax(0,1fr);gap:10px;min-height:44px}
+ .set-basic{grid-template-columns:44px minmax(0,1fr);gap:8px 10px;padding:6px 0}
+ .set-lab,.settings-modal .switch-row{font-size:14px}
+ .settings-modal .seg button{font-size:13px;padding:6px 2px}
+ .set-foot{gap:10px}
+}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
 var app=document.getElementById('app');var MODE='day';try{MODE=localStorage.getItem('mxprobe-mode')==='night'?'night':'day'}catch(e){}document.body.dataset.mode=MODE;function setMode(m){MODE=m;document.body.dataset.mode=m;try{localStorage.setItem('mxprobe-mode',m)}catch(e){}if(S)render()}function modeToggle(){var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';return '<div class="mode-seg"><button type="button" aria-label="day" class="'+(MODE==='day'?'on':'')+'" onclick="setMode(\\'day\\')">'+sun+'</button>'+'<button type="button" aria-label="night" class="'+(MODE==='night'?'on':'')+'" onclick="setMode(\\'night\\')">'+moon+'</button></div>'}var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};var RATE_HIST=[];function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
@@ -1437,7 +1502,7 @@ function card(s){
  +latSection(s,on)
  +'<div class="foot2 dual"><div class="foot-line"><span class="lab">'+ICON.cal+'到期</span><b>'+expiryText(s)+'</b></div>'
  +'<div class="foot-line"><span class="lab">'+ICON.clock+(on?'在线':'离线')+'</span><b class="'+(on?'on':'off')+'">'+(on?uptimeShort(s.uptime):'—')+'</b></div></div>'
- +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openLimit(\\''+s.id+'\\')">流量限制</button><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')
+ +(ADMIN?'<div class="srv-ops"><button class="ghost" onclick="openSettings(\\''+s.id+'\\')">设置</button><button class="danger" onclick="delSrv(\\''+s.id+'\\')">删除</button></div>':'')
  +'</div></div>';
 }
 
@@ -1892,39 +1957,13 @@ function render(){
 function segHtml(name,opts,val){return '<div class="seg" id="seg-'+name+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(val===o[0]?'on':'')+(o[0]==='shutdown'?' red':'')+'" onclick="pickSeg(\\''+name+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'}
 function pickSeg(name,v){LIM[name]=v;var el=document.getElementById('seg-'+name);if(el)[].forEach.call(el.children,function(b){b.className=(b.dataset.v===v?'on':'')+(b.dataset.v==='shutdown'?' red':'')});var tr=document.getElementById('throttle-row');if(tr)tr.style.display=LIM.action==='throttle'?'':'none'}
 function toggleLimit(){LIM.enabled=!LIM.enabled;document.getElementById('lim-switch').className='switch'+(LIM.enabled?' on':'')}
-function openLimit(id){
- var s=(S.servers||[]).find(function(x){return x.id===id});if(!s)return;
- LIMIT_ID=id;var l=s.limit||{};
- LIM={enabled:!!l.enabled,gb:l.gb||180,mode:l.mode||'both',resetDay:l.resetDay||1,warn:l.warn||'80,90',action:l.action||'remind',throttleMbps:l.throttleMbps||10};
- var days='';for(var d=1;d<=28;d++)days+='<option value="'+d+'"'+(d===LIM.resetDay?' selected':'')+'>每月 '+d+' 日</option>';
- var w=document.createElement('div');w.id='limitwrap';w.className='modalwrap';
- w.innerHTML='<div class="card modal"><button class="close" onclick="closeLimit()">×</button><h2>流量限制设置</h2><div class="sub">'+esc(s.name)+' · 每月流量上限</div>'
- +'<div class="switch-row"><span>开启流量限制</span><button type="button" id="lim-switch" class="switch'+(LIM.enabled?' on':'')+'" onclick="toggleLimit()"><i></i></button></div>'
- +'<div class="f-label">每月上限</div><div class="f-row"><input id="lim-gb" type="number" min="0.1" step="any" value="'+LIM.gb+'"><select disabled><option>GB</option></select></div>'
- +'<div class="f-label">计量方式</div>'+segHtml('mode',[['both','双向合计'],['max','单向取大'],['tx','只算上传']],LIM.mode)
- +'<div class="f-row"><div><div class="f-label">重置日</div><select id="lim-reset">'+days+'</select></div><div><div class="f-label">提醒阈值</div><select id="lim-warn"><option value="80,90"'+(LIM.warn==='80,90'?' selected':'')+'>80% 和 90%</option><option value="80"'+(LIM.warn==='80'?' selected':'')+'>80%</option><option value="90"'+(LIM.warn==='90'?' selected':'')+'>90%</option></select></div></div>'
- +'<div class="f-label">流量用完以后</div>'+segHtml('action',[['remind','○ 只提醒'],['throttle','◉ 限速'],['shutdown','○ 关机']],LIM.action)
- +'<div id="throttle-row" style="display:'+(LIM.action==='throttle'?'':'none')+'"><div class="f-label">限速到</div><div class="f-row"><input id="lim-mbps" type="number" min="1" step="1" value="'+LIM.throttleMbps+'"><select disabled><option>Mbps</option></select></div><div class="sub" style="margin-top:8px">重置后自动恢复</div></div>'
- +'<div class="note">选「关机」超限自动关机，关机后需要手动开机。保存后在机器上重跑一次安装命令更新探针，限速/关机才生效。</div>'
- +'<button class="save" onclick="saveLimit()">保存设置</button></div>';
- document.body.appendChild(w);
-}
-function closeLimit(){LIMIT_ID=null;LIM=null;var w=document.getElementById('limitwrap');if(w)w.remove();load()}
-async function saveLimit(){
- LIM.gb=parseFloat(document.getElementById('lim-gb').value)||180;
- LIM.resetDay=parseInt(document.getElementById('lim-reset').value,10)||1;
- LIM.warn=document.getElementById('lim-warn').value;
- LIM.throttleMbps=parseInt(document.getElementById('lim-mbps').value,10)||10;
- if(LIM.enabled&&LIM.action==='shutdown'&&!confirm('流量用完后自动关机，关机后需要手动开机，确定？'))return;
- await api('/api/servers','POST',{op:'limit',id:LIMIT_ID,limit:LIM});
- closeLimit();
-}
+function closeLimit(){LIMIT_ID=null;LIM=null;SET=null;var w=document.getElementById('limitwrap');if(w)w.remove();load()}
 async function copyCmd(btn,kind){var t=kind==='uninstall'?S.uninstall:S.install;var label=btn.textContent;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent=label},1500)}
 var SET=null;
 function setSwitch(k){SET[k]=!SET[k];document.getElementById('set-sw-'+k).className='switch'+(SET[k]?' on':'')}
 function setIntervalSeg(v){SET.interval=v;[5,20,60].forEach(function(x){document.getElementById('set-iv-'+x).className=x===v?'on':''})}
 function switchRow(k,label,desc){
- return '<div class="switch-row"><span>'+label+'<span class="sw-desc">'+desc+'</span></span>'
+ return '<div class="switch-row" title="'+esc(desc)+'"><span>'+label+'</span>'
  +'<button type="button" id="set-sw-'+k+'" class="switch'+(SET[k]?' on':'')+'" onclick="setSwitch(\\''+k+'\\')"><i></i></button></div>';
 }
 function openSettings(id){
@@ -1936,25 +1975,40 @@ function openSettings(id){
       route:cfg.route!=null?cfg.route:s.routeEnabled!==false,
       traffic:cfg.traffic!=null?cfg.traffic:s.trafficStats!==false,
       interval:iv};
+ var l=s.limit||{};
+ LIM={enabled:!!l.enabled,gb:l.gb||180,mode:l.mode||'both',resetDay:l.resetDay||1,warn:l.warn||'80,90',action:l.action||'remind',throttleMbps:l.throttleMbps||10};
+ var days='';for(var d=1;d<=28;d++)days+='<option value="'+d+'"'+(d===LIM.resetDay?' selected':'')+'>每月 '+d+' 日</option>';
  var w=document.createElement('div');w.id='limitwrap';w.className='modalwrap';
- w.innerHTML='<div class="card modal"><button class="close" onclick="closeLimit()">×</button><h2>服务器设置 · '+esc(s.name)+'</h2>'
- +'<div class="f-label">名称</div><input id="set-name" value="'+esc(s.name)+'">'
- +'<div class="f-label">到期日期</div><input id="set-expiry" type="date" value="'+esc(s.expiry||'')+'">'
+ w.innerHTML='<div class="card modal settings-modal"><div class="set-head"><h2>服务器设置 · '+esc(s.name)+'</h2><button class="close" onclick="closeLimit()" aria-label="关闭">×</button></div>'
+ +'<div class="set-sec"><div class="set-basic"><span class="set-lab">名称</span><div class="set-ctl"><input id="set-name" value="'+esc(s.name)+'"></div><span class="set-lab">到期日期</span><div class="set-ctl"><input id="set-expiry" type="date" value="'+esc(s.expiry||'')+'"></div></div></div>'
+ +'<div class="set-sec"><div class="set-sec-head"><h3>探测设置</h3></div>'
  +switchRow('ping','三网延迟 · 丢包','关了不测延迟，省流量')
  +switchRow('route','回程线路','安装后测一次，之后每月测一次')
- +switchRow('traffic','流量统计','速率和本月流量照常显示')
- +'<div class="f-label">上报间隔</div><div class="seg">'
+ +switchRow('traffic','流量统计','关了速率和本月流量显示 —')
+ +'<div class="set-row"><span class="set-lab">上报间隔</span><div class="set-ctl"><div class="seg">'
  +[5,20,60].map(function(x){return '<button type="button" id="set-iv-'+x+'" class="'+(iv===x?'on':'')+'" onclick="setIntervalSeg('+x+')">'+(x===60?'1 分钟':x+' 秒')+'</button>'}).join('')
+ +'</div></div></div></div>'
+ +'<div class="set-sec"><div class="set-sec-head"><h3>流量限制</h3><button type="button" id="lim-switch" class="switch'+(LIM.enabled?' on':'')+'" onclick="toggleLimit()"><i></i></button></div>'
+ +'<div class="set-row"><span class="set-lab">每月上限</span><div class="set-ctl set-unit"><input id="lim-gb" type="number" min="0.1" step="any" value="'+LIM.gb+'"><span>GB</span></div></div>'
+ +'<div class="set-row"><span class="set-lab">计数方式</span><div class="set-ctl">'+segHtml('mode',[['both','双向合计'],['max','单向取大'],['tx','只算上传']],LIM.mode)+'</div></div>'
+ +'<div class="set-row"><span class="set-lab">重置日</span><div class="set-ctl"><select id="lim-reset">'+days+'</select></div></div>'
+ +'<div class="set-row"><span class="set-lab">提醒阈值</span><div class="set-ctl">'+segHtml('warn',[['80','80%'],['90','90%'],['80,90','80% + 90%']],LIM.warn)+'</div></div>'
+ +'<div class="set-row"><span class="set-lab">超限动作</span><div class="set-ctl">'+segHtml('action',[['remind','只提醒'],['throttle','限速'],['shutdown','关机']],LIM.action)+'</div></div>'
+ +'<div class="set-row" id="throttle-row" style="display:'+(LIM.action==='throttle'?'':'none')+'"><span class="set-lab">限速到</span><div class="set-ctl set-unit"><input id="lim-mbps" type="number" min="1" step="1" value="'+LIM.throttleMbps+'"><span>Mbps</span></div></div>'
  +'</div>'
- +'<div class="sub" style="margin-top:12px">保存后下次上报生效，不用重跑命令（旧探针先重跑一次安装命令更新）。到期日期留空就是不显示。</div>'
- +'<button class="save" onclick="saveSettings()">保存</button></div>';
+ +'<div class="set-note">保存后下次上报生效，不用重跑命令（旧探针先重跑一次安装命令更新，限速/关机才生效；限速重置后自动恢复，关机后需要手动开机）。到期日期留空就是不显示。</div>'
+ +'<div class="set-foot"><button type="button" class="cancel" onclick="closeLimit()">取消</button><button type="button" class="save" onclick="saveSettings()">保存</button></div></div>';
  document.body.appendChild(w);
 }
 async function saveSettings(){
  var name=document.getElementById('set-name').value.trim();
  var expiry=document.getElementById('set-expiry').value;
+ LIM.gb=parseFloat(document.getElementById('lim-gb').value)||180;
+ LIM.resetDay=parseInt(document.getElementById('lim-reset').value,10)||1;
+ LIM.throttleMbps=parseInt(document.getElementById('lim-mbps').value,10)||10;
+ if(LIM.enabled&&LIM.action==='shutdown'&&!confirm('流量用完后自动关机，关机后需要手动开机，确定？'))return;
  await api('/api/servers','POST',{op:'settings',id:LIMIT_ID,name:name,expiry:expiry,
-   probeCfg:{ping:SET.ping,route:SET.route,traffic:SET.traffic,interval:SET.interval}});
+   probeCfg:{ping:SET.ping,route:SET.route,traffic:SET.traffic,interval:SET.interval},limit:LIM});
  closeLimit();
 }
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}

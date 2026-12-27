@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-43/);
+assert.match(page, /mxprobe 20261227-44/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -148,10 +148,16 @@ assert.match(page, /body\.glass \.theme-menu,body\.glass \.pop,body\.glass \.mod
 assert.match(page, /blue globe in every mode/);
 assert.match(page, /#1d76c4/); assert.match(page, /#63e6c4/); assert.doesNotMatch(page, /gray-white globe/);
 
-// Traffic limit UI: progress on card, settings modal, polling paused while open.
-assert.match(page, /流量限制设置/); assert.match(page, /流量用完以后/);
+// Merged settings + traffic-limit modal (mockup probe-settings-merge-20261227ab):
+// one dialog, one card entry, label-left/control-right, equal cancel/save.
+assert.match(page, /settings-modal/); assert.match(page, /探测设置/);
+assert.match(page, /流量限制/); assert.match(page, /计数方式/);
+assert.match(page, /提醒阈值/); assert.match(page, /超限动作/);
+assert.match(page, /80% \+ 90%/); assert.match(page, /set-foot/);
 assert.match(page, /只提醒/); assert.match(page, /限速/); assert.match(page, /关机/);
-assert.match(page, /单向取大/); assert.match(page, /openLimit/);
+assert.match(page, /单向取大/); assert.doesNotMatch(page, /openLimit/);
+assert.doesNotMatch(page, /流量限制设置/); assert.doesNotMatch(page, /流量用完以后/);
+assert.match(page, /limit:LIM/);
 assert.match(page, /if\(LOCKED\|\|LIMIT_ID\)return/);
 assert.match(page, /\(ADMIN\?'<div class="srv-ops">/);
 assert.match(page, /\(ADMIN\?'<div class="card add">/);
@@ -358,7 +364,8 @@ assert.equal(gcps.rxRate, report.rxRate); // online + rates still reported
 // Panel toggles: settings probeCfg wins, directive returned to agent.
 r = await call("/api/servers", { method: "POST", headers: { cookie },
   body: JSON.stringify({ op: "settings", id: "gcp1", name: "GCP", expiry: "",
-    probeCfg: { ping: false, route: true, traffic: false, interval: 20 } }) });
+    probeCfg: { ping: false, route: true, traffic: false, interval: 20 },
+    limit: { enabled: true, gb: 180, mode: "tx", resetDay: 1, warn: "90", action: "remind", throttleMbps: 10 } }) });
 assert.equal(r.status, 200);
 r = await call("/api/report", { method: "POST", headers: { authorization: "Bearer " + "test-token" },
   body: JSON.stringify({ ...report, agentId: "gcp1", threeNet: true,
@@ -369,6 +376,7 @@ r = await call("/api/state", { headers: { cookie } }); data = await r.json();
 const tg = data.servers.find(x => x.id === "gcp1");
 assert.equal(tg.pingEnabled, false); assert.deepEqual(tg.ping, {});
 assert.equal(tg.routeEnabled, true); assert.equal(tg.trafficStats, false);
+assert.equal(tg.limit.enabled, true); assert.equal(tg.limit.mode, "tx"); // merged save
 assert.equal(tg.reportInterval, 20);
 
 // v6only route measured over IPv6 is kept (not dropped as NAT egress).
