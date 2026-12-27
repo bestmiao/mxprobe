@@ -20,7 +20,7 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-27"  # reported to panel; proves the agent updated
+AGENT_VER = "20261227-28"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 5
@@ -551,15 +551,20 @@ def parse_ping(out):
     return {"ms": ms, "loss": loss}
 
 
-def ping_one(host, v6):
+def ping_one(host, v6, fallback=None):
     cmd = ["ping", "-6" if v6 else "-4", "-c", str(PING_COUNT),
            "-i", PING_GAP, "-W", "2", host]
     try:
         out = subprocess.run(cmd, capture_output=True, text=True,
                              timeout=PING_COUNT + 15).stdout
     except (OSError, subprocess.TimeoutExpired):
-        return {"ms": None, "loss": 100}
-    return parse_ping(out)
+        out = ""
+    r = parse_ping(out)
+    if r["ms"] is None and fallback and fallback != host:
+        # Primary DNS silent on ICMP (v6 anycast often is): try the
+        # carrier's second DNS before calling the carrier unmeasurable.
+        return ping_one(fallback, v6)
+    return r
 
 
 def ping_loop():
@@ -579,15 +584,17 @@ def ping_loop():
             for key, targets in PING_TARGETS.items():
                 result[key] = {}
                 if v4:
-                    jobs.append((key, "v4", targets["v4"], False))
+                    jobs.append((key, "v4", targets["v4"], False,
+                                 ROUTE_EXTRA_TARGETS.get(key)))
                 if v6:
-                    jobs.append((key, "v6", targets["v6"], True))
+                    jobs.append((key, "v6", targets["v6"], True,
+                                 ROUTE_EXTRA_TARGETS_V6.get(key)))
             def run(job):
-                key, ver, host, is6 = job
-                result[key][ver] = ping_one(host, is6)
+                key, ver, host, is6, fb = job
+                result[key][ver] = ping_one(host, is6, fb)
             threads = [threading.Thread(target=run, args=(j,)) for j in jobs]
             for t in threads: t.start()
-            for t in threads: t.join(20)
+            for t in threads: t.join(40)
             with _ping_lock:
                 _ping_cache.clear()
                 _ping_cache.update(result)

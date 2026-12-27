@@ -59,6 +59,25 @@ assert agent.PING_TARGETS["ct"]["v4"] == "219.149.135.188"
 assert agent.PING_TARGETS["cu"]["v4"] == "202.99.192.66"
 assert agent.PING_TARGETS["cm"]["v4"] == "211.138.106.2"
 
+# ping_one: silent primary falls back to carrier second DNS.
+_calls = []
+class _PingOut:
+    def __init__(self, stdout): self.stdout = stdout
+def _fake_run(cmd, **kw):
+    _calls.append(cmd[-1])
+    if cmd[-1] == "240e:4c:4008::1":
+        return _PingOut("20 packets transmitted, 0 received, 100% packet loss")
+    return _PingOut("20 packets transmitted, 20 received, 0% packet loss\n"
+                    "rtt min/avg/max/mdev = 14.0/15.0/16.0/0.5 ms")
+_orig_run = agent.subprocess.run
+agent.subprocess.run = _fake_run
+try:
+    r = agent.ping_one("240e:4c:4008::1", True, agent.ROUTE_EXTRA_TARGETS_V6["ct"])
+finally:
+    agent.subprocess.run = _orig_run
+assert r == {"ms": 15, "loss": 0}, r
+assert _calls == ["240e:4c:4008::1", "240e:4c:4808::1"], _calls
+
 # Route classification: forced binary per carrier, never unknown.
 # Telecom 163/GIA: any CN2/CTGNet evidence is GIA, else 163.
 assert agent.classify_route("ct", [23764, 4809, 4809, 4134]) == {"label": "电信 CN2 GIA", "kind": "gia", "asn": 4809}

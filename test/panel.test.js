@@ -26,7 +26,11 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-27/);
+assert.match(page, /mxprobe 20261227-28/);
+// Loss aggregate counts only carriers that answered: silent v6 anycast DNS
+// targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
+assert.match(page, /filter\(function\(e\)\{return e&&e\.ms!=null\}\)/);
+assert.match(page, /!e\|\|e\.ms==null\?'—':e\.loss\+'%'/);
 // Day track/badges visible on white glass + route row always 3 equal slots
 // + card compressed again (~377 admin).
 assert.match(page, /body\[data-mode="day"\] \.metric2 \.bar\{background:#a9c6da/);
