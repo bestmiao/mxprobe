@@ -170,3 +170,17 @@ try:
     assert agent.report_interval({"INTERVAL": "x"}) == 5
 finally:
     agent.is_gcp = _orig_gcp
+
+# IP stack: IPv6-only + shared IPv4 egress must not read as IPv4 host.
+assert agent.classify_ip_stack([("8.8.8.8", 24)], True) == "dual"
+assert agent.classify_ip_stack([("8.8.8.8", 24)], False) == "v4"
+assert agent.classify_ip_stack([("100.125.0.143", 32)], True) == "v6only"   # CGNAT shared egress
+assert agent.classify_ip_stack([("10.0.0.2", 24)], True) == "v6only"        # shared NAT egress
+assert agent.classify_ip_stack([("172.16.0.2", 32)], True) == "v6only"      # /32 egress
+assert agent.classify_ip_stack([("198.18.0.2", 30)], True) == "v6only"      # fake-ip/benchmarking
+assert agent.classify_ip_stack([], True) == "v6only"
+assert agent.classify_ip_stack([("172.31.0.5", 20)], True, cloud_nat=True) == "dual"  # AWS 1:1
+assert agent.classify_ip_stack([("10.128.0.5", 20)], False, cloud_nat=True) == "v4"   # GCP no v6
+assert agent.classify_ip_stack([("10.0.0.2", 24)], False) == "v4"           # NAT-only, v4 is all there is
+assert agent.ip_stack({"IP_STACK": "dual"}) == "dual"
+assert agent.ip_stack({"IP_STACK": "ipv6only"}) == "v6only"

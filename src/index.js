@@ -69,6 +69,16 @@ function sanitizeRoute(b) {
   return { ...(one || {}), ct, cu, cm, at: num(b.at) };
 }
 const hasRoute = b => { const r = sanitizeRoute(b); return !!(r.ct || r.cu || r.cm || r.label); };
+const sanitizeStack = v => ["dual", "v4", "v6only"].includes(v) ? v : "";
+function inferStack(ping) {
+  // Old agents: only-v6 ping means no native IPv4 was probed.
+  let v4 = false, v6 = false;
+  for (const k of ["ct", "cu", "cm"]) {
+    if (ping && ping[k] && ping[k].v4) v4 = true;
+    if (ping && ping[k] && ping[k].v6) v6 = true;
+  }
+  return v4 && v6 ? "dual" : v6 ? "v6only" : v4 ? "v4" : "";
+}
 const validExpiry = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
 // Visitor info from Cloudflare's own request data (cf object + headers),
 // piggybacked on /api/state so it costs no extra requests/quota.
@@ -110,6 +120,14 @@ export class Store {
       if (!id) return json({ error: "bad report" }, 400);
       const servers = await get("servers", {});
       const old = servers[id] || {};
+      let ping = b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {});
+      const ipStack = sanitizeStack(b.ipStack) || old.ipStack || inferStack(ping);
+      if (ipStack === "v6only") {
+        // Shared IPv4 egress measurements describe the provider NAT
+        // exit, not this host: drop stale v4 ping + route.
+        ping = JSON.parse(JSON.stringify(ping));
+        for (const k of ["ct", "cu", "cm"]) if (ping[k]) delete ping[k].v4;
+      }
       servers[id] = {
         id,
         name: old.customName || String(b.name || b.host || id).slice(0, 64),
@@ -135,8 +153,9 @@ export class Store {
         },
         uptime: num(b.uptime),
         reportInterval: Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
-        ping: b.ping && Object.keys(sanitizePing(b.ping)).length > 1 ? sanitizePing(b.ping) : (old.ping || {}),
-        route: b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {}),
+        ipStack,
+        ping,
+        route: ipStack === "v6only" ? {} : (b.route && hasRoute(b.route) ? sanitizeRoute(b.route) : (old.route || {})),
         expiry: validExpiry(old.expiry),
         at: Date.now(),
       };
@@ -173,7 +192,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-17 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-18 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -734,9 +753,15 @@ body[data-mode="day"].glass .theme-menu,body[data-mode="day"].glass .pop{backgro
 .latwrap{margin-top:16px;padding-top:16px}.lat-head{height:28px}.squares{margin-top:12px}
 .foot2{margin-top:16px;padding-top:16px}.foot-line{height:26px}
 @media(max-width:760px){.theme-menu{width:min(238px,86vw)}}
+.grid .card{transition:border-color .18s ease,box-shadow .18s ease}
+.grid .card:hover{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.85),0 0 22px rgba(56,189,248,.45)}
+.ip-pill.stack-dual{border-color:#a855f7;color:#d8b4fe;background:rgba(88,28,135,.35)}
+.ip-pill.stack-v6only{border-color:#2dd4bf;color:#5eead4;background:rgba(13,84,74,.35)}
+body[data-mode="day"] .ip-pill.stack-dual{color:#7e22ce;background:#f3e8ff}
+body[data-mode="day"] .ip-pill.stack-v6only{color:#0f766e;background:#ccfbf1}
 </style></head><body><div class="wrap" id="app"><div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">正在加载…</div></div></div>
 <script>
-var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV='v4';var HIST={};function setPingV(v){PINGV=v;render()}
+var app=document.getElementById('app');var S=null;var LOCKED=false;var ADMIN=false;var LIMIT_ID=null;var LIM=null;var PINGV={};var HIST={};function pingV(s){return PINGV[s.id]||(s.ipStack==='v6only'?'v6':'v4')}function setPingV(id,v){PINGV[id]=v;render()}function stackBadge(s){return s.ipStack==='dual'?'双栈':s.ipStack==='v6only'?'IPv6':'IPv4'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmt(n){n=+n||0;var u=['B','KB','MB','GB','TB'];var i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
 function rate(n){return fmt(n)+'/s'}
@@ -746,7 +771,7 @@ function gbText(n){var v=(+n||0)/1073741824;return (v>=100?Math.round(v):v.toFix
 function mbps(n){var v=(+n||0)*8/1000000;return (v>=100?Math.round(v):v.toFixed(1))+' Mbps'}
 function pingAgg(s,v){var vals=['cu','ct','cm'].map(function(k){return ((s.ping||{})[k]||{})[v]}).filter(Boolean);var ms=vals.filter(function(e){return e.ms!=null}).map(function(e){return e.ms});return{ms:ms.length?Math.min.apply(null,ms):null,loss:vals.length?vals.reduce(function(a,e){return a+e.loss},0)/vals.length:null}}
 function recordHistory(){(S.servers||[]).forEach(function(s){var h=HIST[s.id]||(HIST[s.id]=[]);if(!h.length||h[h.length-1].at!==s.at){var a4=pingAgg(s,'v4'),a6=pingAgg(s,'v6');h.push({at:s.at,ms4:a4.ms,loss4:a4.loss,ms6:a6.ms,loss6:a6.loss});if(h.length>60)h.splice(0,h.length-60)}})}
-function squares(id,kind){var key=kind+(PINGV==='v6'?'6':'4');var h=(HIST[id]||[]).slice(-24);var out='';for(var i=0;i<24;i++){var e=h[i-(24-h.length)];var c='';if(e&&e[key]!=null){var v=e[key];c=kind==='ms'?(v<=200?'g':v<=300?'y':'r'):(v<=0?'g':v<=10?'y':'r')}out+='<i class="'+c+'"></i>'}return '<div class="squares">'+out+'</div>'}
+function squares(id,kind,v){var key=kind+(v==='v6'?'6':'4');var h=(HIST[id]||[]).slice(-24);var out='';for(var i=0;i<24;i++){var e=h[i-(24-h.length)];var c='';if(e&&e[key]!=null){var v=e[key];c=kind==='ms'?(v<=200?'g':v<=300?'y':'r'):(v<=0?'g':v<=10?'y':'r')}out+='<i class="'+c+'"></i>'}return '<div class="squares">'+out+'</div>'}
 var ICON={
  cpu:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
  mem:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v3M12 17v3M17 17v3M7 11h.01M12 11h.01M17 11h.01"/></svg>',
@@ -790,20 +815,20 @@ function monthMetric(s){
 }
 function latCls(ms,loss){if(ms==null)return 'gray';if(loss>10||ms>300)return 'r';if(loss>0&&loss>5||ms>200)return 'y';return ''}
 function latSection(s,on){
- var agg=pingAgg(s,PINGV);
+ var v=pingV(s);var agg=pingAgg(s,v);
  var msTxt=agg.ms==null?'— ms':agg.ms+' ms';
  var lossTxt=agg.loss==null?'— %':agg.loss.toFixed(1)+' %';
  var names=[['cu','联通'],['ct','电信'],['cm','移动']];
  var rows=names.map(function(n){
-  var e=((s.ping||{})[n[0]]||{})[PINGV];
+  var e=((s.ping||{})[n[0]]||{})[v];
   return '<div class="prow2"><span class="pn">'+n[1]+'</span><span class="pms2">'+(!e?'—':e.ms==null?'不通':e.ms+' ms')+'</span><span class="pl2">'+(!e?'—':e.loss+'%')+'</span></div>';
  }).join('');
  var r=s.route||{};
  var routeTxt=['ct','cu','cm'].map(function(k){return r[k]?routeShort(r[k].label):null}).filter(Boolean).join(' · ');
  var pop='<div class="pop"><h4>近 1 小时平均延迟 · 最新探测</h4>'+rows+(routeTxt?'<div class="pop-route">回程线路：'+esc(routeTxt)+'</div>':'')+'</div>';
  return '<div class="latwrap" tabindex="0">'+pop+'<div class="dual">'
- +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms')+'</div>'
- +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss')+'</div>'
+ +'<div><div class="lat-head"><span class="lab">'+ICON.clock+'延迟</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+msTxt+'</span></div>'+squares(s.id,'ms',v)+'</div>'
+ +'<div><div class="lat-head"><span class="lab">'+ICON.loss+'丢包率</span><span class="lat-pill '+latCls(agg.ms,agg.loss||0)+'">'+lossTxt+'</span></div>'+squares(s.id,'loss',v)+'</div>'
  +'</div></div>';
 }
 function expiryText(s){
@@ -839,9 +864,9 @@ function routeRow(s,on){
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
- var other=PINGV==='v4'?'IPv6':'IPv4';
+ var v=pingV(s);var other=v==='v4'?'IPv6':'IPv4';var dual=s.ipStack==='dual';
  return '<div class="card"><div class="srv-head"'+(meta?' title="'+esc(meta)+'"':'')+'><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div>'
- +'<button class="ip-pill'+(on?'':' off')+'" onclick="setPingV(\\''+(PINGV==='v4'?'v6':'v4')+'\\')" title="切换 '+other+' 延迟">'+(PINGV==='v4'?'IPv4':'IPv6')+'</button>'
+ +'<button class="ip-pill stack-'+esc(s.ipStack||'v4')+(on?'':' off')+'"'+(dual?' onclick="setPingV(\\''+s.id+'\\',\\''+(v==='v4'?'v6':'v4')+'\\')" title="双栈 · 当前'+(v==='v4'?'IPv4':'IPv6')+'延迟，点击切换 '+other+'"':' title="'+stackBadge(s)+'"')+'>'+stackBadge(s)+'</button>'
  +'<div class="dot'+(on?'':' off')+'" title="'+(on?'在线':'离线')+'"></div></div>'
  +'<div class="card-body">'
  +routeRow(s,on)

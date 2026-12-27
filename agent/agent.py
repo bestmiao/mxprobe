@@ -85,6 +85,7 @@ def load_conf():
     conf.setdefault("TOKEN", os.environ.get("MXPROBE_TOKEN", ""))
     conf.setdefault("NAME", os.environ.get("MXPROBE_NAME", ""))
     conf.setdefault("INTERVAL", os.environ.get("MXPROBE_INTERVAL", ""))
+    conf.setdefault("IP_STACK", os.environ.get("MXPROBE_IP_STACK", ""))
     return conf
 
 
@@ -385,6 +386,95 @@ def _has_v6():
     return False
 
 
+def _local_v4_addrs():
+    """[(ip, prefixlen)] on real interfaces, via SIOCGIFADDR/NETMASK."""
+    try:
+        import fcntl
+    except ImportError:
+        return []
+    addrs = []
+    for _idx, name in socket.if_nameindex():
+        if name == "lo" or name.startswith(SKIP_IFACE):
+            continue
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                def ioctl(req):
+                    r = fcntl.ioctl(sock, req, struct.pack("256s", name.encode()[:15]))
+                    return socket.inet_ntoa(r[20:24])
+                ip, mask = ioctl(0x8915), ioctl(0x891B)  # SIOCGIFADDR, SIOCGIFNETMASK
+            plen = bin(struct.unpack("!I", socket.inet_aton(mask))[0]).count("1")
+            addrs.append((ip, plen))
+        except OSError:
+            continue
+    return addrs
+
+
+# Shared-egress-only ranges: CGNAT, benchmarking/fake-ip, IETF special.
+_EGRESS_NETS = [ipaddress.ip_network(n) for n in
+                ("100.64.0.0/10", "198.18.0.0/15", "192.0.0.0/24", "240.0.0.0/4")]
+
+
+def classify_ip_stack(v4_addrs, has_v6, cloud_nat=False):
+    """'dual' | 'v4' | 'v6only' from interface addresses.
+
+    IPv6-only VPS often get a provider IPv4 *egress* (shared NAT/CGNAT,
+    outbound only): a v4 default route exists and ping -4 answers, but
+    through the provider's NAT, so three-carrier v4 latency/loss and the
+    v4 return route describe the NAT exit, not this host. No public v4
+    address on any interface + global v6 therefore means v6only, unless
+    this is a big-cloud 1:1 NAT subnet (private addr, dedicated public
+    mapping, e.g. AWS/GCP) where v4 measurements are the host's own.
+    """
+    native = False
+    for ip, plen in v4_addrs:
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            continue
+        if addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_unspecified:
+            continue
+        if addr.is_global:
+            native = True
+        elif any(addr in net for net in _EGRESS_NETS):
+            pass  # shared egress, not this host's IPv4
+        elif plen >= 31:
+            pass  # /32 point-to-point shared egress
+        elif addr.is_private and cloud_nat:
+            native = True  # cloud 1:1 NAT: dedicated public IPv4
+        # else: private addr behind shared NAT egress
+    if has_v6 and not native:
+        return "v6only"
+    if native and has_v6:
+        return "dual"
+    return "v4"
+
+
+def _is_cloud_nat():
+    """Big-cloud DMI: private interface addr is a dedicated 1:1 public IPv4."""
+    for path in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name",
+                 "/sys/class/dmi/id/bios_vendor", "/sys/class/dmi/id/board_vendor",
+                 "/sys/devices/virtual/dmi/id/sys_vendor",
+                 "/sys/devices/virtual/dmi/id/product_name"):
+        try:
+            text = open(path).read().lower()
+        except OSError:
+            continue
+        if any(k in text for k in ("google", "amazon", "microsoft", "oracle",
+                                   "ibm", "alibaba", "tencent", "openstack")):
+            return True
+    return False
+
+
+def ip_stack(conf=None):
+    """Detected stack; IP_STACK=v6only|dual|v4 in conf overrides detection."""
+    override = str((conf or {}).get("IP_STACK") or "").strip().lower()
+    override = {"ipv6only": "v6only", "ipv6": "v6only", "6": "v6only",
+                "ipv4": "v4", "4": "v4"}.get(override, override)
+    if override in ("v6only", "dual", "v4"):
+        return override
+    return classify_ip_stack(_local_v4_addrs(), _has_v6(), _is_cloud_nat())
+
+
 def parse_ping(out):
     """Parse ping summary: {ms avg or None, loss %}."""
     m = re.search(r"(\d+(?:\.\d+)?)% packet loss", out)
@@ -413,7 +503,10 @@ def ping_loop():
     while True:
         try:
             result = {"at": int(time.time())}
-            v4, v6 = _has_v4(), _has_v6()
+            # v6only (shared IPv4 egress): v4 ping would measure the
+            # provider NAT exit, not this host -- probe v6 only.
+            v4 = _has_v4() and ip_stack(load_conf()) != "v6only"
+            v6 = _has_v6()
             jobs = []
             for key, targets in PING_TARGETS.items():
                 result[key] = {}
@@ -733,7 +826,9 @@ def route_check():
     unknown = {k: _route({"ct": "电信未知", "cu": "联通未知",
                            "cm": "移动未知"}[k], "unknown", 0)
                for k in PING_TARGETS}
-    if not _has_v4():
+    if not _has_v4() or ip_stack(load_conf()) == "v6only":
+        # No native IPv4: a v4 traceroute would classify the shared
+        # NAT egress path, not this host. Route stays unknown.
         return {**unknown, "at": at}
     per = {}
     for key, targets in PING_TARGETS.items():
@@ -855,6 +950,7 @@ def main():
             },
             "uptime": uptime,
             "reportInterval": interval,
+            "ipStack": ip_stack(conf),
             "ping": ping_snapshot(),
             "route": route_snapshot(),
         }

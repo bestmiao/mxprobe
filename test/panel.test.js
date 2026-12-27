@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-17/);
+assert.match(page, /mxprobe 20261227-18/);
 // Up/down values share one smaller size + fixed height (mockup 20261226q).
 assert.match(page, /\.rate-line b\{font-size:13px\}/); assert.match(page, /\.srv-head\{height:38px/); assert.match(page, /\.metric2\{height:42px/); assert.match(page, /font-variant-numeric:tabular-nums/); assert.match(page, /\.lat-pill\{width:54px/); assert.match(page, /\.srv-name\{display:flex;align-items:center/);
 assert.match(page, /mbps2/); assert.match(page, /cum-line/); assert.match(page, /\.metric2\{height:50px/); assert.match(page, /\.rate-line\{height:24px/); assert.match(page, /\.cum-line\{height:21px/);
@@ -228,5 +228,22 @@ assert.equal((await r.json()).servers.length, 0);
 r = await call("/api/logout", { method: "POST", headers: { cookie } });
 assert.equal(r.status, 200);
 assert.match(r.headers.get("set-cookie"), /Max-Age=0/);
+
+
+// Stack badge 双栈/IPv4/IPv6 + per-card latency version + hover glow.
+assert.match(page, /stackBadge/); assert.match(page, /双栈/);
+assert.match(page, /\.grid \.card:hover\{border-color:#38bdf8;box-shadow:0 0 0 1px/);
+assert.match(page, /pingV\(s\)/); assert.doesNotMatch(page, /var PINGV='v4'/);
+// v6only report: stale v4 ping + route (shared NAT egress) are dropped.
+await call("/api/report", { method: "POST", headers: { authorization: "Bearer test-token" },
+  body: JSON.stringify({ ...report, agentId: "v6only1", ipStack: "v6only",
+    ping: { at: 1, ct: { v4: { ms: 10, loss: 0 }, v6: { ms: 88, loss: 0 } } } }) });
+r = await call("/api/state", { headers: { cookie } });
+data = await r.json();
+const v6s = data.servers.find(x => x.id === "v6only1");
+assert.equal(v6s.ipStack, "v6only");
+assert.equal(v6s.ping.ct.v4, undefined);
+assert.equal(v6s.ping.ct.v6.ms, 88);
+assert.deepEqual(v6s.route, {});
 
 console.log("panel tests passed");
