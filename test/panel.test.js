@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261227-53/);
+assert.match(page, /mxprobe 20261228-1/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -222,7 +222,7 @@ assert.match(await r.text(), /https:\/\/probe\.example/);
 r = await call("/agent.py");
 const agentPy = await r.text();
 assert.match(agentPy, /MX probe agent/);
-assert.match(agentPy, /INTERVAL = 5/);
+assert.match(agentPy, /INTERVAL = 60/);
 assert.doesNotMatch(agentPy, /GCP_INTERVAL|def is_gcp/); // no GCP special case
 assert.match(agentPy, /"reportInterval": _probe/);
 assert.match(agentPy, /def three_net_enabled/); assert.match(agentPy, /"threeNet": bool\(_probe/); assert.match(agentPy, /apply_probe_directive/); assert.match(agentPy, /trace_hops6/); assert.match(agentPy, /origin6\.asn\.cymru\.com/);
@@ -470,3 +470,16 @@ assert.equal(geo.city, "Hong Kong"); assert.equal(geo.lat, 22.3); assert.equal(g
 }
 
 console.log("panel tests passed");
+
+// Default 60s report (20261228-1): no per-server setting needed --
+// the report response carries interval 60 when probeCfg.interval is
+// null, so existing 5s agents switch on their next report; an
+// explicit panel interval still wins. Rate is last-5s sample.
+assert.match(agentPy, /RATE_SAMPLE = 5/);
+assert.match(agentPy, /"rxRate": rx_rate/);
+r = await call("/api/report", { method: "POST",
+  headers: { authorization: "Bearer test-token" },
+  body: JSON.stringify({ ...report, agentId: "def60", reportInterval: 5 }) });
+assert.equal((await r.json()).probe.interval, 60); // existing 5s agent auto-switches
+r = await call("/api/state", { headers: { cookie } });
+assert.equal((await r.json()).servers.find(x => x.id === "def60").reportInterval, 60);

@@ -250,10 +250,10 @@ print("agent tests passed")
 # Report interval / three-net: same defaults on every host (no GCP
 # special case); explicit conf wins (clamped).
 assert not hasattr(agent, "is_gcp") and not hasattr(agent, "GCP_INTERVAL")
-assert agent.report_interval({}) == 5
+assert agent.report_interval({}) == 60
 assert agent.report_interval({"INTERVAL": "60"}) == 60
 assert agent.report_interval({"INTERVAL": "1"}) == 5
-assert agent.report_interval({"INTERVAL": "x"}) == 5
+assert agent.report_interval({"INTERVAL": "x"}) == 60
 assert agent.three_net_enabled({}) is True
 assert agent.three_net_enabled({"THREE_NET": "off"}) is False
 assert agent.three_net_enabled({"THREE_NET": "on"}) is True
@@ -273,10 +273,10 @@ assert agent.ip_stack({"IP_STACK": "dual"}) == "dual"
 assert agent.ip_stack({"IP_STACK": "ipv6only"}) == "v6only"
 
 
-# Panel toggles: auto defaults on + 5s for all hosts, panel override,
+# Panel toggles: auto defaults on + 60s for all hosts, panel override,
 # hard conf off.
 assert agent.apply_probe_directive({}, None) == {
-    "ping": True, "route": True, "traffic": True, "interval": 5}
+    "ping": True, "route": True, "traffic": True, "interval": 60}
 assert agent.apply_probe_directive(
     {}, {"ping": False, "route": False, "traffic": False, "interval": 60}) == {
     "ping": False, "route": False, "traffic": False, "interval": 60}

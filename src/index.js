@@ -34,8 +34,9 @@ function sanitizeLimit(b) {
     throttleMbps: Math.round(clamp(b.throttleMbps, 1, 10000, 10)),
   };
 }
+const DEFAULT_INTERVAL = 60; // quota: 6 hosts x 5s alone busts 100k/day
 function sanitizeProbeCfg(b) {
-  // Per-server panel toggles; null = auto (ping/route on, 5s, all hosts).
+  // Per-server panel toggles; null = auto (ping/route on, 60s, all hosts).
   b = b && typeof b === "object" ? b : {};
   const t = v => v === true ? true : v === false ? false : null;
   return {
@@ -166,8 +167,10 @@ export class Store {
       if (!id) return json({ error: "bad report" }, 400);
       const servers = await get("servers", {});
       const old = servers[id] || {};
-      // Panel toggles win over agent-reported state; null = agent auto
-      // (on + 5s). Off clears stale latency/route immediately.
+      // Panel toggles win over agent-reported state; null = auto
+      // (on + 60s default, sent in the response so existing agents
+      // switch on their next report -- no per-server setting, no
+      // rerun). Off clears stale latency/route immediately.
       const probeCfg = sanitizeProbeCfg(old.probeCfg);
       const pingEnabled = probeCfg.ping ?? (b.pingEnabled ?? b.threeNet) !== false;
       const routeEnabled = probeCfg.route ?? (b.routeEnabled ?? b.threeNet) !== false;
@@ -210,7 +213,7 @@ export class Store {
         },
         uptime: num(b.uptime),
         agentVer: String(b.agentVer || old.agentVer || "").slice(0, 32),
-        reportInterval: probeCfg.interval ?? Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, 5)),
+        reportInterval: probeCfg.interval ?? Math.max(DEFAULT_INTERVAL, Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, DEFAULT_INTERVAL))),
         ipStack,
         ping,
         threeNet,
@@ -239,7 +242,8 @@ export class Store {
       daily.peakRx = Math.max(daily.peakRx, fresh.reduce((a, x) => a + num(x.rxRate), 0));
       daily.peakTx = Math.max(daily.peakTx, fresh.reduce((a, x) => a + num(x.txRate), 0));
       await this.state.storage.put({ servers: kept, dailyStats: daily });
-      return json({ ok: true, limit: limitDirective(servers[id]), probe: probeCfg });
+      return json({ ok: true, limit: limitDirective(servers[id]),
+        probe: { ...probeCfg, interval: probeCfg.interval ?? DEFAULT_INTERVAL } });
     }
     if (url.pathname === "/servers" && req.method === "POST") {
       const b = await req.json();
@@ -263,7 +267,7 @@ export class Store {
           s.threeNet = s.pingEnabled || s.routeEnabled;
           if (!s.pingEnabled) s.ping = {};
           if (!s.routeEnabled) s.route = {};
-          if (s.probeCfg.interval) s.reportInterval = s.probeCfg.interval;
+          s.reportInterval = s.probeCfg.interval ?? DEFAULT_INTERVAL;
         }
       }
       else if (b.op === "rename") {
@@ -282,7 +286,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261227-53 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261228-1 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -2065,7 +2069,7 @@ function openSettings(id){
  var s=(S.servers||[]).find(function(x){return x.id===id});if(!s)return;
  LIMIT_ID=id;
  var cfg=s.probeCfg||{};
- var iv=cfg.interval||(s.reportInterval<=5?5:s.reportInterval<=20?20:60);
+ var iv=cfg.interval||60;
  SET={ping:cfg.ping!=null?cfg.ping:s.pingEnabled!==false,
       route:cfg.route!=null?cfg.route:s.routeEnabled!==false,
       traffic:cfg.traffic!=null?cfg.traffic:s.trafficStats!==false,

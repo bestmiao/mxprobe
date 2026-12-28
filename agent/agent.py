@@ -2,7 +2,7 @@
 """MX probe agent: panel toggles for ping/route/traffic/interval.
 
 Defaults for every host (no cloud-vendor special case): report every
-5s, three-net probing on. Panel settings (server settings modal)
+60s, three-net probing on. Panel settings (server settings modal)
 override via the report response directive; explicit INTERVAL /
 THREE_NET=off in conf still win.
 """
@@ -23,10 +23,11 @@ import threading
 import time
 import urllib.request
 
-AGENT_VER = "20261227-46"  # reported to panel; proves the agent updated
+AGENT_VER = "20261228-1"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
-INTERVAL = 5
+INTERVAL = 60
+RATE_SAMPLE = 5  # local net sampling; reported rate = last sample
 PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the report
 # ICMP ping to Shanxi provincial carrier DNS IPs (real in-province nodes).
 # Carrier websites sit on CDN anycast, so TCP to them reads near-node latency
@@ -143,7 +144,7 @@ def load_conf():
 
 
 def report_interval(conf):
-    """Seconds between reports: explicit INTERVAL conf wins; else 5."""
+    """Seconds between reports: explicit INTERVAL conf wins; else 60."""
     try:
         v = int(str(conf.get("INTERVAL") or "").strip())
         if v > 0:
@@ -176,7 +177,7 @@ def apply_probe_directive(conf, directive):
     """Resolve effective toggles: panel directive over auto defaults.
 
     directive: {ping, route, traffic, interval} with None = auto.
-    Auto: ping/route on + 5s on every host. Explicit conf
+    Auto: ping/route on + 60s on every host. Explicit conf
     INTERVAL wins for interval; THREE_NET=off hard-disables ping+route.
     Returns the resolved dict (also stored in the _probe global).
     """
@@ -1436,19 +1437,36 @@ def main():
     prev_net = net_bytes()
     prev_t = time.time()
     while True:
-        time.sleep(_probe.get("interval", INTERVAL))
+        # Report every interval (default 60s, quota), but sample the
+        # NIC every RATE_SAMPLE locally so the reported rate is the
+        # last few seconds, not a whole-interval average. The panel
+        # still only refreshes the value once per report.
+        interval = _probe.get("interval", INTERVAL)
+        deadline = time.time() + interval
+        drx = dtx = 0
+        rx_rate = tx_rate = 0
+        while True:
+            remain = deadline - time.time()
+            if remain <= 0:
+                break
+            time.sleep(min(RATE_SAMPLE, remain))
+            now = time.time()
+            dt = max(0.1, now - prev_t)
+            cur_net = net_bytes()
+            srx = max(0, cur_net[0] - prev_net[0])
+            stx = max(0, cur_net[1] - prev_net[1])
+            prev_net = cur_net
+            prev_t = now
+            drx += srx
+            dtx += stx
+            rx_rate = int(srx / dt)
+            tx_rate = int(stx / dt)
         now = time.time()
-        dt = max(0.1, now - prev_t)
         cur_cpu = cpu_times()
         total_d = cur_cpu[0] - prev_cpu[0]
         idle_d = cur_cpu[1] - prev_cpu[1]
         cpu = round(100.0 * (1 - idle_d / total_d), 1) if total_d > 0 else 0.0
         prev_cpu = cur_cpu
-        cur_net = net_bytes()
-        drx = max(0, cur_net[0] - prev_net[0])
-        dtx = max(0, cur_net[1] - prev_net[1])
-        prev_net = cur_net
-        prev_t = now
         if state.get("month") != month_key():
             state.update({"month": month_key(), "rx": 0, "tx": 0})
         state["rx"] = int(state.get("rx", 0)) + drx
@@ -1493,8 +1511,8 @@ def main():
             "memUsed": mem_used,
             "diskTotal": disk_total,
             "diskUsed": disk_used,
-            "rxRate": int(drx / dt),
-            "txRate": int(dtx / dt),
+            "rxRate": rx_rate,
+            "txRate": tx_rate,
             "monthRx": state["rx"],
             "monthTx": state["tx"],
             "periodRx": state["periodRx"],
