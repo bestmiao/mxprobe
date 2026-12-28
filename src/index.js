@@ -36,12 +36,16 @@ function sanitizeLimit(b) {
 }
 const DEFAULT_INTERVAL = 60; // quota: 6 hosts x 5s alone busts 100k/day
 function sanitizeProbeCfg(b) {
-  // Per-server panel toggles; null = auto (ping/route on, 60s, all hosts).
+  // Per-server panel toggles; null = auto (ping/route on, all hosts).
+  // Full report is always 60s (quota): realtime speed streams over
+  // the watch WebSocket while the panel is open, so a 5s/20s report
+  // interval is neither needed nor offered. Any stored 5/20 from
+  // before is dropped back to 60 here.
   b = b && typeof b === "object" ? b : {};
   const t = v => v === true ? true : v === false ? false : null;
   return {
     ping: t(b.ping), route: t(b.route), traffic: t(b.traffic),
-    interval: [5, 20, 60].includes(Number(b.interval)) ? Number(b.interval) : null,
+    interval: null,
   };
 }
 function sanitizePing(b) {
@@ -152,10 +156,87 @@ function sanitizeDaily(b) {
 }
 
 export class Store {
-  constructor(state) { this.state = state; }
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    // Idle agent keepalive answered without waking the DO (quota).
+    try {
+      state.setWebSocketAutoResponse(
+        new WebSocketRequestResponsePair("ping", "pong"));
+    } catch (e) { /* older runtime: ping wakes us, still correct */ }
+  }
+  // Watch mode: agents stream rates every 2s ONLY while a panel page
+  // is connected. Socket frames are not Workers requests and rate
+  // frames are broadcast from memory -- never storage.put -- so
+  // realtime speed burns neither request nor rows_written quota.
+  sockets(tag) {
+    try { return this.state.getWebSockets(tag); } catch (e) { return []; }
+  }
+  viewers() { return this.sockets("viewer").filter(w => w.readyState === 1); }
+  agents() { return this.sockets("agent").filter(w => w.readyState === 1); }
+  tellAgents(on) {
+    const m = JSON.stringify({ type: "watch", on });
+    for (const w of this.agents()) { try { w.send(m); } catch (e) {} }
+  }
+  broadcast(make) {
+    for (const w of this.viewers()) {
+      let att = {};
+      try { att = w.deserializeAttachment() || {}; } catch (e) {}
+      try { w.send(JSON.stringify(make(!!att.admin))); } catch (e) {}
+    }
+  }
+  async acceptLive(req, role) {
+    if (req.headers.get("Upgrade") !== "websocket")
+      return new Response("expected websocket", { status: 426 });
+    const pair = new WebSocketPair();
+    const [client, server] = [pair[0], pair[1]];
+    const id = String(req.headers.get("x-agent-id") || "").slice(0, 64);
+    if (role === "agent") {
+      if (!id) return new Response("bad agent", { status: 400 });
+      // One socket per agent: a reconnect replaces the stale one.
+      for (const w of this.agents()) {
+        let att = {};
+        try { att = w.deserializeAttachment() || {}; } catch (e) {}
+        if (att.id === id) { try { w.close(1000, "replaced"); } catch (e) {} }
+      }
+    }
+    this.state.acceptWebSocket(server, [role]);
+    server.serializeAttachment(role === "agent"
+      ? { role, id }
+      : { role, admin: this.env ? await authed(req, this.env) : false });
+    if (role === "viewer") this.tellAgents(true);
+    else if (this.viewers().length)
+      try { server.send(JSON.stringify({ type: "watch", on: true })); } catch (e) {}
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  webSocketMessage(ws, msg) {
+    let att = {};
+    try { att = ws.deserializeAttachment() || {}; } catch (e) {}
+    if (att.role !== "agent" || typeof msg !== "string") return;
+    let d;
+    try { d = JSON.parse(msg); } catch (e) { return; }
+    if (!d || d.type !== "rate" || String(d.id || "") !== att.id) return;
+    const rate = {
+      type: "rate", id: att.id,
+      rxRate: num(d.rxRate), txRate: num(d.txRate),
+      cpu: Math.min(100, num(d.cpu)), memUsed: num(d.memUsed),
+      at: Date.now(),
+    };
+    this.broadcast(() => rate);
+  }
+  webSocketClose(ws) {
+    let att = {};
+    try { att = ws.deserializeAttachment() || {}; } catch (e) {}
+    if (att.role === "viewer" &&
+        !this.viewers().some(w => w !== ws))
+      this.tellAgents(false);
+  }
+  webSocketError(ws) { this.webSocketClose(ws); }
   async fetch(req) {
     const url = new URL(req.url);
     const get = async (k, d) => (await this.state.storage.get(k)) ?? d;
+    if (url.pathname === "/api/live") return this.acceptLive(req, "viewer");
+    if (url.pathname === "/api/agent-live") return this.acceptLive(req, "agent");
     if (url.pathname === "/servers" && req.method === "GET") {
       const servers = await get("servers", {});
       return json({ servers: Object.values(servers).sort((a, b) => String(a.name).localeCompare(String(b.name), "zh")),
@@ -242,6 +323,14 @@ export class Store {
       daily.peakRx = Math.max(daily.peakRx, fresh.reduce((a, x) => a + num(x.rxRate), 0));
       daily.peakTx = Math.max(daily.peakTx, fresh.reduce((a, x) => a + num(x.txRate), 0));
       await this.state.storage.put({ servers: kept, dailyStats: daily });
+      if (this.viewers().length) {
+        const freshSrv = servers[id];
+        this.broadcast(admin => {
+          const srv = { ...freshSrv };
+          if (!admin) delete srv.ip;
+          return { type: "server", server: srv, dailyStats: daily };
+        });
+      }
       return json({ ok: true, limit: limitDirective(servers[id]),
         probe: { ...probeCfg, interval: probeCfg.interval ?? DEFAULT_INTERVAL } });
     }
@@ -275,6 +364,7 @@ export class Store {
         if (s.customName) s.name = s.customName;
       } else return json({ error: "bad op" }, 400);
       await this.state.storage.put("servers", servers);
+      this.broadcast(() => ({ type: "reload" }));
       return json({ ok: true });
     }
     return json({ error: "not found" }, 404);
@@ -286,7 +376,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261228-1 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261228-2 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1502,9 +1592,9 @@ function flag(r){var m=String(r||'').trim().match(/([A-Za-z]{2})$/);if(!m)return
 async function api(p,m,b){var r=await fetch(p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401){lock();throw new Error('未登录')}var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||('请求失败 '+r.status));return d}
 function lock(){if(LOCKED&&document.getElementById('pw'))return;LOCKED=true;var w=document.createElement('div');w.id='lockwrap';w.innerHTML='<section class="loginCard"><button class="loginClose" onclick="closeLock()" aria-label="关闭">✕</button><div class="loginHead"><div class="logo">MX</div><h2>MX 探针</h2></div><h3>输入密码</h3><input id="pw" type="password" placeholder="访问密码" autocomplete="current-password" onkeydown="if(event.key===\\'Enter\\')login()"><button class="loginBtn" onclick="login()">进入</button><p class="loginMsg" id="loginMsg"></p></section>';w.onclick=function(e){if(e.target===w)closeLock()};document.body.appendChild(w);var el=document.getElementById('pw');if(el)el.focus()}
 function closeLock(){LOCKED=false;var w=document.getElementById('lockwrap');if(w)w.remove()}
-async function login(){var pw=document.getElementById('pw'),msg=document.getElementById('loginMsg');if(!pw.value){msg.textContent='请输入密码';pw.focus();return}var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw.value})});if(r.ok){closeLock();load()}else{msg.textContent='密码不对';pw.select()}}
+async function login(){var pw=document.getElementById('pw'),msg=document.getElementById('loginMsg');if(!pw.value){msg.textContent='请输入密码';pw.focus();return}var r=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pw:pw.value})});if(r.ok){closeLock();liveReconnect();load()}else{msg.textContent='密码不对';pw.select()}}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&LOCKED)closeLock()});
-async function logout(){await fetch('/api/logout',{method:'POST'});load()}
+async function logout(){await fetch('/api/logout',{method:'POST'});liveReconnect();load()}
 async function load(){if(LOCKED||LIMIT_ID)return;try{S=await api('/api/state');ADMIN=!!S.admin;recordHistory();render()}catch(e){if(!S)app.innerHTML='<div class="head"><div class="logo">MX</div><div class="hosted"><span class="cloud">☁</span>托管于 <b>Cloudflare Workers</b></div><div class="sub">加载失败，正在重试…</div></div>'}}
 function limitUsed(s){var l=s.limit||{};var rx=s.periodRx!=null?s.periodRx:s.monthRx,tx=s.periodTx!=null?s.periodTx:s.monthTx;return l.mode==='max'?Math.max(rx,tx):l.mode==='tx'?tx:rx+tx}
 function metric2(icon,label,value,p,detail,cls,title){
@@ -1584,7 +1674,7 @@ function routeRow(s,on){
 function card(s){
  var on=online(s);
  var meta=[s.os,ADMIN?s.ip:''].filter(Boolean).join(' · ');
- return '<div class="card"><div class="srv-head"'+(meta?' title="'+esc(meta)+'"':'')+'><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div>'
+ return '<div class="card" data-sid="'+esc(s.id)+'"><div class="srv-head"'+(meta?' title="'+esc(meta)+'"':'')+'><div class="srv-name">'+flag(s.region)+esc(s.name)+'</div>'
  +'<button class="ip-pill stack-'+esc(s.ipStack||'v4')+(on?'':' off')+'" title="'+stackBadge(s)+'">'+stackBadge(s)+'</button>'
  +'<div class="dot'+(on?'':' off')+'" title="'+(on?'在线':'离线')+'"></div></div>'
  +'<div class="card-body">'
@@ -1596,8 +1686,8 @@ function card(s){
  +metric2(ICON.disk,'硬盘',pctText(pct(s.diskUsed,s.diskTotal)),pct(s.diskUsed,s.diskTotal),'合计 '+gbText(s.diskUsed)+' / '+gbText(s.diskTotal))
  +monthMetric(s)
  +'</div>'
- +'<div class="rates dual"><div><div class="rate-line"><span class="arr">'+ICON.down+'</span><b>'+(s.trafficStats===false?'—':mbps2(s.rxRate))+'</b></div><div class="cum-line"><span>'+ICON.cloudDown+'</span><b>'+(s.trafficStats===false?'—':fmt(s.monthRx))+'</b></div></div>'
- +'<div><div class="rate-line"><span class="arr">'+ICON.up+'</span><b>'+(s.trafficStats===false?'—':mbps2(s.txRate))+'</b></div><div class="cum-line"><span>'+ICON.cloudUp+'</span><b>'+(s.trafficStats===false?'—':fmt(s.monthTx))+'</b></div></div></div>'
+ +'<div class="rates dual"><div><div class="rate-line"><span class="arr">'+ICON.down+'</span><b data-live="rx">'+(s.trafficStats===false?'—':mbps2(s.rxRate))+'</b></div><div class="cum-line"><span>'+ICON.cloudDown+'</span><b>'+(s.trafficStats===false?'—':fmt(s.monthRx))+'</b></div></div>'
+ +'<div><div class="rate-line"><span class="arr">'+ICON.up+'</span><b data-live="tx">'+(s.trafficStats===false?'—':mbps2(s.txRate))+'</b></div><div class="cum-line"><span>'+ICON.cloudUp+'</span><b>'+(s.trafficStats===false?'—':fmt(s.monthTx))+'</b></div></div></div>'
  +latSection(s,on)
  +'<div class="foot2 dual"><div class="foot-line"><span class="lab">'+ICON.cal+'到期</span><b>'+expiryText(s)+'</b></div>'
  +'<div class="foot-line"><span class="lab">'+ICON.clock+(on?'在线':'离线')+'</span><b class="'+(on?'on':'off')+'">'+(on?uptimeShort(s.uptime):'—')+'</b></div></div>'
@@ -1666,8 +1756,8 @@ function sparkSvg(key){
   +'<polyline points="'+pts+'" fill="none" stroke="#778391" stroke-width="1.6" vector-effect="non-scaling-stroke"/>'
   +'<circle cx="'+last[0]+'" cy="'+last[1]+'" r="2" fill="#525d6a"/></svg>';
 }
-function topStat(icon,label,value,extra){
- return '<div class="top-stat"><span>'+label+'</span><span class="ts-ic">'+icon+'</span><b>'+value+'</b>'+extra+'</div>';
+function topStat(icon,label,value,extra,live){
+ return '<div class="top-stat"><span>'+label+'</span><span class="ts-ic">'+icon+'</span><b'+(live?' data-live="'+live+'"':'')+'>'+value+'</b>'+extra+'</div>';
 }
 function topPanel(list,on){
  var sum=function(f){return list.reduce(function(a,s){return a+f(s)},0)};
@@ -1694,8 +1784,8 @@ function topPanel(list,on){
  var statsHtml=
   topStat(ICON.mem,'内存用量',Math.round(pct(memU,memT))+'%',usage(memU,memT))
   +topStat(ICON.disk,'硬盘用量',Math.round(pct(diskU,diskT))+'%',usage(diskU,diskT))
-  +topStat(ICON.down,'实时下行',mbps(rxNow),'<div class="ts-spark">'+sparkSvg('rx')+'<span class="ts-peak">峰值 '+mbps(peakRx)+'</span></div>')
-  +topStat(ICON.up,'实时上行',mbps(txNow),'<div class="ts-spark">'+sparkSvg('tx')+'<span class="ts-peak">峰值 '+mbps(peakTx)+'</span></div>')
+  +topStat(ICON.down,'实时下行',mbps(rxNow),'<div class="ts-spark"><span data-live="spark-rx">'+sparkSvg('rx')+'</span><span class="ts-peak" data-live="peak-rx">峰值 '+mbps(peakRx)+'</span></div>','top-rx')
+  +topStat(ICON.up,'实时上行',mbps(txNow),'<div class="ts-spark"><span data-live="spark-tx">'+sparkSvg('tx')+'</span><span class="ts-peak" data-live="peak-tx">峰值 '+mbps(peakTx)+'</span></div>','top-tx')
   +topStat(ICON.layers,'累计流量',fmt(cumRx+cumTx),split(cumRx,cumTx))
   +topStat(ICON.cal,'本月流量',fmt(perRx+perTx),split(perRx,perTx));
  var latVals=on.map(function(s){return pingAgg(s,pingV(s))}).filter(function(a){return a.ms!=null});
@@ -2060,7 +2150,6 @@ function closeLimit(){LIMIT_ID=null;LIM=null;SET=null;var w=document.getElementB
 async function copyCmd(btn,kind){var t=kind==='uninstall'?S.uninstall:S.install;var label=btn.textContent;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent=label},1500)}
 var SET=null;
 function setSwitch(k){SET[k]=!SET[k];document.getElementById('set-sw-'+k).className='switch'+(SET[k]?' on':'')}
-function setIntervalSeg(v){SET.interval=v;[5,20,60].forEach(function(x){document.getElementById('set-iv-'+x).className=x===v?'on':''})}
 function switchRow(k,label,desc){
  return '<div class="switch-row" title="'+esc(desc)+'"><span>'+label+'</span>'
  +'<button type="button" id="set-sw-'+k+'" class="switch'+(SET[k]?' on':'')+'" onclick="setSwitch(\\''+k+'\\')"><i></i></button></div>';
@@ -2069,11 +2158,9 @@ function openSettings(id){
  var s=(S.servers||[]).find(function(x){return x.id===id});if(!s)return;
  LIMIT_ID=id;
  var cfg=s.probeCfg||{};
- var iv=cfg.interval||60;
  SET={ping:cfg.ping!=null?cfg.ping:s.pingEnabled!==false,
       route:cfg.route!=null?cfg.route:s.routeEnabled!==false,
-      traffic:cfg.traffic!=null?cfg.traffic:s.trafficStats!==false,
-      interval:iv};
+      traffic:cfg.traffic!=null?cfg.traffic:s.trafficStats!==false};
  var l=s.limit||{};
  LIM={enabled:!!l.enabled,gb:l.gb||180,mode:l.mode||'both',resetDay:l.resetDay||1,warn:l.warn||'80,90',action:l.action||'remind',throttleMbps:l.throttleMbps||10};
  var days='';for(var d=1;d<=28;d++)days+='<option value="'+d+'"'+(d===LIM.resetDay?' selected':'')+'>每月 '+d+' 日</option>';
@@ -2084,9 +2171,7 @@ function openSettings(id){
  +switchRow('ping','三网延迟 · 丢包','关了不测延迟，省流量')
  +switchRow('route','回程线路','安装后测一次，之后每月测一次')
  +switchRow('traffic','流量统计','关了速率和本月流量显示 —')
- +'<div class="set-row"><span class="set-lab">上报间隔</span><div class="set-ctl"><div class="seg">'
- +[5,20,60].map(function(x){return '<button type="button" id="set-iv-'+x+'" class="'+(iv===x?'on':'')+'" onclick="setIntervalSeg('+x+')">'+(x===60?'1 分钟':x+' 秒')+'</button>'}).join('')
- +'</div></div></div></div>'
+ +'</div>'
  +'<div class="set-sec"><div class="set-sec-head"><h3>流量限制</h3><button type="button" id="lim-switch" class="switch'+(LIM.enabled?' on':'')+'" onclick="toggleLimit()"><i></i></button></div>'
  +'<div class="set-row"><span class="set-lab">每月上限</span><div class="set-ctl set-unit"><input id="lim-gb" type="number" min="0.1" step="any" value="'+LIM.gb+'"><span>GB</span></div></div>'
  +'<div class="set-row"><span class="set-lab">计数方式</span><div class="set-ctl">'+segHtml('mode',[['both','双向合计'],['max','单向取大'],['tx','只算上传']],LIM.mode)+'</div></div>'
@@ -2107,12 +2192,81 @@ async function saveSettings(){
  LIM.throttleMbps=parseInt(document.getElementById('lim-mbps').value,10)||10;
  if(LIM.enabled&&LIM.action==='shutdown'&&!confirm('流量用完后自动关机，关机后需要手动开机，确定？'))return;
  await api('/api/servers','POST',{op:'settings',id:LIMIT_ID,name:name,expiry:expiry,
-   probeCfg:{ping:SET.ping,route:SET.route,traffic:SET.traffic,interval:SET.interval},limit:LIM});
+   probeCfg:{ping:SET.ping,route:SET.route,traffic:SET.traffic},limit:LIM});
  closeLimit();
 }
 async function renameSrv(id){var s=(S.servers||[]).find(function(x){return x.id===id});var name=prompt('服务器名称',s?s.name:'');if(name===null||!name.trim())return;await api('/api/servers','POST',{op:'rename',id:id,name:name.trim()});load()}
 async function delSrv(id){if(!confirm('删除这台服务器？探针还在上报的话会重新出现。'))return;await api('/api/servers','POST',{op:'delete',id:id});load()}
-load();setInterval(load,5000);
+/* Live watch socket (20261228-2): while this page is open and
+   visible, agents stream rates every 2s over WebSocket and the DO
+   broadcasts them -- no polling, no storage writes, ~no quota.
+   Rate frames patch only the rate numbers (no full render, so hover
+   popups and globe drag are not interrupted). Full reports (60s)
+   arrive as server frames. Hidden tab closes the socket, which
+   switches agents back to quiet 60s reporting. */
+var LIVE=null;var LIVE_RETRY=2000;var LIVE_OPENED=false;var LIVE_HIST_AT=0;
+function liveSet(sel,txt){var el=document.querySelector(sel);if(el)el.textContent=txt}
+function livePatchRate(d){
+ if(!S)return;
+ var s=(S.servers||[]).find(function(x){return x.id===d.id});if(!s)return;
+ s.rxRate=d.rxRate;s.txRate=d.txRate;
+ if(d.cpu!=null)s.cpu=d.cpu;
+ if(d.memUsed)s.memUsed=d.memUsed;
+ s.at=d.at||Date.now();
+ var card=document.querySelector('[data-sid="'+s.id+'"]');
+ if(card){
+  var rx=card.querySelector('[data-live="rx"]'),tx=card.querySelector('[data-live="tx"]');
+  if(rx)rx.textContent=s.trafficStats===false?'—':mbps2(s.rxRate);
+  if(tx)tx.textContent=s.trafficStats===false?'—':mbps2(s.txRate);
+ }
+ var rxNow=0,txNow=0;
+ (S.servers||[]).forEach(function(x){if(online(x)&&x.trafficStats!==false){rxNow+=x.rxRate||0;txNow+=x.txRate||0}});
+ liveSet('[data-live="top-rx"]',mbps(rxNow));
+ liveSet('[data-live="top-tx"]',mbps(txNow));
+ var now=Date.now();
+ if(now-LIVE_HIST_AT>=1800){
+  LIVE_HIST_AT=now;
+  RATE_HIST.push({rx:rxNow,tx:txNow});
+  if(RATE_HIST.length>60)RATE_HIST.splice(0,RATE_HIST.length-60);
+  var daily=(S&&S.dailyStats)||{};
+  var peakRx=Math.max(daily.peakRx||0,Math.max.apply(null,RATE_HIST.map(function(e){return e.rx}).concat([0])));
+  var peakTx=Math.max(daily.peakTx||0,Math.max.apply(null,RATE_HIST.map(function(e){return e.tx}).concat([0])));
+  var sr=document.querySelector('[data-live="spark-rx"]'),st=document.querySelector('[data-live="spark-tx"]');
+  if(sr)sr.innerHTML=sparkSvg('rx');
+  if(st)st.innerHTML=sparkSvg('tx');
+  liveSet('[data-live="peak-rx"]','峰值 '+mbps(peakRx));
+  liveSet('[data-live="peak-tx"]','峰值 '+mbps(peakTx));
+ }
+}
+function liveMsg(e){
+ var d;try{d=JSON.parse(e.data)}catch(err){return}
+ if(d.type==='rate')livePatchRate(d);
+ else if(d.type==='server'&&S){
+  var i=(S.servers||[]).findIndex(function(x){return x.id===d.server.id});
+  if(i>=0)S.servers[i]=d.server;else S.servers.push(d.server);
+  if(d.dailyStats)S.dailyStats=d.dailyStats;
+  if(!LIMIT_ID&&!LOCKED){recordHistory();render()}
+ }
+ else if(d.type==='reload')load();
+}
+function liveReconnect(){LIVE_RETRY=10;if(LIVE)LIVE.close();else connectLive()}
+function connectLive(){
+ if(document.hidden)return;
+ if(LIVE&&(LIVE.readyState===0||LIVE.readyState===1))return;
+ var proto=location.protocol==='https:'?'wss:':'ws:';
+ LIVE=new WebSocket(proto+'//'+location.host+'/api/live');
+ LIVE.onopen=function(){LIVE_RETRY=2000;if(LIVE_OPENED)load();LIVE_OPENED=true};
+ LIVE.onmessage=liveMsg;
+ LIVE.onclose=function(){LIVE=null;if(!S)load();setTimeout(connectLive,LIVE_RETRY);LIVE_RETRY=Math.min(30000,LIVE_RETRY*2)};
+ LIVE.onerror=function(){try{LIVE.close()}catch(e){}};
+}
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){
+  if(LIVE){var w=LIVE;LIVE=null;w.onclose=null;try{w.close()}catch(e){}}
+ }else{load();connectLive()}
+});
+load();connectLive();
+setInterval(function(){if(!LIVE||LIVE.readyState!==1)load()},60000);
 </script></body></html>`;
 
 export default {
@@ -2129,6 +2283,17 @@ export default {
         headers: { "content-type": "application/json",
                    "set-cookie": `mxprobe_auth=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000` },
       });
+    }
+    if (p === "/api/live" && req.method === "GET") {
+      // Panel page socket: presence of a viewer switches agents to
+      // watch mode (2s rate frames). Original upgrade request goes
+      // straight to the DO, which checks the admin cookie itself
+      // and filters IPs per viewer.
+      return store(env).fetch(req);
+    }
+    if (p === "/api/agent-live" && req.method === "GET") {
+      if (!agentAuthed(req, env)) return json({ error: "unauthorized" }, 401);
+      return store(env).fetch(req);
     }
     if (p === "/api/report" && req.method === "POST") {
       if (!agentAuthed(req, env)) return json({ error: "unauthorized" }, 401);

@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261228-1/);
+assert.match(page, /mxprobe 20261228-2/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -63,7 +63,7 @@ assert.match(page, /\.grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/
 // Reference-sized cards (~600x485 admin) + hidden page scrollbar (wheel still scrolls).
 assert.match(page, /\.wrap\{max-width:1880px/); assert.match(page, /\.srv-head\{height:50px;flex:0 0 50px/); assert.match(page, /\.metric2\{height:64px;flex:0 0 64px/); assert.match(page, /\.card-body\{padding:16px 18px\}/); assert.match(page, /\.route-row\{height:24px;flex:0 0 24px;margin:0 0 12px\}/);
 assert.match(page, /\.srv-head\{height:48px;flex:0 0 48px/); assert.match(page, /\.metric2\{height:56px;flex:0 0 56px/); // compressed ~434 admin
-assert.match(page, /三网延迟 · 丢包/); assert.match(page, /上报间隔/); assert.match(page, /1 分钟/); assert.match(page, /probeCfg/);
+assert.match(page, /三网延迟 · 丢包/); assert.doesNotMatch(page, /上报间隔/); assert.match(page, /probeCfg/);
 assert.match(page, /scrollbar-width:none/); assert.match(page, /::-webkit-scrollbar\{width:0/); assert.match(page, /body\{overflow-y:auto\}/);
 assert.match(page, /days>3650\?'长期'/);
 // Day/night icon-only toggle (20261227-41): sun/moon segmented control,
@@ -98,10 +98,14 @@ new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 // password being typed. lock() is idempotent and load() stops while locked.
 assert.match(page, /if\(LOCKED&&document\.getElementById\('pw'\)\)return/);
 assert.match(page, /async function load\(\)\{if\(LOCKED\|\|LIMIT_ID\)return;/);
-assert.match(page, /closeLock\(\);load\(\)/);
-// 5-second cadence: page polls every 5s; online window follows the
-// agent's report interval (5s -> 20s, GCP 60s -> 130s, no offline flap).
-assert.match(page, /setInterval\(load,5000\)/);
+assert.match(page, /closeLock\(\);liveReconnect\(\);load\(\)/);
+// Live watch socket (20261228-2): no 5s polling; rates stream over
+// WebSocket while the page is open+visible, patching only rate
+// numbers. Online window follows the 60s report interval.
+assert.doesNotMatch(page, /setInterval\(load,5000\)/);
+assert.match(page, /connectLive/); assert.match(page, /\/api\/live/);
+assert.match(page, /visibilitychange/); assert.match(page, /data-live="rx"/);
+assert.match(page, /data-live="top-rx"/); assert.match(page, /livePatchRate/);
 assert.match(page, /s\.reportInterval\|\|5/);
 assert.match(page, /Math\.max\(20000,\(iv\*2\+10\)\*1000\)/);
 // Default view is the public probe; management (rename/delete/install) is admin-only.
@@ -422,13 +426,13 @@ r = await call("/api/report", { method: "POST", headers: { authorization: "Beare
   body: JSON.stringify({ ...report, agentId: "gcp1", threeNet: true,
     ping: { at: 2, ct: { v4: { ms: 50, loss: 0 } } } }) });
 data = await r.json();
-assert.deepEqual(data.probe, { ping: false, route: true, traffic: false, interval: 20 });
+assert.deepEqual(data.probe, { ping: false, route: true, traffic: false, interval: 60 }); // stored 20s dropped: always 60s + watch
 r = await call("/api/state", { headers: { cookie } }); data = await r.json();
 const tg = data.servers.find(x => x.id === "gcp1");
 assert.equal(tg.pingEnabled, false); assert.deepEqual(tg.ping, {});
 assert.equal(tg.routeEnabled, true); assert.equal(tg.trafficStats, false);
 assert.equal(tg.limit.enabled, true); assert.equal(tg.limit.mode, "tx"); // merged save
-assert.equal(tg.reportInterval, 20);
+assert.equal(tg.reportInterval, 60);
 
 // v6only route measured over IPv6 is kept (not dropped as NAT egress).
 await call("/api/report", { method: "POST", headers: { authorization: "Bearer " + "test-token" },
@@ -471,11 +475,12 @@ assert.equal(geo.city, "Hong Kong"); assert.equal(geo.lat, 22.3); assert.equal(g
 
 console.log("panel tests passed");
 
-// Default 60s report (20261228-1): no per-server setting needed --
-// the report response carries interval 60 when probeCfg.interval is
-// null, so existing 5s agents switch on their next report; an
-// explicit panel interval still wins. Rate is last-5s sample.
-assert.match(agentPy, /RATE_SAMPLE = 5/);
+// Default 60s report + watch-mode realtime (20261228-2): report
+// response carries interval 60, so existing 5s agents switch on
+// their next report; rates stream every 2s only while watched.
+assert.match(agentPy, /LIVE_SAMPLE = 2/);
+assert.match(agentPy, /live_loop/); assert.match(agentPy, /\/api\/agent-live/);
+assert.match(agentPy, /"type": "rate"/);
 assert.match(agentPy, /"rxRate": rx_rate/);
 r = await call("/api/report", { method: "POST",
   headers: { authorization: "Bearer test-token" },
@@ -483,3 +488,35 @@ r = await call("/api/report", { method: "POST",
 assert.equal((await r.json()).probe.interval, 60); // existing 5s agent auto-switches
 r = await call("/api/state", { headers: { cookie } });
 assert.equal((await r.json()).servers.find(x => x.id === "def60").reportInterval, 60);
+
+// Watch mode: rate frames broadcast to viewers with NO storage write
+// (quota), wrong-agent frames dropped, last viewer leaving turns
+// agents back to quiet.
+{
+  const storage = new FakeStorage();
+  let puts = 0;
+  const origPut = storage.put.bind(storage);
+  storage.put = async (...a) => { puts++; return origPut(...a); };
+  const st = new Store({ storage });
+  const mk = (att) => ({ readyState: 1, sent: [], att,
+    send(m) { this.sent.push(JSON.parse(m)); },
+    deserializeAttachment() { return this.att; } });
+  const viewer = mk({ role: "viewer", admin: false });
+  const agentSock = mk({ role: "agent", id: "a1" });
+  st.sockets = (tag) => tag === "viewer" ? [viewer] : [agentSock];
+  st.webSocketMessage(agentSock, JSON.stringify(
+    { type: "rate", id: "a1", rxRate: 123, txRate: 45, cpu: 9, memUsed: 7 }));
+  assert.equal(viewer.sent.length, 1);
+  assert.equal(viewer.sent[0].rxRate, 123);
+  assert.equal(puts, 0); // rate frames never touch storage
+  st.webSocketMessage(agentSock, JSON.stringify(
+    { type: "rate", id: "other", rxRate: 1, txRate: 1 }));
+  assert.equal(viewer.sent.length, 1); // spoofed id dropped
+  viewer.readyState = 3;
+  st.webSocketClose(viewer);
+  assert.deepEqual(agentSock.sent, [{ type: "watch", on: false }]);
+  // Agent socket needs the token; viewer socket is public like state.
+  r = await call("/api/agent-live");
+  assert.equal(r.status, 401);
+}
+console.log("live watch tests passed");

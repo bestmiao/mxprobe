@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""MX probe agent: panel toggles for ping/route/traffic/interval.
+"""MX probe agent: panel toggles for ping/route/traffic.
 
-Defaults for every host (no cloud-vendor special case): report every
-60s, three-net probing on. Panel settings (server settings modal)
-override via the report response directive; explicit INTERVAL /
-THREE_NET=off in conf still win.
+Defaults for every host (no cloud-vendor special case): full report
+every 60s, three-net probing on. While someone has the panel open,
+rates stream every 2s over one WebSocket (watch mode) -- messages on
+an open socket are not Workers requests and are never stored, so
+realtime speed does not burn the daily quota. Nobody watching =
+no rate messages, just the 60s report. Panel settings override via
+the report response directive; explicit INTERVAL / THREE_NET=off
+in conf still win.
 """
+import base64
 import concurrent.futures
 import errno
 import hashlib
@@ -16,18 +21,21 @@ import platform
 import select
 import shutil
 import socket
+import ssl
 import re
 import struct
 import subprocess
 import threading
 import time
+import urllib.parse
 import urllib.request
 
-AGENT_VER = "20261228-1"  # reported to panel; proves the agent updated
+AGENT_VER = "20261228-2"  # reported to panel; proves the agent updated
 CONF = "/etc/mxprobe.conf"
 STATE = "/var/lib/mxprobe/state.json"
 INTERVAL = 60
-RATE_SAMPLE = 5  # local net sampling; reported rate = last sample
+LIVE_SAMPLE = 2  # local net sampling; watch-mode rate every sample
+WS_PING = 50  # idle keepalive; DO auto-responds pong without waking
 PING_INTERVAL = 60  # Shanxi three-carrier probe once a minute; rides the report
 # ICMP ping to Shanxi provincial carrier DNS IPs (real in-province nodes).
 # Carrier websites sit on CDN anycast, so TCP to them reads near-node latency
@@ -1420,6 +1428,207 @@ def route_snapshot():
         return dict(_route_cache)
 
 
+# --- Live rate stream (watch mode) -------------------------------------
+# One outbound WebSocket to the panel. The Durable Object tells agents
+# watch:on only while at least one panel page is open; only then does
+# the agent send a rate frame every LIVE_SAMPLE seconds. Frames on an
+# open socket do not count as Workers requests and the DO broadcasts
+# them from memory without storage writes, so realtime speed costs
+# ~no quota. Idle: a text "ping" every WS_PING seconds, answered by
+# the DO's auto-response without waking it. Stdlib only: minimal
+# RFC6455 client (masked sends, fragmentation, ping/pong, close).
+_live = {"ws": None, "watch": False}
+_live_lock = threading.Lock()
+_WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+def ws_frame(opcode, payload, mask_key=None):
+    """One client frame: FIN set, masked (required client -> server)."""
+    if isinstance(payload, str):
+        payload = payload.encode()
+    mask_key = mask_key or os.urandom(4)
+    n = len(payload)
+    head = bytes([0x80 | opcode])
+    if n < 126:
+        head += bytes([0x80 | n])
+    elif n < 65536:
+        head += bytes([0x80 | 126]) + struct.pack("!H", n)
+    else:
+        head += bytes([0x80 | 127]) + struct.pack("!Q", n)
+    masked = bytes(b ^ mask_key[i % 4] for i, b in enumerate(payload))
+    return head + mask_key + masked
+
+
+class LiveWS:
+    def __init__(self, sock, buf=b""):
+        self.sock = sock
+        self.buf = buf
+        self.send_lock = threading.Lock()
+
+    def send_text(self, text):
+        with self.send_lock:
+            self.sock.sendall(ws_frame(1, text))
+
+    def _send_frame(self, opcode, payload):
+        with self.send_lock:
+            self.sock.sendall(ws_frame(opcode, payload))
+
+    def _read_exact(self, n):
+        while len(self.buf) < n:
+            chunk = self.sock.recv(65536)
+            if not chunk:
+                raise ConnectionError("live socket closed")
+            self.buf += chunk
+        out, self.buf = self.buf[:n], self.buf[n:]
+        return out
+
+    def recv_msg(self):
+        """Next text message, or None on close. Answers pings."""
+        parts = []
+        while True:
+            h = self._read_exact(2)
+            fin, opcode = h[0] & 0x80, h[0] & 0x0F
+            masked, n = h[1] & 0x80, h[1] & 0x7F
+            if n == 126:
+                n = struct.unpack("!H", self._read_exact(2))[0]
+            elif n == 127:
+                n = struct.unpack("!Q", self._read_exact(8))[0]
+            mask = self._read_exact(4) if masked else None
+            payload = self._read_exact(n) if n else b""
+            if mask:
+                payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+            if opcode == 8:  # close
+                return None
+            if opcode == 9:  # ping -> pong, same payload
+                self._send_frame(0xA, payload)
+                continue
+            if opcode == 0xA:  # pong
+                continue
+            parts.append(payload)
+            if fin:
+                return b"".join(parts).decode("utf-8", "replace")
+
+    def close(self):
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def ws_connect(panel, token, aid):
+    u = urllib.parse.urlsplit(panel)
+    secure = u.scheme != "http"
+    host = u.hostname or ""
+    port = u.port or (443 if secure else 80)
+    key = base64.b64encode(os.urandom(16)).decode()
+    sock = socket.create_connection((host, port), timeout=10)
+    try:
+        if secure:
+            sock = ssl.create_default_context().wrap_socket(
+                sock, server_hostname=host)
+        sock.settimeout(15)
+        req = (
+            "GET /api/agent-live HTTP/1.1\r\n"
+            "Host: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n"
+            "Authorization: Bearer %s\r\nx-agent-id: %s\r\n"
+            "User-Agent: Mozilla/5.0 (X11; Linux x86_64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/120.0 Safari/537.36\r\n\r\n"
+            % (host, key, token, aid))
+        sock.sendall(req.encode())
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                raise ConnectionError("live handshake closed")
+            buf += chunk
+            if len(buf) > 65536:
+                raise ConnectionError("live handshake too large")
+        head, buf = buf.split(b"\r\n\r\n", 1)
+        if b" 101" not in head.split(b"\r\n", 1)[0]:
+            raise ConnectionError("live handshake: " +
+                                  head.split(b"\r\n", 1)[0].decode("latin1"))
+        accept = base64.b64encode(
+            hashlib.sha1((key + _WS_GUID).encode()).digest()).decode()
+        if accept.encode() not in head:
+            raise ConnectionError("live handshake: bad accept")
+        sock.settimeout(None)
+        return LiveWS(sock, buf)
+    except Exception:
+        try:
+            sock.close()
+        except OSError:
+            pass
+        raise
+
+
+def live_watching():
+    with _live_lock:
+        return bool(_live["watch"] and _live["ws"])
+
+
+def live_send(obj):
+    with _live_lock:
+        ws = _live["ws"] if _live["watch"] else None
+    if not ws:
+        return False
+    try:
+        ws.send_text(json.dumps(obj))
+        return True
+    except OSError:
+        ws.close()  # recv loop reconnects
+        return False
+
+
+def live_loop(panel, token, aid):
+    backoff = 5
+    while True:
+        ws = None
+        try:
+            ws = ws_connect(panel, token, aid)
+            with _live_lock:
+                _live["ws"], _live["watch"] = ws, False
+            backoff = 5
+
+            def pinger(sock=ws):
+                while True:
+                    time.sleep(WS_PING)
+                    with _live_lock:
+                        if _live["ws"] is not sock:
+                            return
+                    try:
+                        sock.send_text("ping")
+                    except OSError:
+                        sock.close()
+                        return
+            threading.Thread(target=pinger, daemon=True).start()
+            while True:
+                msg = ws.recv_msg()
+                if msg is None:
+                    break
+                if msg == "pong":
+                    continue
+                try:
+                    d = json.loads(msg)
+                except ValueError:
+                    continue
+                if isinstance(d, dict) and d.get("type") == "watch":
+                    with _live_lock:
+                        if _live["ws"] is ws:
+                            _live["watch"] = bool(d.get("on"))
+        except Exception as e:
+            print("live error:", e, flush=True)
+        finally:
+            with _live_lock:
+                if _live["ws"] is ws:
+                    _live["ws"], _live["watch"] = None, False
+            if ws:
+                ws.close()
+        time.sleep(backoff)
+        backoff = min(60, backoff * 2)
+
+
 def main():
     conf = load_conf()
     panel, token = conf["PANEL"].rstrip("/"), conf["TOKEN"]
@@ -1433,40 +1642,50 @@ def main():
     # Loops always run; panel toggles gate them dynamically.
     threading.Thread(target=ping_loop, daemon=True).start()
     threading.Thread(target=route_loop, daemon=True).start()
+    threading.Thread(target=live_loop, args=(panel, token, aid),
+                     daemon=True).start()
     prev_cpu = cpu_times()
     prev_net = net_bytes()
     prev_t = time.time()
+    pending_rx = pending_tx = 0
+    rx_rate = tx_rate = 0
+    cpu = 0.0
+    next_report = time.time()  # first full report right away
     while True:
-        # Report every interval (default 60s, quota), but sample the
-        # NIC every RATE_SAMPLE locally so the reported rate is the
-        # last few seconds, not a whole-interval average. The panel
-        # still only refreshes the value once per report.
-        interval = _probe.get("interval", INTERVAL)
-        deadline = time.time() + interval
-        drx = dtx = 0
-        rx_rate = tx_rate = 0
-        while True:
-            remain = deadline - time.time()
-            if remain <= 0:
-                break
-            time.sleep(min(RATE_SAMPLE, remain))
-            now = time.time()
-            dt = max(0.1, now - prev_t)
-            cur_net = net_bytes()
-            srx = max(0, cur_net[0] - prev_net[0])
-            stx = max(0, cur_net[1] - prev_net[1])
-            prev_net = cur_net
-            prev_t = now
-            drx += srx
-            dtx += stx
-            rx_rate = int(srx / dt)
-            tx_rate = int(stx / dt)
+        # Sample the NIC every LIVE_SAMPLE locally. The rate frame
+        # only goes out in watch mode (panel open); the full HTTP
+        # report stays on the 60s interval either way.
+        time.sleep(LIVE_SAMPLE)
         now = time.time()
+        dt = max(0.1, now - prev_t)
+        cur_net = net_bytes()
+        srx = max(0, cur_net[0] - prev_net[0])
+        stx = max(0, cur_net[1] - prev_net[1])
+        prev_net = cur_net
+        prev_t = now
+        pending_rx += srx
+        pending_tx += stx
+        rx_rate = int(srx / dt)
+        tx_rate = int(stx / dt)
         cur_cpu = cpu_times()
         total_d = cur_cpu[0] - prev_cpu[0]
         idle_d = cur_cpu[1] - prev_cpu[1]
         cpu = round(100.0 * (1 - idle_d / total_d), 1) if total_d > 0 else 0.0
         prev_cpu = cur_cpu
+        if live_watching():
+            _mt, mem_used_now = mem_info()
+            live_send({
+                "type": "rate", "id": aid,
+                "rxRate": rx_rate if _probe.get("traffic", True) else 0,
+                "txRate": tx_rate if _probe.get("traffic", True) else 0,
+                "cpu": max(0.0, min(100.0, cpu)),
+                "memUsed": mem_used_now,
+            })
+        if now < next_report:
+            continue
+        next_report = now + _probe.get("interval", INTERVAL)
+        drx, dtx = pending_rx, pending_tx
+        pending_rx = pending_tx = 0
         if state.get("month") != month_key():
             state.update({"month": month_key(), "rx": 0, "tx": 0})
         state["rx"] = int(state.get("rx", 0)) + drx

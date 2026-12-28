@@ -338,3 +338,51 @@ assert [h for k, slot, h, is6, fb in _jobs] == [
     agent.nat64_embed("202.99.192.66"),
     agent.nat64_embed("211.138.106.2")]
 assert agent.ping_jobs(False, False) == []
+
+
+# Live watch socket: masked client frames, fragmented server text,
+# ping answered with pong, rate frames only while watching.
+import json as _json
+f = agent.ws_frame(1, "hi", mask_key=b"\x01\x02\x03\x04")
+assert f[0] == 0x81 and f[1] == 0x80 | 2
+assert bytes(b ^ f[2 + i % 4] for i, b in enumerate(f[6:])) == b"hi"
+big = agent.ws_frame(1, "x" * 200, mask_key=b"abcd")
+assert big[1] == 0x80 | 126 and int.from_bytes(big[2:4], "big") == 200
+
+
+class _FakeSock:
+    def __init__(self, data):
+        self.data, self.sent = data, b""
+    def recv(self, n):
+        out, self.data = self.data[:n], self.data[n:]
+        return out
+    def sendall(self, b):
+        self.sent += b
+    def close(self):
+        pass
+
+
+def _srv_frame(opcode, payload, fin=True):
+    if isinstance(payload, str):
+        payload = payload.encode()
+    return bytes([(0x80 if fin else 0) | opcode, len(payload)]) + payload
+
+
+sock = _FakeSock(_srv_frame(9, b"zz") +
+                 _srv_frame(1, '{"type":"watch",', fin=False) +
+                 _srv_frame(0, '"on":true}'))
+ws = agent.LiveWS(sock)
+assert ws.recv_msg() == '{"type":"watch","on":true}'
+assert sock.sent[0] == 0x8A  # pong reply to ping
+assert agent.LiveWS(_FakeSock(_srv_frame(8, b""))).recv_msg() is None
+
+sent = []
+agent._live["ws"] = type("W", (), {"send_text": lambda self, t: sent.append(t),
+                                   "close": lambda self: None})()
+agent._live["watch"] = False
+assert agent.live_send({"type": "rate"}) is False and not sent
+agent._live["watch"] = True
+assert agent.live_send({"type": "rate", "rxRate": 1}) is True
+assert _json.loads(sent[0])["rxRate"] == 1
+agent._live["ws"], agent._live["watch"] = None, False
+print("live ws tests passed")
