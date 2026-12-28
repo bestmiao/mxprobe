@@ -20,6 +20,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/instal
 
 流量限制在同一「设置」弹窗下半：每月上限、计数方式（双向合计/单向取大/只算上传）、重置日、提醒阈值；超限动作可选只提醒、限速（重置后自动恢复）或自动关机（关机后需手动开机）。公开界面只显示用量进度。限速/关机需要机器上的探针为新版，保存后重跑一次安装命令更新探针。
 
+邮件提醒：在管理区「邮件提醒」填邮箱并保存，流量到提醒阈值（80%/90%）和超限（100%）时各发一封邮件，每期每档只发一次，重置后重新提醒；「发测试邮件」可先验证。发信走 Cloudflare Email 的 send_email 绑定（发件 probe@isme.dpdns.org），需先在 Cloudflare 后台给 isme.dpdns.org 开通 Email Routing/Email Sending，并把收件邮箱加为已验证的 Destination Address，否则测试邮件会报错。
+
 旧地址 `https://pb.isme.dpdns.org/install.sh` 仍可使用。
 
 纯 IPv6 机器（主机商搭配共享 IPv4 出站）会自动识别为 IPv6：三网延迟/丢包和回程线路只测 IPv6，不测共享出站的 IPv4；双栈徽标显示「双栈」（点击切换 IPv4/IPv6 延迟），单栈显示 IPv4/IPv6。识别不对时在 `/etc/mxprobe.conf` 加 `IP_STACK=dual`（或 `v4`/`v6only`）后重启探针。更新后需在机器上重跑一次安装命令。

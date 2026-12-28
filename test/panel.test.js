@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261228-2/);
+assert.match(page, /mxprobe 20261228-3/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -520,3 +520,52 @@ assert.equal((await r.json()).servers.find(x => x.id === "def60").reportInterval
   assert.equal(r.status, 401);
 }
 console.log("live watch tests passed");
+
+
+// Traffic-threshold email (20261228-3): 80/90/100 each once per
+// period, re-arms next period, public state never leaks the address.
+assert.match(page, /邮件提醒/); assert.match(page, /保存邮箱/);
+assert.match(page, /发测试邮件/); assert.match(page, /alertEmail/);
+{
+  const sentMail = [];
+  const mailEnv = { EMAIL: { send: async m => { sentMail.push(m); } } };
+  const st = new Store({ storage: new FakeStorage() }, mailEnv);
+  const doCall = (path, body) => st.fetch(new Request("https://do" + path,
+    { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify(body) }));
+  const GB = 1024 ** 3;
+  const rep = usedGB => ({ agentId: "mail1", name: "MailBox",
+    monthRx: usedGB * GB, monthTx: 0,
+    periodRx: usedGB * GB, periodTx: 0, periodStart: "2026-12-01" });
+  // No address configured yet: crossing sends nothing, marks nothing.
+  await doCall("/report", rep(85));
+  await doCall("/servers", { op: "limit", id: "mail1",
+    limit: { enabled: true, gb: 100, mode: "both", resetDay: 1, warn: "80,90", action: "remind" } });
+  await doCall("/report", rep(85));
+  assert.equal(sentMail.length, 0);
+  // Configure address: still-over usage alerts on next report, once.
+  await doCall("/servers", { op: "alertEmail", email: "me@example.com" });
+  await doCall("/report", rep(85));
+  assert.equal(sentMail.length, 1);
+  assert.equal(sentMail[0].to, "me@example.com");
+  assert.match(sentMail[0].subject, /80%/);
+  await doCall("/report", rep(86));
+  assert.equal(sentMail.length, 1); // no repeat for same threshold
+  await doCall("/report", rep(95));
+  assert.equal(sentMail.length, 2);
+  assert.match(sentMail[1].subject, /90%/);
+  await doCall("/report", rep(101));
+  assert.equal(sentMail.length, 3);
+  assert.match(sentMail[2].subject, /超限/);
+  await doCall("/report", rep(102));
+  assert.equal(sentMail.length, 3);
+  // Next period re-arms.
+  await doCall("/report", { ...rep(85), periodStart: "2027-01-01" });
+  assert.equal(sentMail.length, 4);
+  // Test mail + bad address rejected.
+  let rr = await doCall("/servers", { op: "alertTest", email: "me@example.com" });
+  assert.equal(rr.status, 200); assert.equal(sentMail.length, 5);
+  rr = await doCall("/servers", { op: "alertEmail", email: "not-an-email" });
+  assert.equal(rr.status, 400);
+}
+console.log("traffic email tests passed");

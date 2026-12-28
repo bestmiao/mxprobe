@@ -141,6 +141,72 @@ function limitDirective(s) {
   const limitBytes = limit.gb * 1024 ** 3;
   return { ...limit, used, limitBytes, over: limit.enabled && used >= limitBytes };
 }
+// Traffic-threshold email reminder (20261228-3): the warn thresholds
+// (80/90) plus 100 (over) each email ONCE per billing period; the
+// sent set lives on the server record and re-arms when the period
+// rolls over or usage drops back below the lowest threshold. Mail
+// goes through the Cloudflare send_email binding to the admin-set
+// address (must be a verified destination in the CF account, and
+// the sender domain must have Email Routing/Sending onboarded);
+// no address / no binding = silently skipped, nothing marked sent,
+// so configuring it later still alerts for the current period.
+const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim())
+  ? String(v).trim().slice(0, 254) : "";
+function sanitizeAlertState(b) {
+  b = b && typeof b === "object" ? b : {};
+  return {
+    periodStart: String(b.periodStart || "").slice(0, 10),
+    sent: Array.isArray(b.sent) ? b.sent.filter(x => [80, 90, 100].includes(x)) : [],
+    lastTry: num(b.lastTry),
+    error: String(b.error || "").slice(0, 200),
+  };
+}
+const fmtGB = bytes => (bytes / 1024 ** 3).toFixed(2) + " GB";
+async function sendAlertMail(env, to, subject, text) {
+  if (!env || !env.EMAIL || !validEmail(to)) return false;
+  await env.EMAIL.send({
+    to,
+    from: { email: validEmail(env.ALERT_FROM) || "probe@isme.dpdns.org", name: "MX 探针" },
+    subject: String(subject).replace(/[\r\n]+/g, " ").slice(0, 200),
+    text,
+  });
+  return true;
+}
+// Returns the (possibly updated) alertState for this report.
+async function checkTrafficAlert(env, srv, alertEmail) {
+  const st = sanitizeAlertState(srv.alertState);
+  const d = limitDirective(srv);
+  if (!d.enabled) return st;
+  if (st.periodStart !== srv.periodStart) { st.periodStart = srv.periodStart; st.sent = []; }
+  const pct = d.limitBytes > 0 ? d.used / d.limitBytes * 100 : 0;
+  if (pct < 80) { st.sent = []; return st; }
+  const thresholds = [...d.warn.split(",").map(Number), 100];
+  const crossed = thresholds.filter(t => pct >= t && !st.sent.includes(t));
+  if (!crossed.length || !validEmail(alertEmail) || !env || !env.EMAIL) return st;
+  // A failing send (unverified destination etc.) retries at most hourly.
+  if (Date.now() - st.lastTry < 3600e3) return st;
+  const top = Math.max(...crossed);
+  const modeText = d.mode === "max" ? "单向取大" : d.mode === "tx" ? "只算上传" : "双向合计";
+  const subject = top >= 100
+    ? `MX 探针：${srv.name} 流量已超限`
+    : `MX 探针：${srv.name} 流量已用 ${top}%`;
+  const text = [
+    `服务器：${srv.name}`,
+    `本期流量（${modeText}）：${fmtGB(d.used)} / ${d.gb} GB（${pct.toFixed(1)}%）`,
+    `提醒阈值：${top}%${top >= 100 ? "，已超限" : ""}`,
+    `重置日：每月 ${d.resetDay} 日`,
+    `面板：https://pb.isme.dpdns.org/`,
+  ].join("\n");
+  try {
+    await sendAlertMail(env, alertEmail, subject, text);
+    st.sent = [...new Set([...st.sent, ...crossed])];
+    st.error = ""; st.lastTry = 0;
+  } catch (e) {
+    st.lastTry = Date.now();
+    st.error = String((e && e.message) || e).slice(0, 200);
+  }
+  return st;
+}
 
 // Daily aggregate (Asia/Shanghai): today traffic + peak aggregate rates,
 // accumulated in the Durable Object from report deltas so no agent rerun
@@ -240,7 +306,8 @@ export class Store {
     if (url.pathname === "/servers" && req.method === "GET") {
       const servers = await get("servers", {});
       return json({ servers: Object.values(servers).sort((a, b) => String(a.name).localeCompare(String(b.name), "zh")),
-        dailyStats: sanitizeDaily(await get("dailyStats", null)) });
+        dailyStats: sanitizeDaily(await get("dailyStats", null)),
+        alertEmail: validEmail(await get("alertEmail", "")) });
     }
     if (url.pathname === "/report" && req.method === "POST") {
       const b = await req.json();
@@ -292,6 +359,7 @@ export class Store {
           throttled: !!(b.limitState && b.limitState.throttled),
           error: String((b.limitState && b.limitState.error) || "").slice(0, 200),
         },
+        alertState: sanitizeAlertState(old.alertState),
         uptime: num(b.uptime),
         agentVer: String(b.agentVer || old.agentVer || "").slice(0, 32),
         reportInterval: probeCfg.interval ?? Math.max(DEFAULT_INTERVAL, Math.round(clamp(b.reportInterval ?? old.reportInterval, 5, 3600, DEFAULT_INTERVAL))),
@@ -322,12 +390,15 @@ export class Store {
         nowMs - x.at < Math.max(20000, ((x.reportInterval || 5) * 2 + 10) * 1000));
       daily.peakRx = Math.max(daily.peakRx, fresh.reduce((a, x) => a + num(x.rxRate), 0));
       daily.peakTx = Math.max(daily.peakTx, fresh.reduce((a, x) => a + num(x.txRate), 0));
+      // Threshold email: once per threshold per period (see above).
+      if (kept[id]) kept[id].alertState = await checkTrafficAlert(
+        this.env, kept[id], validEmail(await get("alertEmail", "")));
       await this.state.storage.put({ servers: kept, dailyStats: daily });
       if (this.viewers().length) {
         const freshSrv = servers[id];
         this.broadcast(admin => {
           const srv = { ...freshSrv };
-          if (!admin) delete srv.ip;
+          if (!admin) { delete srv.ip; delete srv.alertState; }
           return { type: "server", server: srv, dailyStats: daily };
         });
       }
@@ -336,17 +407,46 @@ export class Store {
     }
     if (url.pathname === "/servers" && req.method === "POST") {
       const b = await req.json();
+      // Global alert-email setting (admin only; the worker checks
+      // the login cookie before forwarding /api/servers here).
+      if (b.op === "alertEmail" || b.op === "alertTest") {
+        const email = validEmail(b.email) || validEmail(await get("alertEmail", ""));
+        if (b.email && !validEmail(b.email)) return json({ error: "邮箱格式不对" }, 400);
+        if (b.op === "alertEmail") {
+          await this.state.storage.put("alertEmail", validEmail(b.email));
+          return json({ ok: true, alertEmail: validEmail(b.email) });
+        }
+        if (!email) return json({ error: "先填提醒邮箱" }, 400);
+        if (!this.env || !this.env.EMAIL)
+          return json({ error: "邮件绑定还没部署好" }, 500);
+        try {
+          await sendAlertMail(this.env, email, "MX 探针：邮件提醒测试",
+            "这是一封测试邮件。流量到提醒阈值（80%/90%）和超限时，会发到这个邮箱。\n面板：https://pb.isme.dpdns.org/");
+          return json({ ok: true });
+        } catch (e) {
+          return json({ error: String((e && e.message) || e).slice(0, 200) }, 500);
+        }
+      }
       const servers = await get("servers", {});
       const s = servers[String(b.id || "")];
       if (!s) return json({ error: "not found" }, 404);
+      // Changing the cap/thresholds re-arms the email reminder.
+      const applyLimit = lim => {
+        const next = sanitizeLimit(lim), prev = sanitizeLimit(s.limit);
+        s.limit = next;
+        if (next.enabled !== prev.enabled || next.gb !== prev.gb ||
+            next.mode !== prev.mode || next.resetDay !== prev.resetDay ||
+            next.warn !== prev.warn)
+          s.alertState = sanitizeAlertState(null);
+      };
       if (b.op === "delete") delete servers[s.id];
-      else if (b.op === "limit") s.limit = sanitizeLimit(b.limit);
+      else if (b.op === "limit") applyLimit(b.limit);
       else if (b.op === "expiry") s.expiry = validExpiry(b.expiry);
       else if (b.op === "settings") {
         s.customName = String(b.name || "").trim().slice(0, 64);
         if (s.customName) s.name = s.customName;
         s.expiry = validExpiry(b.expiry);
-        if (b.limit) s.limit = sanitizeLimit(b.limit);
+        if (b.limit) applyLimit(b.limit);
         if (b.probeCfg) {
           s.probeCfg = sanitizeProbeCfg(b.probeCfg);
           // Reflect toggles at once; agent applies on next report.
@@ -376,7 +476,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261228-2 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261228-3 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -448,6 +548,7 @@ code{background:#0a1a2b;padding:8px 10px;border-radius:8px;display:block;word-br
 .add .cmd-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .add .cmd-row code{flex:1;min-width:220px}
 .add .cmd-row button{flex:0 0 168px}
+.add .mail-row{margin-top:12px}.add .mail-lab{font-weight:600;white-space:nowrap}.add .mail-row input{flex:1;min-width:220px;width:auto}.add .mail-msg{margin-top:8px;font-size:13px;opacity:.85}
 .empty{color:#8fb3c7;text-align:center;padding:28px 0}
 #lockwrap{position:fixed;inset:0;background:rgba(2,10,20,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:grid;place-items:center;padding:18px;z-index:50}
 .loginCard{position:relative;width:100%;max-width:420px;background:rgba(16,38,60,.96);border:1px solid #1f425f;border-radius:16px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.45);margin:0}
@@ -2140,7 +2241,9 @@ function render(){
  +'<div class="head-right"><div class="head-actions">'+modeToggle()+'<button class="manage-btn" onclick="'+(ADMIN?'logout()':'lock()')+'">'+(ADMIN?'退出管理':'管理')+'</button></div></div></div>'
  +visitorBar()
  +(list.length?topPanel(list,on)+'<div class="grid">'+list.map(card).join('')+'</div><div style="height:14px"></div>':'<div class="card empty">'+(ADMIN?'还没有服务器，在 VPS 运行下面一条命令即可接入':'暂无服务器')+'</div>')
- +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div></div>':'');
+ +(ADMIN?'<div class="card add"><div style="font-size:17px;font-weight:600">添加服务器</div><div class="cmd-row"><code>'+esc(S.install)+'</code><button onclick="copyCmd(this,\\'install\\')">复制安装命令</button></div><div class="cmd-row"><code>'+esc(S.uninstall)+'</code><button onclick="copyCmd(this,\\'uninstall\\')">复制卸载命令</button></div>'
+ +'<div class="cmd-row mail-row"><span class="mail-lab">邮件提醒</span><input id="alert-email" type="email" placeholder="流量到阈值发到这个邮箱" value="'+esc(MAIL_DRAFT!=null?MAIL_DRAFT:(S.alertEmail||''))+'" oninput="MAIL_DRAFT=this.value"><button onclick="saveAlertEmail()">保存邮箱</button><button onclick="testAlertEmail()">发测试邮件</button></div>'
+ +(MAIL_MSG?'<div class="mail-msg">'+esc(MAIL_MSG)+'</div>':'')+'</div>':'');
  drawGlobe();fetchVisitorIps();
 }
 function segHtml(name,opts,val){return '<div class="seg" id="seg-'+name+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(val===o[0]?'on':'')+(o[0]==='shutdown'?' red':'')+'" onclick="pickSeg(\\''+name+'\\',\\''+o[0]+'\\')">'+o[1]+'</button>'}).join('')+'</div>'}
@@ -2148,6 +2251,9 @@ function pickSeg(name,v){LIM[name]=v;var el=document.getElementById('seg-'+name)
 function toggleLimit(){LIM.enabled=!LIM.enabled;document.getElementById('lim-switch').className='switch'+(LIM.enabled?' on':'')}
 function closeLimit(){LIMIT_ID=null;LIM=null;SET=null;var w=document.getElementById('limitwrap');if(w)w.remove();load()}
 async function copyCmd(btn,kind){var t=kind==='uninstall'?S.uninstall:S.install;var label=btn.textContent;try{await navigator.clipboard.writeText(t)}catch(e){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}btn.textContent='已复制';setTimeout(function(){btn.textContent=label},1500)}
+var MAIL_DRAFT=null;var MAIL_MSG='';
+async function saveAlertEmail(){var v=document.getElementById('alert-email').value.trim();try{var r=await api('/api/servers','POST',{op:'alertEmail',email:v});MAIL_DRAFT=null;MAIL_MSG=v?'提醒邮箱已保存，流量到阈值会发邮件':'提醒邮箱已清空，不再发邮件';if(S)S.alertEmail=r.alertEmail||''}catch(e){MAIL_MSG='保存失败：'+e.message}render()}
+async function testAlertEmail(){var v=document.getElementById('alert-email').value.trim();MAIL_MSG='正在发测试邮件…';render();try{await api('/api/servers','POST',{op:'alertTest',email:v});MAIL_MSG='测试邮件已发出，去邮箱看看（没收到查垃圾箱）'}catch(e){MAIL_MSG='测试邮件没发出去：'+e.message}render()}
 var SET=null;
 function setSwitch(k){SET[k]=!SET[k];document.getElementById('set-sw-'+k).className='switch'+(SET[k]?' on':'')}
 function switchRow(k,label,desc){
@@ -2321,7 +2427,10 @@ export default {
         const data = await r.json();
         data.visitor = visitorInfo(req);
         data.admin = await authed(req, env);
-        if (!data.admin) for (const s of data.servers || []) delete s.ip;
+        if (!data.admin) {
+          delete data.alertEmail;
+          for (const s of data.servers || []) { delete s.ip; delete s.alertState; }
+        }
         if (data.admin) {
           data.install = `bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) ${env.AGENT_TOKEN}`;
           data.uninstall = `bash <(curl -fsSL https://raw.githubusercontent.com/bestmiao/mxprobe/main/install.sh) uninstall`;
