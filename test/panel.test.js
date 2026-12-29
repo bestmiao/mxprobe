@@ -26,7 +26,7 @@ assert.match(page, /托管于 <b>Cloudflare Workers<\/b>/);
 assert.doesNotMatch(page, /<h1>MX 探针<\/h1>/);
 // Compact row-of-4 layout: full-row metrics, side-by-side Mbps rates with
 // in-page 60-point sparklines (no extra polling/quota), rectangular flag.
-assert.match(page, /mxprobe 20261228-3/);
+assert.match(page, /mxprobe 20261229-1/);
 assert.match(page, /安装后测一次，之后每月测一次/);
 // Loss aggregate counts only carriers that answered: silent v6 anycast DNS
 // targets are unmeasurable, not 100% loss (was bogus 66.7% with 2 silent).
@@ -245,6 +245,13 @@ assert.match(page, /whois\.pconline\.com\.cn\/ipJson\.jsp/); assert.match(page, 
 assert.match(page, /api\.live\.bilibili\.com\/xlive\/web-room\/v1\/index\/getIpInfo/);
 assert.match(page, /uapis\.cn\/api\/v1\/network\/myip/); assert.match(page, /Promise\.any/);
 assert.match(page, /myip\.ipip\.net/); assert.match(page, /4\.ipw\.cn/);
+// Foreign exit geo-validated (20261229-1): a direct-routed echo
+// returning another domestic IP must not show in the foreign box;
+// only country != CN results count, IP-only ipify dropped.
+assert.match(page, /function fgResult/); assert.match(page, /cc==='CN'/);
+assert.match(page, /ipapi\.co\/json/); assert.match(page, /ipinfo\.io\/json/);
+assert.match(page, /cdn-cgi\/trace/); assert.match(page, /\^loc=/);
+assert.doesNotMatch(page, /api\.ipify\.org/);
 // Global proxy: domestic box falls back to the same IP/place as foreign.
 assert.match(page, /Global proxy: no separate domestic exit/); assert.match(page, /\{ip:v\.ip\|\|'—',cap:v\.ip\?cfPlace:''\}/);
 assert.match(page, /class="visitor-panel"/);

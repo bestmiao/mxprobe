@@ -476,7 +476,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261228-3 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261229-1 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -2185,19 +2185,49 @@ function fetchCnIp(){
  ];
  return Promise.any(jobs);
 }
+/* Foreign exit must be geo-validated (20261229-1): when Cloudflare
+   sees a CN visitor, the old code took any echo IP that merely
+   differed from the domestic box, so a foreign echo routed direct
+   (returning another domestic egress IP) showed a domestic IP in
+   the foreign box. Race geo endpoints and accept only a result
+   whose country is not CN (HK/MO/TW count as foreign, as before);
+   direct-routed echoes reject and the race continues to a proxied
+   one. Plain IP-only echoes (ipify) cannot be validated, dropped. */
+function fgResult(ip,cc,city){
+ ip=String(ip||'').trim();cc=String(cc||'').trim().toUpperCase();
+ if(!ip||!cc||cc==='CN'||cc==='XX'||cc==='T1')return null;
+ if(!/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(ip)&&!/^[0-9a-fA-F:]+$/.test(ip))return null;
+ var cap=CITY_ZH[city]||city||(COUNTRY_GEO[cc]||[])[0]||'国外';
+ return{ip:ip,cap:cap};
+}
+function fgTrace(url){
+ return echoFetch(url).then(function(txt){
+  var m=String(txt).match(/^ip=(.+)$/m),l=String(txt).match(/^loc=(.+)$/m);
+  var r=m&&fgResult(m[1],l&&l[1],'');if(!r)throw 0;return r});
+}
+function fgJson(url,pick){
+ return echoFetch(url).then(function(txt){var r=pick(JSON.parse(txt));if(!r)throw 0;return r});
+}
+function fetchFgIp(){
+ return Promise.any([
+  fgTrace('https://www.cloudflare.com/cdn-cgi/trace'),
+  fgTrace('https://discord.com/cdn-cgi/trace'),
+  fgJson('https://ipapi.co/json/',function(j){return fgResult(j&&j.ip,j&&j.country_code,j&&j.city)}),
+  fgJson('https://ipinfo.io/json',function(j){return fgResult(j&&j.ip,j&&j.country,j&&j.city)}),
+  fgJson('https://ipwho.is/',function(j){return j&&j.success!==false?fgResult(j.ip,j.country_code,j.city):null}),
+  fgJson('https://api.ip.sb/geoip',function(j){return fgResult(j&&j.ip,j&&j.country_code,j&&j.city)}),
+  fgJson('https://get.geojs.io/v1/ip/geo.json',function(j){return fgResult(j&&j.ip,j&&j.country_code,j&&j.city)}),
+  fgJson('https://freeipapi.com/api/json',function(j){return fgResult(j&&j.ipAddress,j&&j.countryCode,j&&j.cityName)})
+ ]);
+}
 function fetchVisitorIps(){
  if(VIS_FETCHED)return;VIS_FETCHED=true;
  var done=function(){var el=document.getElementById('visitor-panel');if(el)el.outerHTML=visitorBar()};
  fetchCnIp().then(function(r){CNIP=r;done()}).catch(function(){CNIP=null;done()});
  var v=(S&&S.visitor)||{};
- if(String(v.country||'').toUpperCase()==='CN'){
-  echoFetch('https://www.cloudflare.com/cdn-cgi/trace').then(function(txt){
-   var m=String(txt).match(/^ip=(.+)$/m);if(!m)throw 0;FGIP={ip:m[1].trim()};done();
-  }).catch(function(){
-   echoFetch('https://api.ipify.org?format=json').then(function(txt){
-    FGIP={ip:JSON.parse(txt).ip};done();
-   }).catch(function(){FGIP=null;done()});
-  });
+ var vc=String(v.country||'').toUpperCase();
+ if(!vc||vc==='CN'||vc==='XX'||vc==='T1'){
+  fetchFgIp().then(function(r){FGIP=r;done()}).catch(function(){FGIP=null;done()});
  }
  if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){
   navigator.userAgentData.getHighEntropyValues(['platformVersion']).then(function(h){
@@ -2225,7 +2255,7 @@ function visitorBar(){
   cn={ip:(CNIP&&CNIP.ip)||v.ip,cap:(CNIP&&CNIP.loc)||cfCnPlace||'国内'};
   if(CNIP===undefined&&!v.ip)cn={ip:'检测中…',cap:''};
   fg=FGIP===undefined?{ip:'检测中…',cap:''}
-    :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:'国外'}:{ip:'—',cap:''};
+    :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:FGIP.cap||'国外'}:{ip:'—',cap:''};
  }
  var ua=uaInfo();
  return '<div class="visitor-panel" id="visitor-panel"><div class="visitor-grid">'
