@@ -476,7 +476,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261229-2 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261229-3 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -1199,7 +1199,7 @@ body[data-mode="day"] .globe-on{color:#047857}
    domestic exit (browser -> CN echo) + foreign exit (CF visitor) +
    browser/OS, three boxes in one panel above the globe panel. */
 .visitor-panel{background:linear-gradient(165deg,rgba(13,42,63,.92),rgba(10,34,54,.92));border:1px solid #1d4258;border-radius:12px;padding:8px 10px;margin:4px 0 8px}
-.visitor-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1.18fr) minmax(0,.92fr);gap:8px}
+.visitor-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1.12fr) minmax(0,.58fr) minmax(0,.92fr);gap:8px}
 .vis-box{display:flex;align-items:center;gap:10px;background:rgba(16,52,78,.72);border:1px solid #24506e;border-radius:10px;padding:7px 12px;min-width:0}
 .vis-box .vis-lab{color:#2dd4bf;font-weight:700;font-size:13px;white-space:nowrap}
 .vis-box .vis-ip{font-size:15px;font-weight:800;color:#f2f9fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;min-width:0}
@@ -1207,6 +1207,7 @@ body[data-mode="day"] .globe-on{color:#047857}
 .vis-cap.cn{background:linear-gradient(145deg,#16a34a,#15803d)}
 .vis-cap.fg{background:linear-gradient(145deg,#2563eb,#1d4ed8)}
 .vis-ua{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:6px 12px}
+.vis-isp{grid-template-columns:1fr}
 .vis-ua>div{min-width:0}
 .vis-ua>div+div{border-left:1px solid rgba(120,170,205,.35);padding-left:12px}
 .vis-ua span{display:block;color:#8fb3c7;font-size:11px;white-space:nowrap}
@@ -1224,7 +1225,7 @@ body[data-mode="day"][data-accent="blue"] .vis-box .vis-lab{color:#0369a1}
 body[data-mode="day"][data-accent="purple"] .vis-box .vis-lab{color:#7e22ce}
 body[data-mode="day"][data-accent="green"] .vis-box .vis-lab{color:#15803d}
 body[data-mode="day"][data-accent="orange"] .vis-box .vis-lab{color:#c2410c}
-@media(max-width:1023px){.visitor-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vis-ua{grid-column:1/-1}}
+@media(max-width:1023px){.visitor-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:760px){
  .visitor-panel{padding:8px 10px 9px;border-radius:12px}
  .visitor-grid{grid-template-columns:minmax(0,1fr);gap:7px}
@@ -2142,13 +2143,26 @@ function parseCnEcho(txt){
  var loc='',lm=String(txt).match(/来自于[:：]\\s*([^\\n\\r]+)/);
  if(lm){
   var parts=lm[1].trim().split(/\\s+/).filter(function(x){return x&&x!=='中国'});
+  var ispTok=parts.filter(function(x){return /电信|联通|移动|铁通|广电|教育网|鹏博士/.test(x)})[0]||'';
   parts=parts.filter(function(x){return !/电信|联通|移动|铁通|广电|教育网|鹏博士/.test(x)});
   loc=parts.slice(0,2).join(' · ');
  }
- return{ip:m[1],loc:loc};
+ return{ip:m[1],loc:loc,isp:ispTok||''};
 }
 var CN_PROV=/北京|天津|上海|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|内蒙古|广西|西藏|宁夏|新疆/;
-function cnResult(ip,loc){
+function ispName(s){
+ s=String(s||'');
+ if(/联通|unicom/i.test(s))return '中国联通';
+ if(/电信|telecom|chinanet/i.test(s))return '中国电信';
+ if(/移动|mobile|cmcc/i.test(s))return '中国移动';
+ if(/广电/.test(s))return '中国广电';
+ if(/教育网/.test(s))return '教育网';
+ if(/铁通/.test(s))return '中国铁通';
+ if(/鹏博士/.test(s))return '鹏博士';
+ if(/长城宽带/.test(s))return '长城宽带';
+ s=s.trim();return s.length<=24?s:'';
+}
+function cnResult(ip,loc,isp){
  ip=String(ip||'').trim();
  if(!/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(ip))return null;
  loc=String(loc||'').replace(/省|市/g,'').trim();
@@ -2156,14 +2170,14 @@ function cnResult(ip,loc){
  var v=(S&&S.visitor)||{};
  if(v.ip&&ip===v.ip&&String(v.country||'').toUpperCase()!=='CN')return null;
  var parts=loc.split(/[\\s·]+/).filter(Boolean);
- return{ip:ip,loc:parts.slice(0,2).join(' · ')};
+ return{ip:ip,loc:parts.slice(0,2).join(' · '),isp:ispName(isp)};
 }
 function cnJsonp(){
  return new Promise(function(resolve,reject){
   var done=false;
   var finish=function(r){if(done)return;done=true;clearTimeout(t);try{delete window.IPCallBack}catch(e){window.IPCallBack=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc);r?resolve(r):reject(0)};
   var t=setTimeout(function(){finish(null)},5000);
-  window.IPCallBack=function(d){finish(d?cnResult(d.ip,[d.pro,d.city].filter(Boolean).join(' ')):null)};
+  window.IPCallBack=function(d){finish(d?cnResult(d.ip,[d.pro,d.city].filter(Boolean).join(' '),d.addr):null)};
   var sc=document.createElement('script');
   sc.src='https://whois.pconline.com.cn/ipJson.jsp';
   sc.charset='gbk';sc.referrerPolicy='no-referrer';
@@ -2178,9 +2192,9 @@ function fetchCnIp(){
  var jobs=[
   cnJsonp(),
   cnFetchJson('https://api.live.bilibili.com/xlive/web-room/v1/index/getIpInfo',function(j){
-   var d=(j&&j.data)||{};return d.country==='中国'?cnResult(d.addr,[d.province,d.city].filter(Boolean).join(' ')):null}),
-  cnFetchJson('https://uapis.cn/api/v1/network/myip',function(j){return cnResult(j&&j.ip,j&&j.region)}),
-  echoFetch('https://myip.ipip.net').then(function(txt){var r=parseCnEcho(txt);var c=r&&cnResult(r.ip,r.loc);if(!c)throw 0;return c}),
+   var d=(j&&j.data)||{};return d.country==='中国'?cnResult(d.addr,[d.province,d.city].filter(Boolean).join(' '),d.isp):null}),
+  cnFetchJson('https://uapis.cn/api/v1/network/myip',function(j){return cnResult(j&&j.ip,j&&j.region,j&&j.isp)}),
+  echoFetch('https://myip.ipip.net').then(function(txt){var r=parseCnEcho(txt);var c=r&&cnResult(r.ip,r.loc,r.isp);if(!c)throw 0;return c}),
   echoFetch('https://4.ipw.cn').then(function(txt){var r=parseCnEcho(txt);var v=(S&&S.visitor)||{};if(!r||(v.ip&&r.ip===v.ip&&String(v.country||'').toUpperCase()!=='CN'))throw 0;return{ip:r.ip,loc:'国内'}})
  ];
  return Promise.any(jobs);
@@ -2260,9 +2274,15 @@ function visitorBar(){
     :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:FGIP.cap||'国外'}:{ip:cn.ip,cap:cn.cap};
  }
  var ua=uaInfo();
+ // Carrier box (20261229-3, mockup probe-visitor-carrier-20261229a):
+ // prefer the ISP measured with the domestic exit (split routing must
+ // not show the proxy provider); fall back to Cloudflare's
+ // asOrganization for the connection it sees (direct = domestic ISP).
+ var isp=(CNIP&&CNIP.isp)||ispName(v.isp)||'—';
  return '<div class="visitor-panel" id="visitor-panel"><div class="visitor-grid">'
   +visBox('访问国内 IP',cn.ip,cn.cap,'cn')
   +visBox('访问国外 IP',fg.ip,fg.cap,'fg')
+  +'<div class="vis-box vis-ua vis-isp"><div><span>运营商</span><b title="'+esc(isp)+'">'+esc(isp)+'</b></div></div>'
   +'<div class="vis-box vis-ua"><div><span>浏览器</span><b>'+esc(ua.browser)+'</b></div>'
   +'<div><span>操作系统</span><b>'+esc(ua.os)+'</b></div></div>'
   +'</div></div>';
