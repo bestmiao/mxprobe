@@ -476,7 +476,7 @@ function store(env) {
 }
 
 const PAGE = `<!doctype html><html lang="zh"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261229-1 -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MX 探针</title><!-- mxprobe 20261229-2 -->
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14507e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#0d3a5c 0,transparent 55%),linear-gradient(160deg,#081426,#0a1c30);color:#e8f2f8;min-height:100vh;overflow-x:hidden}
 .wrap{width:100%;max-width:1760px;margin:0 auto;padding:14px 16px 32px}
@@ -2254,13 +2254,15 @@ function visitorBar(){
  }else{
   cn={ip:(CNIP&&CNIP.ip)||v.ip,cap:(CNIP&&CNIP.loc)||cfCnPlace||'国内'};
   if(CNIP===undefined&&!v.ip)cn={ip:'检测中…',cap:''};
+  // Direct (no proxy): accessing foreign sites exits via the domestic
+  // IP, so the foreign box shows that same IP/place, not —.
   fg=FGIP===undefined?{ip:'检测中…',cap:''}
-    :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:FGIP.cap||'国外'}:{ip:'—',cap:''};
+    :(FGIP&&FGIP.ip&&FGIP.ip!==cn.ip)?{ip:FGIP.ip,cap:FGIP.cap||'国外'}:{ip:cn.ip,cap:cn.cap};
  }
  var ua=uaInfo();
  return '<div class="visitor-panel" id="visitor-panel"><div class="visitor-grid">'
-  +visBox('国内 IP',cn.ip,cn.cap,'cn')
-  +visBox('国外 IP',fg.ip,fg.cap,'fg')
+  +visBox('访问国内 IP',cn.ip,cn.cap,'cn')
+  +visBox('访问国外 IP',fg.ip,fg.cap,'fg')
   +'<div class="vis-box vis-ua"><div><span>浏览器</span><b>'+esc(ua.browser)+'</b></div>'
   +'<div><span>操作系统</span><b>'+esc(ua.os)+'</b></div></div>'
   +'</div></div>';
